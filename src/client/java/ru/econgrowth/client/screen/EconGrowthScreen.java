@@ -780,7 +780,7 @@ public final class EconGrowthScreen extends Screen {
                         || rawLine.startsWith("Финансы за всё время:") || rawLine.startsWith("Затраты:")
                         || rawLine.startsWith("Продажи:") || rawLine.startsWith("Закупки:")
                         || rawLine.startsWith("ПОСЛЕДНИЕ ЗАКУПКИ") || rawLine.startsWith("• ")
-                        || displayedLines >= 6) continue;
+                        || rawLine.startsWith("Прогресс цикла:") || displayedLines >= 5) continue;
                 String line = this.textRenderer.trimToWidth(rawLine, width - 64);
                 int color = displayedLines == 0 ? 0xFFE7C879
                         : rawLine.startsWith("Статус: работает") ? 0xFF8FD3A7
