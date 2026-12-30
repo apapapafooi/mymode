@@ -26,3 +26,11 @@ jobs:
 
       - name: Build mod
         run: ./gradlew build --no-daemon
+
+      - name: Upload Beta-1 mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: econgrowth-beta-1
+          path: build/libs/econgrowth-0.1.0-beta.jar
+          if-no-files-found: error
+          retention-days: 30
