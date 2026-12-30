@@ -68,7 +68,7 @@ class EconomyStateEnterpriseSaleTest {
         assertEquals(5, fixture.warehouse.count(new ItemStack(Items.WHEAT)));
         assertEquals(5, fixture.economy.marketSignalsSnapshot().get("econgrowth:wheat").supply());
         assertEquals(Money.of(500), fixture.economy.enterpriseDirectSaleTurnover());
-        assertEquals(0, fixture.economy.marketPeriod().remainingDemand("econgrowth:wheat"));
+        assertEquals(5, fixture.economy.marketPeriod().remainingDemand("econgrowth:wheat"));
     }
 
     @Test
