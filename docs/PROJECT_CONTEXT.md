@@ -51,6 +51,17 @@
 - Do not automatically adopt its currency rules, emerald policy, grants, tax rates, monetary controller, NPC model, singleplayer/multiplayer assumptions or other unapproved parameters.
 - Re-evaluate simulation conclusions if the economic model changes.
 
+### 3.5 Enterprise and goods model — accepted direction, details still open
+
+- For the first beta, enterprises are virtual economic entities managed through the mod UI; physical buildings, blocks and chunk-bound enterprise logic are out of scope.
+- The long-term direction is hybrid, with emphasis on real Minecraft items rather than a fully abstract commodity-only economy.
+- Real Minecraft items are intended to be the primary goods used as enterprise inputs and outputs.
+- An economic adapter/mapping layer may translate Minecraft item identifiers and stacks into the economic goods representation used by market, pricing and production calculations.
+- The economic core must remain independent of Minecraft world objects and physical blocks. Future buildings or block entities should be interaction/presentation adapters, not owners of enterprise economic state.
+- A virtual enterprise warehouse is the current design direction for storing its goods independently of loaded chunks. Its exact persistence representation, transfer UX and capacity rules are not finalized.
+- Anti-duplication and transaction atomicity are mandatory concerns for all transfers, production and market sales.
+- The exact boundary between real item stacks and abstract market statistics, including whether any goods can exist only as abstract quantities, remains unresolved.
+
 ## 4. Performance principles
 
 These are design constraints and recommendations. Exact algorithms, limits and intervals must be validated by profiling.
@@ -111,6 +122,12 @@ This is a candidate to validate, not a finalized implementation specification. C
 - Singleplayer and multiplayer scope.
 - Offline production, catch-up caps and unloaded-region behavior.
 - Limits for businesses, markets, products, enterprises and scheduled tasks.
+- Enterprise creation, ownership, management capacity and progression.
+- Whether finite market demand and finite market cash budgets will be adopted, and how they interact.
+- Exact item/commodity boundary: which goods are real item stacks, whether any abstract-only goods are allowed, and how modded items are registered.
+- Enterprise warehouse capacity, item transfer rules and how players retrieve finished products.
+- Automatic input purchasing versus manual player supply, including their costs and limits.
+- Whether production outputs are always real ItemStacks and how recipes handle by-products, NBT/components and modded items.
 
 ## 8. Required validation and load testing
 
@@ -122,6 +139,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - Where feasible, test representative loads of 100 / 500 / 1,000 / 10,000 abstract enterprises or trading points.
 - Measure server-thread time, allocations/GC, memory, save time and network traffic.
 - Clearly distinguish theoretical estimates from measured Minecraft runtime results.
+- Test item transfer, production and sale paths for duplication, item loss, partial failure and crash/reload consistency.
 
 ## 9. Development workflow
 
@@ -137,6 +155,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 
 - 2026-12-30 — Initial project handoff document created.
 - 2026-12-30 — Recorded simplified NPC model (no individual NPC wallets), player as the main but not necessarily exclusive growth driver, infrequent periodic price updates, and the other AI document as reference material only.
+- 2026-12-30 — Recorded the accepted enterprise direction for beta: virtual enterprises without physical buildings, hybrid goods model emphasizing real Minecraft items, and an item/economy adapter boundary. Detailed warehouse, item conversion and market rules remain open.
 
 ## Maintenance and security
 
