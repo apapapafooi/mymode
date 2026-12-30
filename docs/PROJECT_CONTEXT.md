@@ -432,7 +432,7 @@ This section records code that exists in the repository; it does not imply full 
 - Enterprise action controls and the return control are anchored to the panel's current height; the panel no longer assumes the previous fixed minimum height.
 - Home navigation buttons are positioned below the dashboard cards rather than over their lower captions. Dashboard card descriptions are trimmed to their own card width on compact panels.
 - These are client presentation changes only. They do not alter economy rules, prices, recipes, or server authority.
-- CI passed for the responsive panel sizing, enterprise control anchoring, narrow-viewport width clamp and viewport checklist commits. Home-navigation follow-up changes are awaiting their own CI run. In-game verification remains outstanding.
+- CI passed for the responsive panel sizing, enterprise control anchoring, narrow-viewport width clamp, viewport checklist and home-navigation follow-up in the successful workflow run `52805641101` (commit `0162d555`). In-game verification remains outstanding.
 
 
 ### Release stabilization checkpoint — 2026-12-30
