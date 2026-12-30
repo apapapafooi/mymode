@@ -773,14 +773,14 @@ public final class EconomyState extends PersistentState {
         java.util.Objects.requireNonNull(ownerId, "ownerId");
         java.util.Objects.requireNonNull(destinationEnterpriseId, "destinationEnterpriseId");
         java.util.Objects.requireNonNull(recipe, "recipe");
-        if (!procurementSettings(ownerId, destinationEnterpriseId).enabled()) {
-            return new EnterpriseInternalSupplyResult(0, 0,
-                    EnterpriseInternalSupplyStatus.DISABLED);
-        }
         var destinationOptional = enterpriseWarehouse(ownerId, destinationEnterpriseId);
         if (destinationOptional.isEmpty()) {
             return new EnterpriseInternalSupplyResult(0, 0,
                     EnterpriseInternalSupplyStatus.DESTINATION_NOT_FOUND);
+        }
+        if (!procurementSettings(ownerId, destinationEnterpriseId).enabled()) {
+            return new EnterpriseInternalSupplyResult(0, 0,
+                    EnterpriseInternalSupplyStatus.DISABLED);
         }
         EnterpriseWarehouse destination = destinationOptional.get();
         long movedItems = 0L;
