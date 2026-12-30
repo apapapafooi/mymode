@@ -10,8 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class EnterpriseWarehouseTest {
     @BeforeAll
     static void bootstrapMinecraftRegistries() {
-        net.minecraft.SharedConstants.tryDetectVersion();
-        net.minecraft.server.Bootstrap.bootStrap();
+        net.minecraft.SharedConstants.createGameVersion();
+        net.minecraft.server.Bootstrap.initialize();
     }
 
     @Test
