@@ -34,7 +34,7 @@ public final class MarketNetworking {
         StringBuilder text = new StringBuilder();
         if (priceSnapshot.isPresent()) {
             MarketPriceBook.Snapshot prices = priceSnapshot.get();
-            text.append("Котировки (ревизия ").append(prices.revision()).append("):\\n");
+            text.append("Котировки (ревизия ").append(prices.revision()).append("):\n");
             prices.quotes().stream()
                     .sorted(java.util.Comparator.comparing(
                             ru.econgrowth.economy.market.MarketQuote::goodId))
@@ -44,12 +44,12 @@ public final class MarketNetworking {
                             .append(", спрос: ")
                             .append(period == null ? quote.availableDemand()
                                     : period.remainingDemand(quote.goodId()))
-                            .append('\\n'));
+                            .append('\n'));
             if (prices.quotes().size() > 64) {
-                text.append("… показаны первые 64 товара\\n");
+                text.append("… показаны первые 64 товара\n");
             }
         } else {
-            text.append("Котировки ещё не настроены.\\n");
+            text.append("Котировки ещё не настроены.\n");
         }
         if (period == null) {
             text.append("Рыночный бюджет и лимиты пока не настроены.");
