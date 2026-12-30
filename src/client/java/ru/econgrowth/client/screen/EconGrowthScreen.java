@@ -336,11 +336,19 @@ public final class EconGrowthScreen extends Screen {
                     Text.literal("Переводы доступны игрокам, находящимся на сервере."),
                     left + 24, top + 198, 0xA8BAC5, false);
         } else if (section == Section.MARKET) {
-            String[] lines = MarketClientState.snapshot().split("\\n");
+            String[] lines = MarketClientState.snapshot().split("\\\\n");
             int lineY = top + 140;
-            for (int i = 0; i < Math.min(lines.length, 10); i++) {
-                context.drawText(this.textRenderer, Text.literal(lines[i]),
-                        left + 24, lineY + i * 16, i == 0 ? 0xE7C879 : 0xB8C8D1, false);
+            int row = 0;
+            for (String rawLine : lines) {
+                if (rawLine.isBlank() || row >= 10) continue;
+                int y = lineY + row * 19;
+                int rowColor = row == 0 ? 0xE83A4B52
+                        : (row % 2 == 0 ? 0xA91A2A35 : 0x8F13212B);
+                context.fill(left + 20, y - 3, left + width - 20, y + 14, rowColor);
+                context.drawText(this.textRenderer, Text.literal(rawLine),
+                        left + 28, y, row == 0 ? 0xFFE7C879
+                                : rawLine.startsWith("Бюджет") ? 0xFF8FD3A7 : 0xFFE0E8EC, false);
+                row++;
             }
         } else if (section == Section.ENTERPRISES) {
             String[] lines = EnterpriseClientState.selectedSnapshot().split("\\n");
