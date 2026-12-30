@@ -35,3 +35,18 @@ This is not a new enterprise tariff system. Custom enterprise tariffs and per-en
 - The preview is not a reservation; other trades can consume market capacity before confirmation.
 - Automated sales, standing orders and automatic procurement are not part of this increment.
 - CI validates compilation and automated tests. Actual warehouse clicks, chat preview, confirmation, save/reload and GUI-scale behavior still require in-game testing.
+
+
+## Profitability indicators
+
+The enterprise management snapshot derives two additional indicators from the
+existing lifetime ledger; no duplicate counters or save migration are needed:
+
+- **Average result per cycle** is cumulative net recorded cash flow divided by
+  completed production cycles. It includes production and procurement costs,
+  sale proceeds and commissions already recorded for that enterprise.
+- **Net margin** is net result divided by sales proceeds after direct-sale
+  commissions. A negative margin makes loss-making operations visible; no
+  sales produces a neutral zero value.
+
+These are historical operating indicators, not forecasts or guarantees.
