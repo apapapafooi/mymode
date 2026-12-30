@@ -762,8 +762,8 @@ public final class EconGrowthScreen extends Screen {
                 row++;
             }
         } else if (section == Section.ENTERPRISES) {
-            context.fill(left + 18, top + 134, left + width - 18, top + 226, 0xC914222B);
-            context.drawBorder(left + 18, top + 134, width - 36, 92, 0xFF526B78);
+            context.fill(left + 18, top + 134, left + width - 18, top + 242, 0xC914222B);
+            context.drawBorder(left + 18, top + 134, width - 36, 108, 0xFF526B78);
             String selectionLabel = EnterpriseClientState.ownedEnterpriseCount() == 0
                     ? "НЕТ ПРЕДПРИЯТИЙ"
                     : "ПРЕДПРИЯТИЕ " + EnterpriseClientState.selectedEnterpriseNumber()
@@ -803,8 +803,34 @@ public final class EconGrowthScreen extends Screen {
                 context.fill(barX, barY, barX + barWidth * Math.min(100, progressPercent) / 100,
                         barY + 5, 0xFFE0B96C);
             }
+            String businessSummary = null;
+            for (String rawLine : lines) {
+                if (rawLine.startsWith("BUSINESS_SUMMARY\\t")) {
+                    businessSummary = rawLine;
+                    break;
+                }
+            }
+            if (businessSummary != null) {
+                String[] fields = businessSummary.split("\\t");
+                if (fields.length == 5) {
+                    try {
+                        long cycles = Long.parseLong(fields[1]);
+                        long sold = Long.parseLong(fields[3]);
+                        long netUnits = Long.parseLong(fields[4]);
+                        String net = String.format(java.util.Locale.ROOT, "%+.2f", netUnits / 100.0);
+                        String summary = "БИЗНЕС • циклов " + cycles + " • продано " + sold
+                                + " • итог " + net;
+                        context.fill(left + 22, top + 222, left + width - 22, top + 239, 0xE51A2A35);
+                        context.drawTextWithShadow(this.textRenderer,
+                                Text.literal(this.textRenderer.trimToWidth(summary, width - 58)),
+                                left + 27, top + 226, 0xFFE7C879);
+                    } catch (NumberFormatException ignored) {
+                        // Ignore a malformed optional statistics row from an older or invalid snapshot.
+                    }
+                }
+            }
 
-            drawWarehouseGrid(context, lines, left + 24, top + 230, width - 48,
+            drawWarehouseGrid(context, lines, left + 24, top + 246, width - 48,
                     panelHeight() < (compactEnterpriseActions() ? 410 : 430) ? 0
                             : panelHeight() < 430 ? 6 : 12);
             int optionStart = enterpriseOptionStartOffset();
@@ -1002,7 +1028,7 @@ public final class EconGrowthScreen extends Screen {
             int availableWidth = panelWidth - 48;
             int cellWidth = Math.min(28, Math.max(22, (availableWidth - (columns - 1) * 4) / columns));
             int gridX = left + 24;
-            int gridY = top + 230 + 13;
+            int gridY = top + 246 + 13;
             for (String line : EnterpriseClientState.selectedSnapshot().split("\\n")) {
                 String[] fields = line.split("\\t");
                 if (fields.length != 4 || !fields[0].equals("WAREHOUSE_SLOT")) continue;
