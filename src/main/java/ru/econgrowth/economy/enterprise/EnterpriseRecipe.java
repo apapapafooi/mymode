@@ -58,9 +58,16 @@ public final class EnterpriseRecipe {
             BigInteger amount = BigInteger.valueOf(output.getCount())
                     .multiply(BigInteger.valueOf(multiplierBasisPoints))
                     .divide(BigInteger.valueOf(10_000));
+            int maxStack = output.getMaxCount();
+            int remainingSlots = 256 - scaled.size();
+            BigInteger maximumStorable = BigInteger.valueOf((long) maxStack)
+                    .multiply(BigInteger.valueOf(remainingSlots));
+            if (amount.signum() <= 0 || amount.compareTo(maximumStorable) > 0) {
+                throw new IllegalArgumentException("Scaled recipe output exceeds maximum warehouse capacity");
+            }
             int remaining = amount.intValueExact();
             while (remaining > 0) {
-                int count = Math.min(remaining, output.getMaxCount());
+                int count = Math.min(remaining, maxStack);
                 scaled.add(output.copyWithCount(count));
                 remaining -= count;
             }
