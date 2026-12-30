@@ -814,7 +814,8 @@ public final class EconGrowthScreen extends Screen {
             for (String rawLine : lines) {
                 if (rawLine.isBlank() || rawLine.startsWith("ID: ")
                         || rawLine.startsWith("WAREHOUSE_") || rawLine.startsWith("PROCUREMENT")
-                        || rawLine.startsWith("INTERNAL_SUPPLY") || rawLine.startsWith("AUTO_SALE") || rawLine.startsWith("BUSINESS_SUMMARY")
+                        || rawLine.startsWith("INTERNAL_SUPPLY") || rawLine.startsWith("INTERNAL_SOURCE")
+                        || rawLine.startsWith("AUTO_SALE") || rawLine.startsWith("BUSINESS_SUMMARY")
                         || rawLine.startsWith("Финансы за всё время:") || rawLine.startsWith("Затраты:")
                         || rawLine.startsWith("Продажи:") || rawLine.startsWith("Закупки:")
                         || rawLine.startsWith("ПОСЛЕДНИЕ ЗАКУПКИ") || rawLine.startsWith("• ")
