@@ -7,6 +7,7 @@ import java.util.List;
 public final class EnterpriseClientState {
     private static String snapshot = "Запрашиваем предприятия…";
     private static List<PurchaseOption> catalog = List.of();
+    private static int selectedEnterpriseIndex;
 
     private EnterpriseClientState() {}
 
@@ -34,6 +35,7 @@ public final class EnterpriseClientState {
     public static void reset() {
         snapshot = "Запрашиваем предприятия…";
         catalog = List.of();
+        selectedEnterpriseIndex = 0;
     }
 
     public static String snapshot() {
@@ -44,17 +46,53 @@ public final class EnterpriseClientState {
         return catalog;
     }
 
-    /** Returns the first owned enterprise ID from the last server-confirmed snapshot. */
+    /** Returns the currently selected owner-scoped enterprise from the last server snapshot. */
     public static java.util.Optional<java.util.UUID> firstEnterpriseId() {
+        List<java.util.UUID> ids = ownedEnterpriseIds();
+        if (ids.isEmpty()) return java.util.Optional.empty();
+        selectedEnterpriseIndex = Math.floorMod(selectedEnterpriseIndex, ids.size());
+        return java.util.Optional.of(ids.get(selectedEnterpriseIndex));
+    }
+
+    public static void nextEnterprise() {
+        int count = ownedEnterpriseIds().size();
+        if (count > 0) selectedEnterpriseIndex = (selectedEnterpriseIndex + 1) % count;
+    }
+
+    public static int selectedEnterpriseNumber() {
+        return ownedEnterpriseIds().isEmpty() ? 0
+                : Math.floorMod(selectedEnterpriseIndex, ownedEnterpriseIds().size()) + 1;
+    }
+
+    public static int ownedEnterpriseCount() {
+        return ownedEnterpriseIds().size();
+    }
+
+    private static List<java.util.UUID> ownedEnterpriseIds() {
+        List<java.util.UUID> ids = new ArrayList<>();
         for (String line : snapshot.split("\\n")) {
             if (!line.startsWith("ID: ")) continue;
             try {
-                return java.util.Optional.of(java.util.UUID.fromString(line.substring(4).trim()));
+                ids.add(java.util.UUID.fromString(line.substring(4).trim()));
             } catch (IllegalArgumentException ignored) {
-                return java.util.Optional.empty();
+                // Ignore malformed presentation rows.
             }
         }
-        return java.util.Optional.empty();
+        return ids;
+    }
+
+    public static String displayName(String id) {
+        return switch (id) {
+            case "econgrowth:farm" -> "Ферма";
+            case "econgrowth:sawmill" -> "Лесопилка";
+            case "econgrowth:bakery" -> "Пекарня";
+            default -> id;
+        };
+    }
+
+    public static String displayCost(long units) {
+        return (units / 100) + "." + String.format(java.util.Locale.ROOT, "%02d", units % 100)
+                + " мон.";
     }
 
     public record PurchaseOption(String id, long cost) {}
