@@ -14,7 +14,7 @@ Primary mode: singleplayer / world-persistent simulation
 
 ## 2. Beta market
 
-The expanded market trades thirteen goods defined in `CoreGoodCatalog`. The original eight retain their Beta-1 prices; five processed goods extend the production economy.
+The expanded market trades seventeen goods defined in `CoreGoodCatalog`. The original eight retain their Beta-1 prices; five processed goods and four common factory inputs extend the production economy.
 
 | Good | Base price | Demand per 10-minute period | Price floor | Price ceiling |
 |---|---:|---:|---:|---:|
@@ -28,9 +28,13 @@ The expanded market trades thirteen goods defined in `CoreGoodCatalog`. The orig
 | Copper ingot | 4.50 | 240 | 2.47 | 5.62 |
 | Bricks | 6.50 | 180 | 3.57 | 8.12 |
 | Glass | 5.00 | 240 | 2.75 | 6.25 |
-| Charcoal | 2.50 | 240 | 1.37 | 3.12 |
+| Charcoal | 4.50 | 240 | 2.47 | 5.62 |
 | Paper | 3.50 | 300 | 1.92 | 4.37 |
 | Stone bricks | 4.20 | 200 | 2.31 | 5.25 |
+| Clay balls | 0.80 | 1,200 | 0.44 | 1.00 |
+| Sand | 0.40 | 2,000 | 0.22 | 0.50 |
+| Coal | 1.20 | 2,000 | 0.66 | 1.50 |
+| Sugar cane | 0.90 | 1,600 | 0.49 | 1.12 |
 
 All prices are stored in the smallest unit. Price limits are calculated from the base price using integer arithmetic.
 
@@ -84,7 +88,7 @@ All enterprises are virtual, world-persistent businesses. Warehouses contain rea
 | Bakery | 650 coins | 10 min | 18 wheat | 6 bread | 10 coins |
 | Brickworks | 225 coins | 10 min | 8 clay balls + 2 coal | 8 bricks | 8.50 coins |
 | Glassworks | 240 coins | 10 min | 8 sand + 2 coal | 8 glass | 9 coins |
-| Charcoal kiln | 170 coins | 10 min | 4 oak logs | 4 charcoal | 6.50 coins |
+| Charcoal kiln | 170 coins | 10 min | 4 oak logs | 4 charcoal | 2.50 coins |
 | Paper mill | 195 coins | 10 min | 12 sugar cane | 12 paper | 7 coins |
 | Stoneworks | 210 coins | 10 min | 8 stone | 8 stone bricks | 7.50 coins |
 
@@ -140,7 +144,7 @@ These mechanics remain post-beta or require another balance pass:
 - Manual market purchases.
 - T3/T4 daily maintenance taxes and seasonal simulation.
 - The remaining long-term enterprise catalogue and deeper progression gates.
-- The full long-term commodity catalogue beyond the thirteen currently tradable goods.
+- The full long-term commodity catalogue beyond the seventeen currently tradable goods.
 - Profitability smart-pause based on forecast market revenue.
 
 The current playable scope expands the original beta loop while keeping the economy batch-oriented and the production catalogue deliberately bounded.
