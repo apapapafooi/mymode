@@ -1,0 +1,17 @@
+{
+  "id": "econgrowth:sugar_refinery",
+  "enterprise": "econgrowth:sugar_refinery",
+  "cycle_cost": 400,
+  "inputs": [
+    {
+      "item": "minecraft:sugar_cane",
+      "count": 8
+    }
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:sugar",
+      "count": 8
+    }
+  ]
+}
