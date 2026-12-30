@@ -130,6 +130,37 @@ class EnterpriseStateTest {
     }
 
     @Test
+    void upgradeDeadlineRejectsNegativeTimeAndOverflow() {
+        EnterpriseUpgradePlan plan = upgrade();
+        assertThrows(IllegalArgumentException.class, () -> plan.completionTick(-1));
+        assertThrows(ArithmeticException.class, () -> plan.completionTick(Long.MAX_VALUE));
+        assertEquals(1_200, plan.completionTick(0));
+    }
+
+    @Test
+    void upgradeResourceRequirementsAreDefensivelyCopied() {
+        Map<String, Long> resources = new java.util.HashMap<>();
+        resources.put("minecraft:iron_ingot", 4L);
+        EnterpriseUpgradePlan plan = new EnterpriseUpgradePlan(
+                2, 100, 100, 10_000, Money.ZERO, resources);
+        resources.put("minecraft:iron_ingot", 99L);
+        resources.put("minecraft:diamond", 1L);
+
+        assertEquals(Map.of("minecraft:iron_ingot", 4L), plan.resourceCosts());
+        assertThrows(UnsupportedOperationException.class,
+                () -> plan.resourceCosts().put("minecraft:gold_ingot", 1L));
+    }
+
+    @Test
+    void upgradeMustAdvanceExactlyOneLevel() {
+        EnterpriseState state = enterprise();
+        EnterpriseUpgradePlan skippedLevel = new EnterpriseUpgradePlan(
+                3, 100, 100, 10_000, Money.ZERO, Map.of());
+        assertFalse(state.canBeginUpgrade(skippedLevel));
+        assertThrows(IllegalStateException.class, () -> state.beginUpgrade(skippedLevel, 0));
+    }
+
+    @Test
     void rejectsInvalidRestoredLifecycleCombinations() {
         EnterpriseState state = enterprise();
         EnterpriseState.Snapshot invalid = new EnterpriseState.Snapshot(
