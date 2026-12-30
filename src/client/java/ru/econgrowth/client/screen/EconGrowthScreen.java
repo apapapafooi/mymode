@@ -6,6 +6,7 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import ru.econgrowth.client.BankClientState;
 import ru.econgrowth.client.MarketClientState;
@@ -393,7 +394,8 @@ public final class EconGrowthScreen extends Screen {
             int lineY = top + 145;
             int displayedLines = 0;
             for (String rawLine : lines) {
-                if (rawLine.isBlank() || rawLine.startsWith("ID: ") || displayedLines >= 5) continue;
+                if (rawLine.isBlank() || rawLine.startsWith("ID: ")
+                        || rawLine.startsWith("WAREHOUSE_") || displayedLines >= 5) continue;
                 String line = this.textRenderer.trimToWidth(rawLine, width - 64);
                 int color = displayedLines == 0 ? 0xFFE7C879
                         : rawLine.startsWith("Статус: работает") ? 0xFF8FD3A7
@@ -422,8 +424,9 @@ public final class EconGrowthScreen extends Screen {
                         barY + 5, 0xFFE0B96C);
             }
 
+            drawWarehouseGrid(context, lines, left + 24, top + 230, width - 48);
             context.drawText(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
-                    left + 24, top + 230, 0xE7C879, false);
+                    left + 24, top + 292, 0xE7C879, false);
             var options = EnterpriseClientState.catalog();
             int optionWidth = (width - 56) / 2;
             for (int i = 0; i < Math.min(options.size(), 4); i++) {
@@ -431,7 +434,7 @@ public final class EconGrowthScreen extends Screen {
                 int column = i % 2;
                 int row = i / 2;
                 int x = left + 24 + column * (optionWidth + 8);
-                int y = top + 246 + row * 23;
+                int y = top + 308 + row * 23;
                 boolean hovered = mouseX >= x && mouseX <= x + optionWidth
                         && mouseY >= y && mouseY <= y + 20;
                 context.fill(x, y, x + optionWidth, y + 20,
@@ -452,12 +455,69 @@ public final class EconGrowthScreen extends Screen {
             if (options.isEmpty()) {
                 context.drawText(this.textRenderer,
                         Text.literal("Нет доступных определений предприятий в datapack."),
-                        left + 24, top + 248, 0xA8BAC5, false);
+                        left + 24, top + 310, 0xA8BAC5, false);
             } else if (options.size() > 4) {
                 context.drawText(this.textRenderer,
                         Text.literal("Показаны первые 4 варианта."),
-                        left + 24, top + 292, 0x879AA6, false);
+                        left + 24, top + 354, 0x879AA6, false);
             }
+        }
+    }
+
+    private void drawWarehouseGrid(DrawContext context, String[] lines,
+                                   int x, int y, int availableWidth) {
+        java.util.Map<Integer, ItemStack> contents = new java.util.HashMap<>();
+        int slotCount = 0;
+        for (String line : lines) {
+            String[] fields = line.split("\\t");
+            if (fields.length == 2 && fields[0].equals("WAREHOUSE_SIZE")) {
+                try {
+                    slotCount = Math.max(0, Math.min(256, Integer.parseInt(fields[1])));
+                } catch (NumberFormatException ignored) {
+                    slotCount = 0;
+                }
+            } else if (fields.length == 4 && fields[0].equals("WAREHOUSE_SLOT")) {
+                try {
+                    Identifier itemId = Identifier.tryParse(fields[1]);
+                    int count = Integer.parseInt(fields[2]);
+                    int slot = Integer.parseInt(fields[3]);
+                    if (itemId != null && count > 0 && slot >= 0 && slot < 256) {
+                        var item = Registries.ITEM.get(itemId);
+                        if (item != Items.AIR) {
+                            contents.put(slot, new ItemStack(item, Math.min(count, 99)));
+                        }
+                    }
+                } catch (RuntimeException ignored) {
+                    // Ignore malformed presentation data; the server remains authoritative.
+                }
+            }
+        }
+
+        context.drawText(this.textRenderer, Text.literal("СКЛАД • " + contents.size()
+                        + " ЗАНЯТО / " + slotCount + " СЛОТОВ"),
+                x, y, 0xFFB8C8D1, false);
+        int columns = 6;
+        int cellWidth = Math.min(28, Math.max(22, (availableWidth - (columns - 1) * 4) / columns));
+        int gridY = y + 13;
+        int visibleSlots = Math.min(slotCount, 18);
+        for (int slot = 0; slot < visibleSlots; slot++) {
+            int column = slot % columns;
+            int row = slot / columns;
+            int cellX = x + column * (cellWidth + 4);
+            int cellY = gridY + row * 19;
+            context.fill(cellX, cellY, cellX + cellWidth, cellY + 17, 0xA51A2A35);
+            context.drawBorder(cellX, cellY, cellWidth, 17,
+                    contents.containsKey(slot) ? 0xFF718A96 : 0x664A606B);
+            ItemStack stack = contents.get(slot);
+            if (stack != null) {
+                context.drawItem(stack, cellX + 1, cellY);
+                context.drawItemInSlot(this.textRenderer, stack, cellX + 1, cellY);
+            }
+        }
+        if (slotCount > visibleSlots) {
+            context.drawText(this.textRenderer,
+                    Text.literal("+" + (slotCount - visibleSlots) + " слотов"),
+                    x + columns * (cellWidth + 4), gridY + 19, 0xFF879AA6, false);
         }
     }
 
