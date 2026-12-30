@@ -161,7 +161,7 @@
 - A sale can complete only when both the remaining demand for that good and the remaining market cash budget are sufficient.
 - The demand cap is measured in item quantities; the cash budget is measured in currency. They are independent constraints and both apply to player market sales and enterprise direct sales.
 - The market cash budget is aggregate; it does not imply individual NPC wallets or personal accounts.
-- The exact budget size, refresh period, calculation formula, replenishment/source-of-money model, and treatment of unused cash remain unresolved. Do not assume the proposed reserve-refill model is finalized.
+- For Beta-1, the period is 12,000 world ticks; budget is `(1,500 + 60 × total enterprise levels) coins`; it resets at each period boundary and unused cash expires. This does not imply NPC wallets. Post-beta event multipliers and broader money sources remain open.
 
 ### 3.13 Economic notifications — accepted beta requirement, detailed policy open
 
@@ -337,7 +337,7 @@ This section records code that exists in the repository; it does not imply full 
 
 - Purchasable enterprise definitions and production profiles load from datapacks. Beta-1 now bundles `farm`, `sawmill` and `bakery` definitions and recipes; the purchase service debits the personal account and creates the virtual enterprise plus warehouse with rollback on failure.
 - Production cycles run through a bounded in-memory priority queue rebuilt from persistent world deadlines. The queue handles production, upgrades and recovery retries; it processes at most 16 due tasks per in-game second and does not scan every enterprise every tick. Completed tasks update their own queue entries incrementally, avoiding a global rebuild that could indefinitely postpone stopped-enterprise retries.
-- Enterprise production profiles are loaded server-side from datapack resources under `data/<namespace>/enterprise_recipes/*.json`. The loader validates registry item IDs and rejects duplicate enterprise profiles. The global catalog starts empty until datapacks provide approved content; therefore actual production chains are not yet shipped.
+- Enterprise production profiles are loaded server-side from datapack resources under `data/<namespace>/enterprise_recipes/*.json`. The loader validates registry item IDs and rejects duplicate enterprise profiles. Beta-1 bundles three validated profiles (farm, sawmill, bakery); broader chains remain post-beta.
 - Direct enterprise warehouse sales now have a rollback-safe server-side path, using the separate ENTERPRISE_DIRECT_SALE turnover category and a catalog-validated good ID. The client selection/preview/confirmation controls and final Economy/Standard/Premium tariff UI are not yet integrated.
 - Owner-scoped networking and UI expose enterprise purchase, selection, start/resume, real-item warehouse deposit/withdraw, and Beta-1 upgrade requests. Automatic input purchasing is not implemented.
 - Enterprises stopped for missing inputs, full output storage or insufficient funds receive bounded automatic resume retries every 200 in-game ticks. Manually disabled enterprises and enterprises awaiting an explicit post-upgrade resume are not auto-started.
