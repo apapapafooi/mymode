@@ -8,6 +8,7 @@ public final class EnterpriseClientState {
     private static String snapshot = "Запрашиваем предприятия…";
     private static List<PurchaseOption> catalog = List.of();
     private static int selectedEnterpriseIndex;
+    private static String selectedWarehouseItemId = "";
 
     private EnterpriseClientState() {}
 
@@ -36,10 +37,19 @@ public final class EnterpriseClientState {
         snapshot = "Запрашиваем предприятия…";
         catalog = List.of();
         selectedEnterpriseIndex = 0;
+        selectedWarehouseItemId = "";
     }
 
     public static String snapshot() {
         return snapshot;
+    }
+
+    public static void selectWarehouseItemId(String itemId) {
+        selectedWarehouseItemId = itemId == null ? "" : itemId;
+    }
+
+    public static String selectedWarehouseItemId() {
+        return selectedWarehouseItemId;
     }
 
     /** Returns only the currently selected enterprise block for a compact screen. */
