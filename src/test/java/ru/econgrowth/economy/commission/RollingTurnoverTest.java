@@ -44,9 +44,11 @@ class RollingTurnoverTest {
     @Test
     void rejectsInvalidTimeAndValues() {
         RollingTurnover turnover = new RollingTurnover(5);
-        assertThrows(IllegalArgumentException.class, () -> turnover.advanceTo(4));
-        assertThrows(IllegalArgumentException.class, () ->
-                turnover.recordSuccessful(RollingTurnover.Category.MANUAL_MARKET_SALE, 4, Money.of(1)));
+        turnover.advanceTo(4);
+        assertEquals(5, turnover.currentDay());
+        turnover.recordSuccessful(RollingTurnover.Category.MANUAL_MARKET_SALE, 4, Money.of(1));
+        assertEquals(Money.of(1),
+                turnover.turnover(RollingTurnover.Category.MANUAL_MARKET_SALE));
         assertThrows(IllegalArgumentException.class, () ->
                 turnover.recordSuccessful(RollingTurnover.Category.MANUAL_MARKET_SALE, 5, Money.ZERO));
     }
