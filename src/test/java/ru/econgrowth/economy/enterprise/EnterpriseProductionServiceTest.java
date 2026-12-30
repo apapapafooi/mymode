@@ -51,7 +51,7 @@ class EnterpriseProductionServiceTest {
 
     @Test
     void fullOutputWarehouseDoesNotConsumeInputsOrCharge() {
-        EnterpriseWarehouse warehouse = new EnterpriseWarehouse(1);
+        EnterpriseWarehouse warehouse = new EnterpriseWarehouse(2);
         warehouse.insert(new ItemStack(Items.WHEAT, 3));
         warehouse.insert(new ItemStack(Items.APPLE, 64));
         AtomicLong charged = new AtomicLong();
