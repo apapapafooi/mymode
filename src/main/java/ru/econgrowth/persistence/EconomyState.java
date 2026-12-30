@@ -759,7 +759,16 @@ public final class EconomyState extends PersistentState {
                 }));
         nbt.put("turnover", turnoverEntries);
 
-        MarketSignalsSnapshotWriter.write(nbt, marketSignals.snapshot(), marketSignals.maximumPerGood());
+        nbt.putLong("market_signal_maximum", marketSignals.maximumPerGood());
+        NbtList marketSignalsNbt = new NbtList();
+        marketSignals.snapshot().forEach((goodId, signal) -> {
+            NbtCompound entry = new NbtCompound();
+            entry.putString("good_id", goodId);
+            entry.putLong("demand", signal.demand());
+            entry.putLong("supply", signal.supply());
+            marketSignalsNbt.add(entry);
+        });
+        nbt.put("market_signals", marketSignalsNbt);
 
         if (marketPriceSnapshot != null) {
             nbt.putLong("market_price_revision", marketPriceSnapshot.revision());
