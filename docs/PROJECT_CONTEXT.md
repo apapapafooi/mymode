@@ -364,3 +364,13 @@ This section records code that exists in the repository; it does not imply full 
 - Price update consumes a single aggregate snapshot, preserves quote demand allowances, increments the quote revision and clears the consumed signal window.
 - Added unit tests for signal aggregation, saturation, immutable snapshots, restore validation and core commodity identity.
 - Still not implemented: automatic schedule/cadence, baseline demand generator, event catalogue and lifecycle, cash-budget replenishment, demand allowance refresh, and actual initial quote values. These remain explicit open balance/system rules and are not fabricated.
+
+
+### First-beta vertical-slice update — 2026-12-30
+
+- Enterprise definition and recipe catalogs now register server-data reload listeners. `/reload` parses replacements separately and swaps validated catalogs atomically; catalog unit tests cover successful replacement, empty replacement and invalid replacement behavior.
+- Owner enterprise snapshots now include the stable UUID needed for server-authoritative management requests.
+- The Enterprises screen now exposes first-beta controls for the first owned enterprise: start/resume production, deposit the selected main-hand item into the warehouse, and withdraw that item. Quantity is entered by the player; the server remains authoritative and performs the existing owner/inventory/warehouse checks.
+- These controls make the existing purchase/warehouse/production APIs reachable from the UI, but do not complete the entire enterprise management UX: selection among multiple owned enterprises, direct-sale preview/confirmation, automatic input purchasing and upgrades UI remain outstanding.
+- The latest intermediate test failure in EnterpriseRecipeCatalogTest was caused by the earlier Map.of test setup and was corrected in the subsequent commit. The corrected latest baseline build passed; the new enterprise UI commits are undergoing CI and must be verified before release claims.
+- First-beta blocker: the repository still has no bundled approved enterprise definitions or production recipes, no initial player money issuance policy, and no configured market quotes/demand/cash budget. Do not invent these values. The code can load approved datapack content, but a fresh world is not yet a complete playable economic loop until these balance inputs are supplied.
