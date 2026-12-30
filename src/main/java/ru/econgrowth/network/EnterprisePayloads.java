@@ -131,19 +131,22 @@ public final class EnterprisePayloads {
     /** Owner-authorized automatic procurement configuration; all limits are revalidated server-side. */
     public record ProcurementSettingsRequest(
             String enterpriseId, boolean enabled, boolean internalSupplyEnabled,
-            long maximumSpendUnits, int targetCycles) implements CustomPayload {
+            String preferredSourceEnterpriseId, long maximumSpendUnits, int targetCycles)
+            implements CustomPayload {
         public static final Id<ProcurementSettingsRequest> ID =
                 new Id<>(Identifier.of("econgrowth", "enterprise_procurement_settings"));
         public static final PacketCodec<PacketByteBuf, ProcurementSettingsRequest> CODEC =
                 PacketCodec.tuple(PacketCodecs.STRING, ProcurementSettingsRequest::enterpriseId,
                         PacketCodecs.BOOL, ProcurementSettingsRequest::enabled,
                         PacketCodecs.BOOL, ProcurementSettingsRequest::internalSupplyEnabled,
+                        PacketCodecs.STRING, ProcurementSettingsRequest::preferredSourceEnterpriseId,
                         PacketCodecs.VAR_LONG, ProcurementSettingsRequest::maximumSpendUnits,
                         PacketCodecs.VAR_INT, ProcurementSettingsRequest::targetCycles,
                         ProcurementSettingsRequest::new);
 
         public ProcurementSettingsRequest {
             if (enterpriseId == null || enterpriseId.length() > 36
+                    || preferredSourceEnterpriseId == null || preferredSourceEnterpriseId.length() > 36
                     || maximumSpendUnits < 0 || maximumSpendUnits > 1_000_000_000L
                     || targetCycles < 1 || targetCycles > 4) {
                 throw new IllegalArgumentException("Invalid enterprise procurement settings request");
