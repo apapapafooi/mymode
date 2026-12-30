@@ -375,18 +375,19 @@ public final class EconGrowthScreen extends Screen {
                 row++;
             }
         } else if (section == Section.ENTERPRISES) {
-            context.fill(left + 18, top + 134, left + width - 18, top + 207, 0xC914222B);
-            context.drawBorder(left + 18, top + 134, width - 36, 73, 0xFF526B78);
+            context.fill(left + 18, top + 134, left + width - 18, top + 211, 0xC914222B);
+            context.drawBorder(left + 18, top + 134, width - 36, 77, 0xFF526B78);
             String[] lines = EnterpriseClientState.selectedSnapshot().split("\n");
-            int lineY = top + 144;
+            int lineY = top + 145;
             int displayedLines = 0;
             for (String rawLine : lines) {
-                if (rawLine.startsWith("ID: ") || displayedLines >= 5) continue;
-                String line = rawLine;
-                if (line.length() > 68) line = line.substring(0, 65) + "...";
+                if (rawLine.isBlank() || rawLine.startsWith("ID: ") || displayedLines >= 4) continue;
+                String line = this.textRenderer.trimToWidth(rawLine, width - 64);
+                int color = displayedLines == 0 ? 0xFFE7C879
+                        : rawLine.startsWith("Статус: работает") ? 0xFF8FD3A7
+                        : rawLine.startsWith("Статус:") ? 0xFFE0B078 : 0xFFB8C8D1;
                 context.drawText(this.textRenderer, Text.literal(line),
-                        left + 24, lineY + displayedLines * 13,
-                        displayedLines == 0 ? 0xE7C879 : 0xB8C8D1, false);
+                        left + 25, lineY + displayedLines * 16, color, false);
                 displayedLines++;
             }
 
