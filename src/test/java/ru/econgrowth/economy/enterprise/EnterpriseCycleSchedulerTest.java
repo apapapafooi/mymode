@@ -1,0 +1,69 @@
+package ru.econgrowth.economy.enterprise;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class EnterpriseCycleSchedulerTest {
+    private static EnterpriseState state(UUID id, long start, long duration) {
+        EnterpriseState state = new EnterpriseState(id,
+                UUID.fromString("00000000-0000-0000-0000-000000000001"),
+                "econgrowth:test_enterprise", 1, duration, 10_000, start);
+        state.resume(start, true, true, true);
+        return state;
+    }
+
+    @Test
+    void rebuildIndexesOnlyPersistedRunningAndUpgradingDeadlines() {
+        UUID runningId = UUID.fromString("00000000-0000-0000-0000-000000000010");
+        UUID upgradeId = UUID.fromString("00000000-0000-0000-0000-000000000020");
+        EnterpriseState running = state(runningId, 100, 200);
+        EnterpriseState upgrading = state(upgradeId, 0, 100);
+        upgrading.beginUpgrade(new EnterpriseUpgradePlan(
+                2, 300, 80, 11_000,
+                ru.econgrowth.economy.money.Money.ZERO, java.util.Map.of()), 100);
+
+        EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
+        scheduler.rebuild(List.of(running.snapshot(), upgrading.snapshot()));
+
+        assertEquals(2, scheduler.queuedTaskCount());
+        assertTrue(scheduler.pollDue(299, 10).isEmpty());
+        List<EnterpriseCycleScheduler.Task> due = scheduler.pollDue(300, 10);
+        assertEquals(2, due.size());
+        assertEquals(EnterpriseCycleScheduler.TaskType.UPGRADE, due.get(0).type());
+        assertEquals(EnterpriseCycleScheduler.TaskType.PRODUCTION, due.get(1).type());
+        assertEquals(0, scheduler.queuedTaskCount());
+    }
+
+    @Test
+    void taskProcessingIsBoundedAndDeterministic() {
+        EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
+        UUID first = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID second = UUID.fromString("00000000-0000-0000-0000-000000000002");
+        UUID third = UUID.fromString("00000000-0000-0000-0000-000000000003");
+        scheduler.schedule(third, EnterpriseCycleScheduler.TaskType.PRODUCTION, 10);
+        scheduler.schedule(second, EnterpriseCycleScheduler.TaskType.PRODUCTION, 10);
+        scheduler.schedule(first, EnterpriseCycleScheduler.TaskType.PRODUCTION, 10);
+
+        List<EnterpriseCycleScheduler.Task> batch = scheduler.pollDue(10, 2);
+        assertEquals(List.of(first, second),
+                batch.stream().map(EnterpriseCycleScheduler.Task::enterpriseId).toList());
+        assertEquals(1, scheduler.queuedTaskCount());
+        assertEquals(third, scheduler.pollDue(10, 2).getFirst().enterpriseId());
+    }
+
+    @Test
+    void reschedulingMakesOldQueueEntriesStale() {
+        EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
+        UUID id = UUID.fromString("00000000-0000-0000-0000-000000000099");
+        scheduler.schedule(id, EnterpriseCycleScheduler.TaskType.PRODUCTION, 100);
+        scheduler.schedule(id, EnterpriseCycleScheduler.TaskType.PRODUCTION, 200);
+
+        assertTrue(scheduler.pollDue(100, 10).isEmpty());
+        assertEquals(1, scheduler.queuedTaskCount());
+        assertEquals(200, scheduler.pollDue(200, 10).getFirst().dueAt());
+    }
+}
