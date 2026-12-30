@@ -7,5 +7,10 @@
   "message.econgrowth.enterprise_reason.missing_inputs": "missing production inputs",
   "message.econgrowth.enterprise_reason.output_full": "warehouse is full",
   "message.econgrowth.enterprise_reason.insufficient_funds": "insufficient funds",
-  "message.econgrowth.enterprise_reason.unavailable": "production is unavailable"
+  "message.econgrowth.enterprise_reason.unavailable": "production is unavailable",
+  "message.econgrowth.enterprise_purchase.success": "Purchased enterprise: %s",
+  "message.econgrowth.enterprise_purchase.unavailable": "This enterprise is not available yet: %s",
+  "message.econgrowth.enterprise_purchase.account": "Your economy account is not ready.",
+  "message.econgrowth.enterprise_purchase.funds": "Not enough money to purchase %s.",
+  "message.econgrowth.enterprise_purchase.invalid": "The enterprise definition is invalid: %s"
 }
