@@ -182,6 +182,113 @@ public final class EconomyState extends PersistentState {
         return result;
     }
 
+    /**
+     * Buys real catalog goods from the abstract global market. Stock is drawn
+     * from the persisted aggregate supply window; money, stock and inventory
+     * are committed together on the logical server thread.
+     */
+    public MarketPurchaseResult purchasePlayerGoods(
+            UUID playerId, String goodId, long quantity, Money unitPrice,
+            ItemStack prototype, PlayerInventory inventory) {
+        java.util.Objects.requireNonNull(playerId, "playerId");
+        java.util.Objects.requireNonNull(unitPrice, "unitPrice");
+        java.util.Objects.requireNonNull(prototype, "prototype");
+        java.util.Objects.requireNonNull(inventory, "inventory");
+        if (goodId == null || goodId.isBlank() || !goodId.contains(":")
+                || quantity <= 0 || quantity > 1_000_000L
+                || unitPrice.units() <= 0 || prototype.isEmpty()) {
+            return new MarketPurchaseResult(MarketPurchaseStatus.INVALID_REQUEST, Money.ZERO);
+        }
+        var good = ru.econgrowth.economy.market.CoreGoodCatalog.catalog().findGood(goodId);
+        if (good.isEmpty() || !good.get().itemId().equals(
+                Registries.ITEM.getId(prototype.getItem()).toString())) {
+            return new MarketPurchaseResult(MarketPurchaseStatus.INVALID_GOOD, Money.ZERO);
+        }
+
+        long capacity = 0;
+        for (ItemStack existing : inventory.main) {
+            if (existing.isEmpty()) {
+                capacity = Math.min(Long.MAX_VALUE, capacity + prototype.getMaxCount());
+            } else if (ItemStack.areItemsAndComponentsEqual(existing, prototype)) {
+                capacity = Math.min(Long.MAX_VALUE,
+                        capacity + existing.getMaxCount() - existing.getCount());
+            }
+        }
+        if (capacity < quantity) {
+            return new MarketPurchaseResult(MarketPurchaseStatus.INVENTORY_FULL, Money.ZERO);
+        }
+
+        AccountId account = accountId(playerId);
+        if (!ledger.hasAccount(account)) {
+            return new MarketPurchaseResult(MarketPurchaseStatus.ACCOUNT_NOT_READY, Money.ZERO);
+        }
+        final Money total;
+        try {
+            total = unitPrice.multipliedBy(quantity);
+        } catch (ArithmeticException exception) {
+            return new MarketPurchaseResult(MarketPurchaseStatus.AMOUNT_OVERFLOW, Money.ZERO);
+        }
+        if (ledger.balanceOf(account).compareTo(total) < 0) {
+            return new MarketPurchaseResult(MarketPurchaseStatus.INSUFFICIENT_FUNDS, Money.ZERO);
+        }
+        if (marketSignals.availableSupply(goodId) < quantity) {
+            return new MarketPurchaseResult(MarketPurchaseStatus.INSUFFICIENT_STOCK, Money.ZERO);
+        }
+        if (!ledger.debit(account, total)) {
+            return new MarketPurchaseResult(MarketPurchaseStatus.INSUFFICIENT_FUNDS, Money.ZERO);
+        }
+        if (!marketSignals.purchaseFromMarket(goodId, quantity)) {
+            ledger.credit(account, total);
+            return new MarketPurchaseResult(MarketPurchaseStatus.INSUFFICIENT_STOCK, Money.ZERO);
+        }
+
+        ItemStack offered = prototype.copyWithCount(Math.toIntExact(quantity));
+        try {
+            inventory.insertStack(offered);
+            if (!offered.isEmpty()) {
+                long inserted = quantity - offered.getCount();
+                removeMatchingItems(inventory, prototype, inserted);
+                marketSignals.rollbackMarketPurchase(goodId, quantity);
+                ledger.credit(account, total);
+                return new MarketPurchaseResult(MarketPurchaseStatus.INVENTORY_FULL, Money.ZERO);
+            }
+        } catch (RuntimeException exception) {
+            long inserted = quantity - offered.getCount();
+            removeMatchingItems(inventory, prototype, inserted);
+            marketSignals.rollbackMarketPurchase(goodId, quantity);
+            ledger.credit(account, total);
+            throw exception;
+        }
+        inventory.markDirty();
+        markDirty();
+        return new MarketPurchaseResult(MarketPurchaseStatus.PURCHASED, total);
+    }
+
+    private static void removeMatchingItems(PlayerInventory inventory, ItemStack prototype, long quantity) {
+        long remaining = quantity;
+        for (int slot = 0; slot < inventory.main.size() && remaining > 0; slot++) {
+            ItemStack stack = inventory.main.get(slot);
+            if (!stack.isEmpty() && ItemStack.areItemsAndComponentsEqual(stack, prototype)) {
+                int removed = (int) Math.min(remaining, stack.getCount());
+                stack.decrement(removed);
+                remaining -= removed;
+                if (stack.isEmpty()) inventory.main.set(slot, ItemStack.EMPTY);
+            }
+        }
+        if (remaining != 0) {
+            throw new IllegalStateException("Could not roll back partially inserted market goods");
+        }
+    }
+
+    public enum MarketPurchaseStatus {
+        PURCHASED, INVALID_REQUEST, INVALID_GOOD, ACCOUNT_NOT_READY,
+        INSUFFICIENT_FUNDS, INSUFFICIENT_STOCK, INVENTORY_FULL, AMOUNT_OVERFLOW
+    }
+
+    public record MarketPurchaseResult(MarketPurchaseStatus status, Money totalCost) {
+        public boolean purchased() { return status == MarketPurchaseStatus.PURCHASED; }
+    }
+
     /** Returns the configured shared market period, or null until market policy installs one. */
     public MarketPeriod marketPeriod() {
         return marketPeriod;
