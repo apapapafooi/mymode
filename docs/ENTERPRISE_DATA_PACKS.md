@@ -18,8 +18,17 @@ The current bundled data pack includes these additional production profiles:
 | econgrowth:charcoal_kiln | 4 oak logs | 4 charcoal |
 | econgrowth:paper_mill | 12 sugar cane | 12 paper |
 | econgrowth:stoneworks | 8 stone | 8 stone bricks |
+| econgrowth:sugar_refinery | 8 sugar cane | 8 sugar |
+| econgrowth:confectionery | 4 wheat + 2 cocoa beans | 16 cookies |
+| econgrowth:smokehouse | 8 beef + 2 coal | 8 cooked beef |
+| econgrowth:fish_smokehouse | 8 cod + 2 coal | 8 cooked cod |
+| econgrowth:textile_mill | 8 white wool | 12 white carpets |
+| econgrowth:pottery | 9 bricks | 3 flower pots |
+| econgrowth:bookbindery | 3 paper + 1 leather | 1 book |
+| econgrowth:mushroom_kitchen | 1 red mushroom + 1 brown mushroom + 1 bowl | 1 mushroom stew + 1 bowl |
+| econgrowth:gold_smelter | 4 raw gold + 2 coal | 4 gold ingots |
 
-Each has a corresponding definition in `data/econgrowth/enterprises` and a production profile in `data/econgrowth/enterprise_recipes`. These are ordinary-resource processing chains; the existing server-side output safety policy still rejects progression-skipping items. The five processed outputs and four common factory inputs (clay balls, sand, coal and sugar cane) are registered as tradable market goods, with scheduled demand, bounded price policies and deterministic event modifiers. This lets the existing automatic procurement system purchase the new production inputs from the global market.
+Each has a corresponding definition in `data/econgrowth/enterprises` and a production profile in `data/econgrowth/enterprise_recipes`. These are ordinary-resource processing chains; the existing server-side output safety policy still rejects progression-skipping items. The expanded processed outputs and common factory inputs are registered in the 42-good tradable market catalogue, with scheduled demand, bounded price policies and deterministic event modifiers. This lets the existing automatic procurement system purchase the new production inputs from the global market.
 
 ## Schema
 
