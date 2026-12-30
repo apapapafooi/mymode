@@ -287,7 +287,7 @@ public final class EconGrowthScreen extends Screen {
         if (section == Section.HOME) {
             drawHome(context, left, top, panelWidth);
         } else {
-            drawSection(context, left, top, panelWidth);
+            drawSection(context, left, top, panelWidth, mouseX, mouseY);
         }
 
         context.drawText(this.textRenderer,
@@ -329,7 +329,7 @@ public final class EconGrowthScreen extends Screen {
                 left + 24, top + 270, 0xA8BAC5, false);
     }
 
-    private void drawSection(DrawContext context, int left, int top, int width) {
+    private void drawSection(DrawContext context, int left, int top, int width, int mouseX, int mouseY) {
         context.drawText(this.textRenderer, Text.literal(section.title),
                 left + 24, top + 92, 0xF0F5F7, false);
         context.drawText(this.textRenderer, Text.literal(section.description),
@@ -383,6 +383,12 @@ public final class EconGrowthScreen extends Screen {
         } else if (section == Section.ENTERPRISES) {
             context.fill(left + 18, top + 134, left + width - 18, top + 226, 0xC914222B);
             context.drawBorder(left + 18, top + 134, width - 36, 92, 0xFF526B78);
+            String selectionLabel = EnterpriseClientState.ownedEnterpriseCount() == 0
+                    ? "НЕТ ПРЕДПРИЯТИЙ"
+                    : "ПРЕДПРИЯТИЕ " + EnterpriseClientState.selectedEnterpriseNumber()
+                            + " / " + EnterpriseClientState.ownedEnterpriseCount();
+            context.drawText(this.textRenderer, Text.literal(selectionLabel),
+                    left + width - 180, top + 119, 0xFFE0B96C, false);
             String[] lines = EnterpriseClientState.selectedSnapshot().split("\n");
             int lineY = top + 145;
             int displayedLines = 0;
@@ -426,8 +432,12 @@ public final class EconGrowthScreen extends Screen {
                 int row = i / 2;
                 int x = left + 24 + column * (optionWidth + 8);
                 int y = top + 246 + row * 23;
-                context.fill(x, y, x + optionWidth, y + 20, 0xE51A2A35);
-                context.drawBorder(x, y, optionWidth, 20, 0xFF718A96);
+                boolean hovered = mouseX >= x && mouseX <= x + optionWidth
+                        && mouseY >= y && mouseY <= y + 20;
+                context.fill(x, y, x + optionWidth, y + 20,
+                        hovered ? 0xF04A5960 : 0xE51A2A35);
+                context.drawBorder(x, y, optionWidth, 20,
+                        hovered ? 0xFFE0B96C : 0xFF718A96);
                 String label = EnterpriseClientState.displayName(option.id());
                 ItemStack enterpriseIcon = option.id().endsWith(":farm")
                         ? new ItemStack(Items.WHEAT)
