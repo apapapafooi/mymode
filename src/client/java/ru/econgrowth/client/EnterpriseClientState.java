@@ -56,7 +56,7 @@ public final class EnterpriseClientState {
         int end = selected + 1 < idLines.size()
                 ? Math.max(start + 1, idLines.get(selected + 1) - 1)
                 : lines.length;
-        return String.join("\\n", java.util.Arrays.copyOfRange(lines, start, end));
+        return String.join("\n", java.util.Arrays.copyOfRange(lines, start, end));
     }
 
     public static List<PurchaseOption> catalog() {
