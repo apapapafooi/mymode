@@ -54,6 +54,20 @@ public final class EnterpriseCycleScheduler {
         Key key = new Key(enterpriseId, type);
         currentDeadlines.put(key, dueAt);
         queue.add(new Task(enterpriseId, type, dueAt));
+        compactIfNeeded();
+    }
+
+    /**
+     * Repeated deferrals leave stale priority-queue nodes behind. Compact
+     * occasionally so transient failures cannot grow the queue without bound.
+     */
+    private void compactIfNeeded() {
+        int liveEntries = currentDeadlines.size();
+        int maximumQueueEntries = Math.max(64, liveEntries * 3);
+        if (queue.size() <= maximumQueueEntries) return;
+        queue.clear();
+        currentDeadlines.forEach((key, dueAt) ->
+                queue.add(new Task(key.enterpriseId(), key.type(), dueAt)));
     }
 
     /** Delays an unresolved production profile without changing persistent state. */
