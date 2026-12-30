@@ -17,6 +17,12 @@ public final class MarketSnapshotFormatter {
     private MarketSnapshotFormatter() {}
 
     public static String format(MarketPriceBook.Snapshot prices, MarketPeriod period) {
+        return format(prices, period, Map.of());
+    }
+
+    public static String format(
+            MarketPriceBook.Snapshot prices, MarketPeriod period,
+            Map<String, ru.econgrowth.economy.market.MarketSignals.Signal> signals) {
         StringBuilder text = new StringBuilder();
         if (prices == null) {
             append(text, "Рынок загружается…\n");
@@ -25,11 +31,16 @@ public final class MarketSnapshotFormatter {
             prices.quotes().stream()
                     .sorted(Comparator.comparing(MarketQuote::goodId))
                     .limit(MAX_QUOTES)
-                    .forEach(quote -> append(text, goodName(quote.goodId())
-                            + "  ·  " + money(quote.unitPrice().units())
-                            + "  ·  спрос: " + (period == null
-                            ? quote.availableDemand()
-                            : period.remainingDemand(quote.goodId())) + "\n"));
+                    .forEach(quote -> {
+                        var signal = signals.get(quote.goodId());
+                        long stock = signal == null ? 0L : signal.supply();
+                        append(text, goodName(quote.goodId())
+                                + "  ·  " + money(quote.unitPrice().units())
+                                + "  ·  спрос: " + (period == null
+                                ? quote.availableDemand()
+                                : period.remainingDemand(quote.goodId()))
+                                + "  ·  в наличии: " + stock + "\n");
+                    });
             if (prices.quotes().size() > MAX_QUOTES) {
                 append(text, "… показаны первые " + MAX_QUOTES + " товаров\n");
             }
