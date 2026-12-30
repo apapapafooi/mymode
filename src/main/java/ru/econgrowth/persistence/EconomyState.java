@@ -752,7 +752,7 @@ public final class EconomyState extends PersistentState {
             var purchase = purchaseEnterpriseGoods(
                     ownerId, enterpriseId, good.id(), quantity, quote.unitPrice(), prototype);
             if (purchase.status() == EnterpriseMarketPurchaseStatus.PURCHASED) {
-                spent = spent.plus(purchase.total());
+                spent = spent.plus(purchase.totalCost());
                 purchasedGoods = Math.addExact(purchasedGoods, quantity);
             } else {
                 stop = switch (purchase.status()) {
