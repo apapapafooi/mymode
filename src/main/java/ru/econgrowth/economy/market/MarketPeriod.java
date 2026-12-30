@@ -34,6 +34,17 @@ public final class MarketPeriod {
         this.demandByGood = copy;
     }
 
+    /** Restores a market period from a validated immutable persistence snapshot. */
+    public static MarketPeriod fromSnapshot(Snapshot snapshot) {
+        Objects.requireNonNull(snapshot, "snapshot");
+        return new MarketPeriod(snapshot.remainingDemand(), snapshot.remainingCashBudget());
+    }
+
+    /** Returns an immutable snapshot suitable for world persistence. */
+    public Snapshot snapshot() {
+        return new Snapshot(snapshotRemainingDemand(), remainingCashBudget);
+    }
+
     /**
      * Attempts to sell goods to the shared market.
      * Both per-good demand and the aggregate cash budget are consumed atomically.
@@ -83,6 +94,24 @@ public final class MarketPeriod {
         Map<String, Long> snapshot = new HashMap<>();
         demandByGood.forEach((id, demand) -> snapshot.put(id, demand.remaining));
         return Collections.unmodifiableMap(snapshot);
+    }
+
+    public record Snapshot(Map<String, Long> remainingDemand, Money remainingCashBudget) {
+        public Snapshot {
+            Objects.requireNonNull(remainingDemand, "remainingDemand");
+            Objects.requireNonNull(remainingCashBudget, "remainingCashBudget");
+            Map<String, Long> copy = new HashMap<>();
+            remainingDemand.forEach((goodId, amount) -> {
+                validateGoodId(goodId);
+                if (amount == null || amount < 0) {
+                    throw new IllegalArgumentException("Remaining demand must be non-negative");
+                }
+                if (copy.put(goodId, amount) != null) {
+                    throw new IllegalArgumentException("Duplicate good: " + goodId);
+                }
+            });
+            remainingDemand = Collections.unmodifiableMap(copy);
+        }
     }
 
     private static void validateGoodId(String goodId) {

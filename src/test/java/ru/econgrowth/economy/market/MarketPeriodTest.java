@@ -62,6 +62,35 @@ class MarketPeriodTest {
     }
 
     @Test
+    void snapshotRoundTripPreservesConsumedDemandAndCash() {
+        MarketPeriod original = new MarketPeriod(
+                Map.of("minecraft:wheat", 10L, "minecraft:iron_ingot", 5L), Money.of(100));
+        assertTrue(original.sell("minecraft:wheat", 3, Money.of(7)).accepted());
+
+        MarketPeriod restored = MarketPeriod.fromSnapshot(original.snapshot());
+
+        assertEquals(7, restored.remainingDemand("minecraft:wheat"));
+        assertEquals(5, restored.remainingDemand("minecraft:iron_ingot"));
+        assertEquals(Money.of(79), restored.remainingCashBudget());
+        assertTrue(restored.sell("minecraft:wheat", 2, Money.of(7)).accepted());
+        assertEquals(5, restored.remainingDemand("minecraft:wheat"));
+        assertEquals(Money.of(65), restored.remainingCashBudget());
+    }
+
+    @Test
+    void snapshotDefensivelyCopiesAndValidatesDemand() {
+        Map<String, Long> source = new java.util.HashMap<>();
+        source.put("minecraft:wheat", 4L);
+        MarketPeriod.Snapshot snapshot = new MarketPeriod.Snapshot(source, Money.of(20));
+        source.put("minecraft:wheat", 0L);
+        assertEquals(4L, snapshot.remainingDemand().get("minecraft:wheat"));
+        assertThrows(UnsupportedOperationException.class,
+                () -> snapshot.remainingDemand().put("minecraft:wheat", 0L));
+        assertThrows(IllegalArgumentException.class,
+                () -> new MarketPeriod.Snapshot(Map.of("minecraft:wheat", -1L), Money.of(1)));
+    }
+
+    @Test
     void snapshotCannotMutateMarketState() {
         MarketPeriod market = new MarketPeriod(Map.of("minecraft:wheat", 10L), Money.of(100));
         assertThrows(UnsupportedOperationException.class,
