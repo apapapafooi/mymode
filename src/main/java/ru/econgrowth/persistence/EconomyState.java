@@ -54,6 +54,7 @@ public final class EconomyState extends PersistentState {
     private MarketPriceBook.Snapshot marketPriceSnapshot;
     private EnterpriseRegistry enterprises = new EnterpriseRegistry();
     private final Map<UUID, EnterpriseWarehouse> enterpriseWarehouses = new HashMap<>();
+    private long enterpriseScheduleRevision;
 
     public static EconomyState get(MinecraftServer server) {
         return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE, STORAGE_ID);
@@ -198,7 +199,7 @@ public final class EconomyState extends PersistentState {
     /** Adds a newly purchased virtual enterprise to this world save. */
     public void addEnterprise(EnterpriseState enterprise) {
         enterprises.add(enterprise);
-        markDirty();
+        markEnterpriseScheduleChanged();
     }
 
 
@@ -347,7 +348,7 @@ public final class EconomyState extends PersistentState {
         boolean removed = enterprises.removeOwned(ownerId, enterpriseId);
         if (removed) {
             enterpriseWarehouses.remove(enterpriseId);
-            markDirty();
+            markEnterpriseScheduleChanged();
         }
         return removed;
     }
@@ -357,7 +358,35 @@ public final class EconomyState extends PersistentState {
      * enterprise(); this keeps PersistentState dirty tracking explicit.
      */
     public void markEnterpriseChanges() {
+        markEnterpriseScheduleChanged();
+    }
+
+    /** Monotonic in-memory invalidation token for the ephemeral due-time index. */
+    public long enterpriseScheduleRevision() {
+        return enterpriseScheduleRevision;
+    }
+
+    public java.util.List<EnterpriseState.Snapshot> enterpriseScheduleSnapshot() {
+        return enterprises.snapshot();
+    }
+
+    /** Internal server-thread lookup used by the scheduler, never exposed to clients. */
+    public java.util.Optional<EnterpriseState> enterpriseForScheduler(UUID enterpriseId) {
+        return enterprises.find(enterpriseId);
+    }
+
+    public void markEnterpriseScheduleChanged() {
+        enterpriseScheduleRevision = Math.addExact(enterpriseScheduleRevision, 1);
         markDirty();
+    }
+
+    public boolean completeEnterpriseUpgrade(UUID enterpriseId, long worldTime) {
+        java.util.Optional<EnterpriseState> found = enterprises.find(enterpriseId);
+        if (found.isEmpty() || !found.get().completeUpgradeIfDue(worldTime)) {
+            return false;
+        }
+        markEnterpriseScheduleChanged();
+        return true;
     }
 
     /**
@@ -378,8 +407,10 @@ public final class EconomyState extends PersistentState {
             return EnterpriseProductionService.Result.rejected(
                     EnterpriseProductionService.Rejection.CYCLE_NOT_DUE);
         }
+        EnterpriseRecipe progressedRecipe = recipe.withOutputMultiplierBasisPoints(
+                state.outputMultiplierBasisPoints());
         EnterpriseProductionService.Result result = produceEnterprise(
-                ownerId, enterpriseId, recipe, cycleCost);
+                ownerId, enterpriseId, progressedRecipe, cycleCost);
         if (result.accepted()) {
             state.onCycleCommitted(worldTime);
         } else {
@@ -391,7 +422,7 @@ public final class EconomyState extends PersistentState {
             };
             state.stop(reason);
         }
-        markDirty();
+        markEnterpriseScheduleChanged();
         return result;
     }
 
@@ -475,7 +506,7 @@ public final class EconomyState extends PersistentState {
             ledger.credit(account, plan.moneyCost());
             throw exception;
         }
-        markDirty();
+        markEnterpriseScheduleChanged();
         return UpgradePurchaseResult.SUCCESS;
     }
 
@@ -503,7 +534,7 @@ public final class EconomyState extends PersistentState {
         EnterpriseState.ResumeResult result = enterprise.resume(
                 worldTime, funded, inputsAvailable, outputCapacityAvailable);
         if (result != EnterpriseState.ResumeResult.ALREADY_RUNNING) {
-            markDirty();
+            markEnterpriseScheduleChanged();
         }
         return switch (result) {
             case RESUMED -> EnterpriseResumeStatus.RESUMED;
