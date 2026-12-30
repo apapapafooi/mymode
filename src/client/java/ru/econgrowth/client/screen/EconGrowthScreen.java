@@ -810,7 +810,7 @@ public final class EconGrowthScreen extends Screen {
             }
             String businessSummary = null;
             for (String rawLine : lines) {
-                if (rawLine.startsWith("BUSINESS_SUMMARY\\t")) {
+                if (rawLine.startsWith("BUSINESS_SUMMARY\t")) {
                     businessSummary = rawLine;
                     break;
                 }
