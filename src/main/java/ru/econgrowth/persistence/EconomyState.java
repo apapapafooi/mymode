@@ -151,6 +151,11 @@ public final class EconomyState extends PersistentState {
         markDirty();
     }
 
+    /** Returns the immutable persisted quote snapshot for server-side presentation. */
+    public java.util.Optional<MarketPriceBook.Snapshot> marketPriceSnapshot() {
+        return java.util.Optional.ofNullable(marketPriceSnapshot);
+    }
+
     /** Rebuilds the validated price book using the currently registered goods catalog. */
     public java.util.Optional<MarketPriceBook> marketPriceBook(GoodCatalog catalog) {
         if (marketPriceSnapshot == null) {
