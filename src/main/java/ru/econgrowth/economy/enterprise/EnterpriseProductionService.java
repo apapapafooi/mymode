@@ -66,7 +66,8 @@ public final class EnterpriseProductionService {
         MISSING_INPUTS,
         OUTPUT_CAPACITY,
         INSUFFICIENT_FUNDS,
-        WAREHOUSE_NOT_FOUND
+        WAREHOUSE_NOT_FOUND,
+        CYCLE_NOT_DUE
     }
 
     public record Result(boolean accepted, String recipeId, Money charged, Rejection rejection) {
@@ -74,7 +75,7 @@ public final class EnterpriseProductionService {
             return new Result(true, recipeId, charged, null);
         }
 
-        private static Result rejected(Rejection rejection) {
+        public static Result rejected(Rejection rejection) {
             return new Result(false, "", Money.ZERO, rejection);
         }
     }
