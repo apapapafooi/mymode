@@ -41,7 +41,8 @@ public final class EnterpriseRecipeDataLoader {
         Map<Identifier, Resource> resources = manager.findResources(
                 "enterprise_recipes", id -> id.getPath().endsWith(".json"));
         int loaded = 0;
-        for (Map.Entry<Identifier, Resource> entry : resources.entrySet()) {
+        for (Map.Entry<Identifier, Resource> entry : resources.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey()).toList()) {
             try (Reader reader = entry.getValue().getReader()) {
                 JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
                 String enterpriseId = requiredString(json, "enterprise");
@@ -89,7 +90,8 @@ public final class EnterpriseRecipeDataLoader {
     }
 
     private static String requiredString(JsonObject json, String key) {
-        if (!json.has(key) || !json.get(key).isJsonPrimitive()) {
+        if (!json.has(key) || !json.get(key).isJsonPrimitive()
+                || !json.getAsJsonPrimitive(key).isString()) {
             throw new IllegalArgumentException("Missing string field: " + key);
         }
         String value = json.get(key).getAsString();
@@ -98,7 +100,8 @@ public final class EnterpriseRecipeDataLoader {
     }
 
     private static long requiredLong(JsonObject json, String key) {
-        if (!json.has(key) || !json.get(key).isJsonPrimitive()) {
+        if (!json.has(key) || !json.get(key).isJsonPrimitive()
+                || !json.getAsJsonPrimitive(key).isNumber()) {
             throw new IllegalArgumentException("Missing numeric field: " + key);
         }
         return json.get(key).getAsLong();
