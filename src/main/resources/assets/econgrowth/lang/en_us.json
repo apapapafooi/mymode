@@ -13,6 +13,7 @@
   "message.econgrowth.enterprise_purchase.account": "Your economy account is not ready.",
   "message.econgrowth.enterprise_purchase.funds": "Not enough money to purchase %s.",
   "message.econgrowth.enterprise_purchase.invalid": "The enterprise definition is invalid: %s",
+  "message.econgrowth.enterprise_purchase.limit": "You have reached the limit of 40 enterprises per player.",
   "message.econgrowth.enterprise_transfer.invalid": "Invalid enterprise, item or transfer request.",
   "message.econgrowth.enterprise_transfer.success": "Transferred %s × %s.",
   "message.econgrowth.enterprise_transfer.failed": "No items could be transferred (%s: %s).",
