@@ -232,7 +232,7 @@ public final class EnterpriseNetworking {
             return;
         }
         var preview = MarketSalePreview.calculate(
-                quote, period, BetaMarketService.manualSaleCommission(),
+                quote, period, BetaMarketService.enterpriseDirectSaleCommission(),
                 economy.enterpriseDirectSaleTurnover(), quantity);
         if (!preview.accepted()) {
             player.sendMessage(net.minecraft.text.Text.literal(previewRejection(preview.rejection())), false);
@@ -267,7 +267,7 @@ public final class EnterpriseNetworking {
         var result = economy.sellEnterpriseWarehouseGoods(
                 player.getUuid(), enterpriseId, new net.minecraft.item.ItemStack(item),
                 good.id(), quantity, CoreGoodCatalog.catalog(), prices,
-                BetaMarketService.manualSaleCommission(),
+                BetaMarketService.enterpriseDirectSaleCommission(),
                 player.getServer().getOverworld().getTime() / 24_000L);
         String message;
         if (result.accepted()) {
