@@ -140,6 +140,7 @@ final class EnterpriseSnapshotFormatter {
         return switch (stop) {
             case NONE -> "ресурсы уже в наличии";
             case DISABLED -> "автоснабжение выключено";
+            case COOLDOWN -> "ожидание следующего цикла";
             case ENTERPRISE_NOT_FOUND -> "предприятие не найдено";
             case MARKET_UNAVAILABLE -> "рынок недоступен";
             case GOOD_NOT_TRADED -> "товар не торгуется";
