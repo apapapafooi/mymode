@@ -44,7 +44,13 @@ public final class InventoryMarketSaleService {
 
         // Resolve the item from the player's selected main-hand stack.
         ItemStack selected = player.getMainHandStack();
-        GoodDefinition good = goods.resolve(selected).orElse(null);
+        if (selected.isEmpty()) {
+            return Result.rejected(Rejection.UNSUPPORTED_ITEM);
+        }
+        // Keep an immutable comparison prototype: the selected stack itself
+        // may be one of the stacks removed during the commit phase.
+        ItemStack prototype = selected.copy();
+        GoodDefinition good = goods.resolve(prototype).orElse(null);
         if (good == null) {
             return Result.rejected(Rejection.UNSUPPORTED_ITEM);
         }
@@ -61,7 +67,7 @@ public final class InventoryMarketSaleService {
         long remaining = quantity;
         for (int slot = 0; slot < player.getInventory().main.size() && remaining > 0; slot++) {
             ItemStack stack = player.getInventory().main.get(slot);
-            if (stack.isEmpty() || !ItemStack.areItemsAndComponentsEqual(selected, stack)) {
+            if (stack.isEmpty() || !ItemStack.areItemsAndComponentsEqual(prototype, stack)) {
                 continue;
             }
             int take = (int) Math.min(remaining, stack.getCount());
@@ -72,25 +78,46 @@ public final class InventoryMarketSaleService {
             return Result.rejected(Rejection.INSUFFICIENT_ITEMS);
         }
 
+        // Remove first, then perform the economic commit. If the transaction is
+        // rejected, restore exact stack snapshots to their original slots.
+        // This method is server-thread confined, so no other inventory action
+        // can interleave between preflight, removal and rollback.
+        List<RemovedStack> removedStacks = new ArrayList<>();
+        for (SlotRemoval removal : removals) {
+            ItemStack current = player.getInventory().getStack(removal.slot());
+            if (current.getCount() < removal.count()
+                    || !ItemStack.areItemsAndComponentsEqual(prototype, current)) {
+                restore(player, removedStacks);
+                return Result.rejected(Rejection.INVENTORY_CHANGED);
+            }
+            ItemStack removed = player.getInventory().removeStack(removal.slot(), removal.count());
+            if (removed.getCount() != removal.count()
+                    || !ItemStack.areItemsAndComponentsEqual(prototype, removed)) {
+                removedStacks.add(new RemovedStack(removal.slot(), removed));
+                restore(player, removedStacks);
+                return Result.rejected(Rejection.INVENTORY_CHANGED);
+            }
+            removedStacks.add(new RemovedStack(removal.slot(), removed));
+        }
+
         MarketTradeService.SaleResult sale = economy.sellPlayerGoodsToMarket(
                 player.getUuid(), marketPeriod, good.id(), quantity,
                 quote.unitPrice(), commissionPolicy, inGameDay);
         if (!sale.accepted()) {
+            restore(player, removedStacks);
             return Result.rejected(map(sale.rejection()));
         }
 
-        // Inventory has not yielded between preflight and commit: this method
-        // is called synchronously on the server thread.
-        for (SlotRemoval removal : removals) {
-            ItemStack removed = player.getInventory().removeStack(removal.slot(), removal.count());
-            if (removed.getCount() != removal.count()
-                    || !ItemStack.areItemsAndComponentsEqual(selected, removed)) {
-                throw new IllegalStateException(
-                        "Player inventory changed during an atomic market sale");
-            }
-        }
         player.getInventory().markDirty();
         return Result.accepted(sale);
+    }
+
+    private static void restore(ServerPlayerEntity player, List<RemovedStack> removedStacks) {
+        for (int i = removedStacks.size() - 1; i >= 0; i--) {
+            RemovedStack removed = removedStacks.get(i);
+            player.getInventory().setStack(removed.slot(), removed.stack());
+        }
+        player.getInventory().markDirty();
     }
 
     private static Rejection map(MarketTradeService.Rejection rejection) {
@@ -107,12 +134,16 @@ public final class InventoryMarketSaleService {
     private record SlotRemoval(int slot, int count) {
     }
 
+    private record RemovedStack(int slot, ItemStack stack) {
+    }
+
     public enum Rejection {
         INVALID_QUANTITY,
         UNSUPPORTED_ITEM,
         NO_QUOTE,
         QUOTE_DEMAND_LIMIT,
         INSUFFICIENT_ITEMS,
+        INVENTORY_CHANGED,
         ACCOUNT_NOT_READY,
         NO_DEMAND,
         DEMAND_LIMIT,
