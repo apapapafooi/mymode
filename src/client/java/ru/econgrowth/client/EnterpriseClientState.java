@@ -176,6 +176,33 @@ public final class EnterpriseClientState {
         return ru.econgrowth.economy.enterprise.EnterpriseSaleTariff.ECONOMY;
     }
 
+    public static String selectedSpecializationId() {
+        for (String line : selectedSnapshot().split("\\n")) {
+            String[] fields = line.split("\\t");
+            if (fields.length == 2 && fields[0].equals("SPECIALIZATION")) {
+                return ru.econgrowth.economy.enterprise.EnterpriseSpecialization
+                        .fromId(fields[1]).map(ru.econgrowth.economy.enterprise.EnterpriseSpecialization::id)
+                        .orElse("standard");
+            }
+        }
+        return "standard";
+    }
+
+    public static String nextSpecializationId() {
+        String[] ids = {"standard", "expansion", "economy", "quality"};
+        String current = selectedSpecializationId();
+        for (int i = 0; i < ids.length; i++) {
+            if (ids[i].equals(current)) return ids[(i + 1) % ids.length];
+        }
+        return ids[0];
+    }
+
+    public static String specializationLabel(String id) {
+        return ru.econgrowth.economy.enterprise.EnterpriseSpecialization.fromId(id)
+                .map(ru.econgrowth.economy.enterprise.EnterpriseSpecialization::displayName)
+                .orElse("Стандарт");
+    }
+
     public static AutoSaleView selectedAutoSale() {
         for (String line : selectedSnapshot().split("\\n")) {
             String[] fields = line.split("\\t");
