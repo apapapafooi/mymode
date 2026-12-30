@@ -24,5 +24,10 @@
   "message.econgrowth.enterprise_start.funds": "Not enough money for the next production cycle.",
   "message.econgrowth.enterprise_start.inputs": "The warehouse does not contain the required inputs.",
   "message.econgrowth.enterprise_start.output_full": "There is not enough warehouse capacity for the output.",
-  "message.econgrowth.enterprise_start.upgrading": "The enterprise is currently being upgraded."
+  "message.econgrowth.enterprise_start.upgrading": "The enterprise is currently being upgraded.",
+  "item.econgrowth.good.bricks": "Bricks",
+  "item.econgrowth.good.glass": "Glass",
+  "item.econgrowth.good.charcoal": "Charcoal",
+  "item.econgrowth.good.paper": "Paper",
+  "item.econgrowth.good.stone_bricks": "Stone Bricks"
 }
