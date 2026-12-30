@@ -37,9 +37,9 @@ class RollingTurnoverTest {
 
         assertEquals(Money.of(50), turnover.turnover(RollingTurnover.Category.MANUAL_MARKET_SALE));
         turnover.advanceTo(5);
-        assertEquals(Money.of(50), turnover.turnover(RollingTurnover.Category.MANUAL_MARKET_SALE));
-        turnover.advanceTo(6);
         assertEquals(Money.of(30), turnover.turnover(RollingTurnover.Category.MANUAL_MARKET_SALE));
+        turnover.advanceTo(6);
+        assertEquals(Money.ZERO, turnover.turnover(RollingTurnover.Category.MANUAL_MARKET_SALE));
     }
 
     @Test
