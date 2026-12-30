@@ -87,6 +87,16 @@ public final class EnterpriseClientState {
 
     public record ProcurementView(boolean enabled, long maximumSpendUnits, int targetCycles) {}
 
+    public static boolean selectedInternalSupplyEnabled() {
+        for (String line : selectedSnapshot().split("\\n")) {
+            String[] fields = line.split("\\t");
+            if (fields.length == 2 && fields[0].equals("INTERNAL_SUPPLY")) {
+                return Boolean.parseBoolean(fields[1]);
+            }
+        }
+        return false;
+    }
+
     public static AutoSaleView selectedAutoSale() {
         for (String line : selectedSnapshot().split("\\n")) {
             String[] fields = line.split("\\t");
