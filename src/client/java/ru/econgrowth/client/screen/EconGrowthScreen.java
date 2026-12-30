@@ -502,7 +502,7 @@ public final class EconGrowthScreen extends Screen {
                 }
                 row++;
             }
-        }        } else if (section == Section.ENTERPRISES) {
+        } else if (section == Section.ENTERPRISES) {
             context.fill(left + 18, top + 134, left + width - 18, top + 226, 0xC914222B);
             context.drawBorder(left + 18, top + 134, width - 36, 92, 0xFF526B78);
             String selectionLabel = EnterpriseClientState.ownedEnterpriseCount() == 0
