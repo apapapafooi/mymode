@@ -69,6 +69,24 @@ public final class EnterpriseClientState {
         return String.join("\n", java.util.Arrays.copyOfRange(lines, start, end));
     }
 
+    public static ProcurementView selectedProcurement() {
+        for (String line : selectedSnapshot().split("\\n")) {
+            String[] fields = line.split("\\t");
+            if (fields.length != 4 || !fields[0].equals("PROCUREMENT")) continue;
+            try {
+                long spend = Long.parseLong(fields[2]);
+                int cycles = Integer.parseInt(fields[3]);
+                if (spend < 0 || cycles < 1 || cycles > 4) break;
+                return new ProcurementView(Boolean.parseBoolean(fields[1]), spend, cycles);
+            } catch (NumberFormatException ignored) {
+                break;
+            }
+        }
+        return new ProcurementView(false, 0L, 1);
+    }
+
+    public record ProcurementView(boolean enabled, long maximumSpendUnits, int targetCycles) {}
+
     public static List<PurchaseOption> catalog() {
         return catalog;
     }
