@@ -31,8 +31,9 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
-    testImplementation "net.fabricmc:fabric-loader-junit:${loader_version}"
-    // Expose Loom's mapped Minecraft classes to test compilation and runtime.
+    // Compile tests against Loom's mapped Minecraft types. Do not add fabric-loader-junit:
+    // its automatic launcher listener requires a launched game provider, which plain Gradle
+    // unit tests do not supply. Minecraft-backed tests are kept disabled until moved to GameTest.
     testImplementation files(sourceSets.main.compileClasspath)
 }
 
