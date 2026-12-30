@@ -34,7 +34,7 @@ dependencies {
     // Provides Fabric Knot classloading and Mixin transformation for Minecraft-backed unit tests.
     testImplementation "net.fabricmc:fabric-loader-junit:${loader_version}"
     // Compile and run registry-backed tests against Loom mapped Minecraft classes.
-    // Keep Fabric Loader JUnit out: its launcher listener expects a launched game provider.
+    // Fabric Loader JUnit supplies the Knot/Mixin-aware test runtime; Loom supplies mapped main/client classes.
     testImplementation files(sourceSets.main.compileClasspath, sourceSets.client.compileClasspath)
 }
 
