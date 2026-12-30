@@ -564,7 +564,7 @@ public final class EconGrowthScreen extends Screen {
                 int column = i % 2;
                 int row = i / 2;
                 int x = left + 24 + column * (optionWidth + 8);
-                int y = top + 246 + row * 23;
+                int y = top + 308 + row * 23;
                 if (mouseX >= x && mouseX <= x + optionWidth
                         && mouseY >= y && mouseY <= y + 20) {
                     ClientPlayNetworking.send(new EnterprisePayloads.PurchaseRequest(
