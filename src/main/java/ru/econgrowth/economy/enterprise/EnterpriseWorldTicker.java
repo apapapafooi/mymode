@@ -10,6 +10,9 @@ import ru.econgrowth.persistence.EconomyState;
 import ru.econgrowth.economy.market.BetaMarketService;
 import ru.econgrowth.economy.market.CoreGoodCatalog;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
@@ -94,6 +97,7 @@ public final class EnterpriseWorldTicker {
                             enterprise.ownerId(), enterprise.id(), profile.get().recipe(),
                             profile.get().cycleCost(), worldTime);
                     if (status == EconomyState.EnterpriseResumeStatus.RESUMED) {
+                        runtime.notifiedStoppedEnterprises.remove(enterprise.id());
                         runtime.scheduler.schedule(enterprise.id(),
                                 EnterpriseCycleScheduler.TaskType.PRODUCTION,
                                 enterprise.nextCycleTick());
@@ -119,7 +123,8 @@ public final class EnterpriseWorldTicker {
                         enterprise.ownerId(), enterprise.id(),
                         profile.get().recipe(), profile.get().cycleCost(), worldTime);
                 if (production.accepted()) {
-                    EconomyState.EnterpriseAutoSaleResult autoSale = economy.autoSellEnterpriseSurplus(
+                    runtime.notifiedStoppedEnterprises.remove(enterprise.id());
+                    economy.autoSellEnterpriseSurplus(
                             enterprise.ownerId(), enterprise.id(), CoreGoodCatalog.catalog(),
                             economy.marketPriceBook(CoreGoodCatalog.catalog()).orElse(null),
                             economy.enterpriseDirectSaleCommission(
@@ -129,7 +134,9 @@ public final class EnterpriseWorldTicker {
                             enterprise.nextCycleTick());
                 } else {
                     scheduleRecoveryRetry(runtime, enterprise, worldTime);
-                    notifyProductionStop(server, enterprise, production);
+                    if (runtime.notifiedStoppedEnterprises.add(enterprise.id())) {
+                        notifyProductionStop(server, enterprise, production);
+                    }
                 }
             } catch (RuntimeException exception) {
                 LOGGER.error("Enterprise task {} failed for {}", task.type(), task.enterpriseId(), exception);
@@ -230,6 +237,7 @@ public final class EnterpriseWorldTicker {
 
     private static final class RuntimeState {
         private final EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
+        private final Set<UUID> notifiedStoppedEnterprises = new HashSet<>();
         private long economyRevision = -1;
         private long catalogRevision = -1;
     }
