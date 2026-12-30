@@ -197,3 +197,13 @@ For every issue, send:
 - JUnit XML report downloaded from artifact `18267328139`: 141 tests, 141 executed, 0 skipped, 0 failures, 0 errors. The test report ZIP passes integrity validation.
 - Beta-1 JAR downloaded from artifact `18266924040`: `econgrowth-0.1.0-beta.jar`, 263,925 bytes; JAR ZIP integrity passes. JAR SHA-256: `c6892320ef5cb40baf0649f2d9f7f8419363f48c143e206212ea2089951411ae`. Metadata confirms mod id `econgrowth`, version `0.1.0-beta`, Minecraft `~1.21.1`, Fabric Loader `>=0.16.9`, Java `>=21`.
 - This confirms CI test execution and package integrity only. Real Minecraft gameplay, GUI interaction, live datapack reload, and world save/reload checks in sections 1–8 remain outstanding.
+
+
+### CI checkpoint — 2026-12-30 (142-test market inventory conservation)
+
+- Verified successful GitHub Actions run `52815363365`, commit `2143dda2e38833c12affd835a8e7b9d4035739fc`.
+- JUnit XML report artifact `18266558242` downloaded and checked: 142 tests, 142 executed, 0 skipped, 0 failures, 0 errors. ZIP integrity passes.
+- Added a market-purchase regression test for an inventory insertion path that consumes the offered stack without storing items. The test uses the canonical `econgrowth:wheat` market-good ID.
+- Market purchase now validates the actual item-count increase before committing. On mismatch, it restores the exact inventory snapshot, market supply and account balance.
+- Beta-1 JAR artifact `18266019076` downloaded and checked: `econgrowth-0.1.0-beta.jar`, 264,140 bytes, ZIP integrity passes; SHA-256 `a2313cc6828d0284ed993d5ca93062d65448da882156d2b17b00407749c5d8de`. Metadata confirms Minecraft `~1.21.1`, Fabric Loader `>=0.16.9`, Java `>=21`.
+- Automated CI and package integrity are verified. Real in-game GUI, gameplay, datapack reload, and world save/reload checks remain outstanding.
