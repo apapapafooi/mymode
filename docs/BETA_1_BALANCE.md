@@ -73,7 +73,7 @@ All prices are stored in the smallest unit. Price limits are calculated from the
 - Market cash budget: `10 × (1,500 + 60 × E) coins` per period, where `E` is the sum of all owned enterprise levels in the world. The market's per-good demand allowances and baseline abstract supply/demand volumes are also scaled by 10×, so the larger demand is backed by proportionally deeper stock and cash capacity.
 - Per-good demand allowance: `floor(baseAllowance × min(1.30, 1 + 0.015 × E))`.
 - Unused demand and budget expire at the end of the period.
-- The current market period, quote book, signal window and period index are persisted.
+- The current market period, quote book, signal window and period index are persisted. Older worlds are migrated by adding missing commodity quotes and demand buckets while preserving existing prices, already-consumed demand and remaining cash budget.
 - The scheduler uses overworld world time; no production or market catch-up runs while the server is shut down.
 
 ### Price stability anchor
