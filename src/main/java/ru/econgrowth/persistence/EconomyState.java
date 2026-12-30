@@ -282,22 +282,6 @@ public final class EconomyState extends PersistentState {
         inventory.markDirty();
     }
 
-    private static void removeMatchingItems(PlayerInventory inventory, ItemStack prototype, long quantity) {
-        long remaining = quantity;
-        for (int slot = 0; slot < inventory.main.size() && remaining > 0; slot++) {
-            ItemStack stack = inventory.main.get(slot);
-            if (!stack.isEmpty() && ItemStack.areItemsAndComponentsEqual(stack, prototype)) {
-                int removed = (int) Math.min(remaining, stack.getCount());
-                stack.decrement(removed);
-                remaining -= removed;
-                if (stack.isEmpty()) inventory.main.set(slot, ItemStack.EMPTY);
-            }
-        }
-        if (remaining != 0) {
-            throw new IllegalStateException("Could not roll back partially inserted market goods");
-        }
-    }
-
     public enum MarketPurchaseStatus {
         PURCHASED, INVALID_REQUEST, INVALID_GOOD, ACCOUNT_NOT_READY,
         INSUFFICIENT_FUNDS, INSUFFICIENT_STOCK, INVENTORY_FULL, AMOUNT_OVERFLOW
