@@ -4,6 +4,9 @@ import net.minecraft.datafixer.DataFixTypes;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.registry.RegistryOps;
+import net.minecraft.item.ItemStack;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -21,6 +24,9 @@ import ru.econgrowth.economy.commission.CommissionPolicy;
 import ru.econgrowth.economy.enterprise.EnterpriseRegistry;
 import ru.econgrowth.economy.enterprise.EnterpriseState;
 import ru.econgrowth.economy.enterprise.EnterpriseUpgradePlan;
+import ru.econgrowth.economy.enterprise.EnterpriseWarehouse;
+import ru.econgrowth.economy.enterprise.EnterpriseRecipe;
+import ru.econgrowth.economy.enterprise.EnterpriseProductionService;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -33,7 +39,7 @@ import java.util.UUID;
  * implement a money-issuance policy; that remains a gameplay decision.
  */
 public final class EconomyState extends PersistentState {
-    private static final int DATA_VERSION = 5;
+    private static final int DATA_VERSION = 6;
     private static final String STORAGE_ID = "econgrowth_economy";
     private static final Type<EconomyState> TYPE =
             new Type<>(EconomyState::new, EconomyState::fromNbt, DataFixTypes.LEVEL);
@@ -43,6 +49,7 @@ public final class EconomyState extends PersistentState {
     private MarketPeriod marketPeriod;
     private MarketPriceBook.Snapshot marketPriceSnapshot;
     private EnterpriseRegistry enterprises = new EnterpriseRegistry();
+    private final Map<UUID, EnterpriseWarehouse> enterpriseWarehouses = new HashMap<>();
 
     public static EconomyState get(MinecraftServer server) {
         return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE, STORAGE_ID);
@@ -190,7 +197,46 @@ public final class EconomyState extends PersistentState {
         markDirty();
     }
 
-    /** Owner-scoped lookup; a client cannot inspect another player's enterprise. */
+
+    /**
+     * Installs a real ItemStack warehouse for an owned enterprise.
+     * Slot capacity is supplied by the enterprise definition/configuration.
+     */
+    public boolean installEnterpriseWarehouse(UUID ownerId, UUID enterpriseId, int slotCount) {
+        if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()
+                || enterpriseWarehouses.containsKey(enterpriseId)) {
+            return false;
+        }
+        enterpriseWarehouses.put(enterpriseId, new EnterpriseWarehouse(slotCount));
+        markDirty();
+        return true;
+    }
+
+    /** Returns the owner's real warehouse; never exposes another player's storage. */
+    public java.util.Optional<EnterpriseWarehouse> enterpriseWarehouse(UUID ownerId, UUID enterpriseId) {
+        if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.ofNullable(enterpriseWarehouses.get(enterpriseId));
+    }
+
+    /** Runs one validated production transaction against the persistent world warehouse. */
+    public EnterpriseProductionService.Result produceEnterprise(
+            UUID ownerId, UUID enterpriseId, EnterpriseRecipe recipe, Money cycleCost) {
+        java.util.Optional<EnterpriseWarehouse> warehouse = enterpriseWarehouse(ownerId, enterpriseId);
+        if (warehouse.isEmpty()) {
+            return new EnterpriseProductionService.Result(false, "", Money.ZERO,
+                    EnterpriseProductionService.Rejection.WAREHOUSE_NOT_FOUND);
+        }
+        EnterpriseProductionService.Result result = EnterpriseProductionService.produce(
+                warehouse.get(), recipe, cycleCost, amount -> chargePlayer(ownerId, amount));
+        if (result.accepted()) {
+            markDirty();
+        }
+        return result;
+    }
+
+    /** Owner-scoped lookup; access is restricted to the enterprise owner. */
     public java.util.Optional<EnterpriseState> enterprise(UUID ownerId, UUID enterpriseId) {
         return enterprises.findOwned(ownerId, enterpriseId);
     }
@@ -202,6 +248,7 @@ public final class EconomyState extends PersistentState {
     public boolean removeEnterprise(UUID ownerId, UUID enterpriseId) {
         boolean removed = enterprises.removeOwned(ownerId, enterpriseId);
         if (removed) {
+            enterpriseWarehouses.remove(enterpriseId);
             markDirty();
         }
         return removed;
@@ -300,6 +347,22 @@ public final class EconomyState extends PersistentState {
             enterpriseEntries.add(entry);
         }
         nbt.put("enterprises", enterpriseEntries);
+
+        NbtList warehouseEntries = new NbtList();
+        var registryOps = RegistryOps.of(NbtOps.INSTANCE, registries);
+        enterpriseWarehouses.forEach((enterpriseId, warehouse) -> {
+            NbtCompound warehouseEntry = new NbtCompound();
+            warehouseEntry.putString("enterprise_id", enterpriseId.toString());
+            NbtList stacks = new NbtList();
+            for (ItemStack stack : warehouse.snapshot()) {
+                stacks.add(stack.isEmpty()
+                        ? new NbtCompound()
+                        : ItemStack.CODEC.encodeStart(registryOps, stack).getOrThrow());
+            }
+            warehouseEntry.put("slots", stacks);
+            warehouseEntries.add(warehouseEntry);
+        });
+        nbt.put("enterprise_warehouses", warehouseEntries);
 
         if (marketPeriod != null) {
             MarketPeriod.Snapshot marketSnapshot = marketPeriod.snapshot();
@@ -430,6 +493,42 @@ public final class EconomyState extends PersistentState {
                 state.enterprises = EnterpriseRegistry.fromSnapshot(enterpriseSnapshots);
             } catch (IllegalArgumentException exception) {
                 throw new IllegalStateException("Invalid persisted enterprise registry", exception);
+            }
+        }
+
+        if (version >= 6) {
+            NbtList warehouseEntries = nbt.getList("enterprise_warehouses", NbtElement.COMPOUND_TYPE);
+            var registryOps = RegistryOps.of(NbtOps.INSTANCE, registries);
+            for (int i = 0; i < warehouseEntries.size(); i++) {
+                NbtCompound entry = warehouseEntries.getCompound(i);
+                UUID enterpriseId = UUID.fromString(entry.getString("enterprise_id"));
+                if (state.enterprises.find(enterpriseId).isEmpty()
+                        || state.enterpriseWarehouses.containsKey(enterpriseId)) {
+                    throw new IllegalStateException("Warehouse references a missing or duplicate enterprise");
+                }
+                NbtList stacks = entry.getList("slots", NbtElement.COMPOUND_TYPE);
+                if (stacks.isEmpty() || stacks.size() > 256) {
+                    throw new IllegalStateException("Invalid persisted enterprise warehouse size");
+                }
+                EnterpriseWarehouse warehouse = new EnterpriseWarehouse(stacks.size());
+                java.util.List<ItemStack> decoded = new java.util.ArrayList<>(stacks.size());
+                for (int slot = 0; slot < stacks.size(); slot++) {
+                    NbtCompound stackNbt = stacks.getCompound(slot);
+                    if (stackNbt.isEmpty()) {
+                        decoded.add(ItemStack.EMPTY);
+                    } else {
+                        ItemStack stack = ItemStack.CODEC.parse(registryOps, stackNbt)
+                                .resultOrPartial(message -> {})
+                                .orElseThrow(() -> new IllegalStateException(
+                                        "Invalid item stack in enterprise warehouse"));
+                        if (stack.isEmpty()) {
+                            throw new IllegalStateException("Unexpected empty encoded item stack");
+                        }
+                        decoded.add(stack);
+                    }
+                }
+                warehouse.restore(decoded);
+                state.enterpriseWarehouses.put(enterpriseId, warehouse);
             }
         }
 
