@@ -169,7 +169,7 @@ public final class EconGrowthScreen extends Screen {
                     button -> open(Section.HOME))
                     .dimensions(this.width / 2 - 70,
                             section == Section.ENTERPRISES
-                                    ? (this.height - panelHeight()) / 2 + panelHeight() - 70
+                                    ? (this.height - panelHeight()) / 2 + panelHeight() - 34
                                     : this.height / 2 + (section == Section.MARKET ? 146 : 72),
                             140, 28).build());
         }
@@ -326,9 +326,8 @@ public final class EconGrowthScreen extends Screen {
 
     private int panelHeight() {
         if (section == Section.ENTERPRISES) {
-            // Enterprise management keeps enough vertical room for the warehouse
-            // and its two-row action area, but no longer grows to near-fullscreen.
-            return Math.min(480, Math.max(440, this.height - 32));
+            // Preserve a compact but safe footer for the warehouse actions and navigation.
+            return Math.min(520, Math.max(500, this.height - 32));
         }
         if (section == Section.MARKET) {
             return Math.min(420, Math.max(360, this.height - 32));
