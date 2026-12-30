@@ -57,8 +57,8 @@ final class EnterpriseSnapshotFormatter {
                     .append(" • резерв ").append(autoSale.reservePerGood())
                     .append(" • лимит ").append(autoSale.maximumItemsPerCycle()).append(" предметов за цикл");
             var saleTariff = economy.enterpriseSaleTariff(ownerId, enterprise.id());
-            block.append("\\nDIRECT_SALE_TARIFF").append((char) 9).append(saleTariff.id())
-                    .append("\\nТариф прямой продажи: ").append(saleTariff.displayName())
+            block.append("\nDIRECT_SALE_TARIFF").append((char) 9).append(saleTariff.id())
+                    .append("\nТариф прямой продажи: ").append(saleTariff.displayName())
                     .append(" • комиссия ").append(saleTariff.feeBasisPoints() / 100.0).append("%");
             var businessStats = economy.enterpriseBusinessStats(ownerId, enterprise.id());
             block.append("\nФинансы за всё время: циклов ").append(businessStats.completedCycles())
