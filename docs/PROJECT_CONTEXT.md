@@ -122,6 +122,7 @@
 - Enterprise level/upgrade progression is player-funded: the player pays for upgrades using money and resources. Production activity does not automatically grant levels or experience as the progression mechanism.
 - Exact upgrade costs, required resources, level thresholds, progression curves, output multipliers, cycle-time reductions and caps remain to be designed and balanced.
 - Upgrades require a construction/modernization period after payment. The enterprise temporarily pauses production while the upgrade is being applied; the duration and exact pause rules remain to be balanced.
+- Enterprise upgrades are sequential: only one upgrade may be in progress per enterprise. The next level cannot begin until the current modernization is complete.
 - Production growth must remain constrained by available inputs, warehouse capacity, market demand and operating costs to avoid runaway output or money creation.
 
 ## 4. Performance principles
@@ -231,6 +232,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - 2026-12-30 — Recorded enterprise production progression direction: progression improves both output per cycle and cycle speed automatically, without a player choice between the two.
 - 2026-12-30 — Recorded that enterprise upgrades are purchased by the player with money and resources; production activity does not automatically grant enterprise levels or experience.
 - 2026-12-30 — Recorded that paid enterprise upgrades take time to complete and temporarily pause production during modernization; exact durations remain open.
+- 2026-12-30 — Recorded sequential enterprise upgrades: one modernization at a time; the next level can only begin after the current one finishes.
 
 ## Maintenance and security
 
