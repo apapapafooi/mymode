@@ -76,6 +76,15 @@
 - The enterprise's direct-sale tariff is selected by the player. Current proposed tiers: Economy 4% fee with a lower enterprise-level instant-sale limit; Standard 6% with a higher limit; Premium 8% with no additional enterprise-level limit. These are starting balance values, not final tuning. Market demand limits still apply to every tier.
 - Direct-sale tariff replaces the ordinary manual market-sale fee; fees must not be stacked for the same sale.
 
+### 3.8 Enterprise operating costs — accepted direction
+
+- The operating-cost model progresses with enterprise tier.
+- Initial/ beginner enterprises use a production-only cost model: no production means no operating cost; costs are charged per successfully produced cycle.
+- More advanced enterprises use a combined model: a recurring fixed maintenance cost per in-game day plus variable costs per production cycle.
+- This progression is intended to keep early gameplay approachable while adding management depth as the player advances.
+- Exact enterprise tiers, unlock conditions, daily maintenance amounts, per-cycle costs and whether intermediate tiers exist remain to be designed and balanced.
+- A production cycle must not be charged if it does not successfully complete. The exact timing of input reservation, cost charging and output placement must be atomic and specified in the production implementation design.
+
 ### 3.7 Transaction commissions — accepted direction, rates are initial tuning proposals
 
 - Commissions should apply selectively where the player uses market or enterprise service infrastructure, not to every action.
@@ -152,6 +161,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - Exact price formula, price bounds, update cadence and market aggregation levels.
 - NPC demand/supply model and how demand is funded without personal NPC wallets.
 - How enterprises account for labor and dispose of outputs beyond the accepted manual/direct-sale paths.
+- Enterprise progression tiers and exact operating-cost values, including the boundary between production-only costs and combined daily maintenance plus per-cycle costs.
 - Balance between autonomous world growth and player-driven growth.
 - Singleplayer and multiplayer scope.
 - Offline production, catch-up caps and unloaded-region behavior.
@@ -195,6 +205,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - 2026-12-30 — Recorded the accepted enterprise direction for beta: virtual enterprises without physical buildings, hybrid goods model emphasizing real Minecraft items, and an item/economy adapter boundary. Detailed warehouse, item conversion and market rules remain open.
 - 2026-12-30 — Recorded enterprise input supply and output sales direction: manual player delivery, optional player-funded automatic purchasing, player withdrawal/manual market sale, and direct enterprise sale with player-selected tariff.
 - 2026-12-30 — Recorded dynamic transaction commission direction: category-specific rolling 30 in-game-day turnover, initial proposed rates and example manual-sale turnover bands; exact tuning remains open.
+- 2026-12-30 — Recorded tiered enterprise operating costs: beginner enterprises pay only per production cycle; advanced enterprises pay daily maintenance plus per-cycle costs. Exact tiers and values remain open.
 
 ## Maintenance and security
 
