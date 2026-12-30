@@ -45,7 +45,7 @@ class EnterpriseStateTest {
     @Test
     void stoppingPreservesLevelAndDoesNotScheduleCatchUp() {
         EnterpriseState state = enterprise();
-        state.resume(100, 200, true, true, true);
+        state.resume(100, true, true, true);
         state.stop(EnterpriseState.StopReason.INSUFFICIENT_FUNDS);
 
         assertEquals(EnterpriseState.Status.STOPPED, state.status());
@@ -105,9 +105,9 @@ class EnterpriseStateTest {
     @Test
     void snapshotRoundTripsRunningAndUpgradeStates() {
         EnterpriseState running = enterprise();
-        running.resume(200, 300, true, true, true);
+        running.resume(200, true, true, true);
         EnterpriseState restoredRunning = EnterpriseState.fromSnapshot(running.snapshot());
-        assertEquals(500, restoredRunning.nextCycleTick());
+        assertEquals(400, restoredRunning.nextCycleTick());
         assertEquals(EnterpriseState.Status.RUNNING, restoredRunning.status());
 
         EnterpriseState upgrading = enterprise();
@@ -119,7 +119,7 @@ class EnterpriseStateTest {
     @Test
     void rejectsMalformedDefinitionsAndUpgradeRequirements() {
         assertThrows(IllegalArgumentException.class, () ->
-                new EnterpriseState(UUID.randomUUID(), UUID.randomUUID(), "farm", 1, 0));
+                new EnterpriseState(UUID.randomUUID(), UUID.randomUUID(), "farm", 1, 200, 10_000, 0));
         assertThrows(IllegalArgumentException.class, () ->
                 new EnterpriseUpgradePlan(2, 0, 100, 10_000, Money.ZERO, Map.of()));
         assertThrows(IllegalArgumentException.class, () ->
