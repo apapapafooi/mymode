@@ -10,8 +10,8 @@ import java.util.Map;
 /** Builds a bounded market screen snapshot without unbounded packet growth. */
 public final class MarketSnapshotFormatter {
     public static final int MAX_TEXT_LENGTH = 7_500;
-    private static final int MAX_QUOTES = 32;
-    private static final int MAX_DEMAND_ENTRIES = 48;
+    private static final int MAX_QUOTES = 12;
+    private static final int MAX_DEMAND_ENTRIES = 12;
 
     private MarketSnapshotFormatter() {}
 
