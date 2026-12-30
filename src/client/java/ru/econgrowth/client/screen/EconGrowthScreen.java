@@ -110,6 +110,8 @@ public final class EconGrowthScreen extends Screen {
                 addDrawableChild(marketQuantityField);
                 addDrawableChild(themedButton(Text.literal("Продать из руки"), button -> sellHeldItem())
                         .dimensions(marketStart + quantityWidth + 8, marketControlY, sellWidth, 20).build());
+                addDrawableChild(themedButton(Text.literal("Купить предмет в руке"), button -> buyHeldItem())
+                        .dimensions(marketStart, marketControlY + 24, marketGroupWidth, 20).build());
                 // Keep refresh above the navigation row to avoid overlapping Back.
                 addDrawableChild(themedButton(Text.literal("Обновить рынок"), button ->
                                 ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot()))
@@ -211,6 +213,30 @@ public final class EconGrowthScreen extends Screen {
     private static String formatMoney(long units) {
         return (units / 100) + "." + String.format(java.util.Locale.ROOT, "%02d", units % 100)
                 + " мон.";
+    }
+
+    private void buyHeldItem() {
+        if (this.client == null || this.client.getNetworkHandler() == null
+                || this.client.player == null) return;
+        ItemStack held = this.client.player.getMainHandStack();
+        if (held.isEmpty()) {
+            this.client.player.sendMessage(Text.literal("Возьми в руку предмет, который хочешь купить."), false);
+            return;
+        }
+        int quantity;
+        try {
+            quantity = Integer.parseInt(marketQuantityField == null
+                    ? "0" : marketQuantityField.getText().trim());
+        } catch (NumberFormatException exception) {
+            this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."), false);
+            return;
+        }
+        if (quantity <= 0 || quantity > 1_000_000) {
+            this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."), false);
+            return;
+        }
+        String itemId = Registries.ITEM.getId(held.getItem()).toString();
+        ClientPlayNetworking.send(new MarketPayloads.BuyRequest(itemId, quantity));
     }
 
     private void sellHeldItem() {
