@@ -14,8 +14,8 @@ public record MarketReputation(long points, long completedContracts, int current
     public MarketReputation {
         if (points < 0 || completedContracts < 0 || currentStreak < 0 || lastCompletedDay < -1
                 || (completedContracts == 0) != (lastCompletedDay == -1)
-                || (completedContracts == 0 && currentStreak != 0)
-                || (completedContracts > 0 && currentStreak == 0)) {
+                || (completedContracts == 0 && (currentStreak != 0 || points != 0))
+                || (completedContracts > 0 && (currentStreak == 0 || points == 0))) {
             throw new IllegalArgumentException("Invalid market reputation");
         }
     }
