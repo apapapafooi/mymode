@@ -335,11 +335,11 @@ This section records code that exists in the repository; it does not imply full 
 
 ### Current limitations — do not treat as completed
 
-- Purchasable enterprise definitions now load from `data/<namespace>/enterprises/*.json`; production profiles load from `data/<namespace>/enterprise_recipes/*.json`. The purchase service checks both catalogs, debits the personal account and creates the virtual enterprise plus warehouse with rollback on failure. The Enterprises screen receives server-provided catalog entries and exposes purchase choices. No concrete enterprise definitions or production recipes are bundled yet because the approved content and balance values are still open.
+- Purchasable enterprise definitions and production profiles load from datapacks. Beta-1 now bundles `farm`, `sawmill` and `bakery` definitions and recipes; the purchase service debits the personal account and creates the virtual enterprise plus warehouse with rollback on failure.
 - Production cycles run through a bounded in-memory priority queue rebuilt from persistent world deadlines. The queue handles production, upgrades and recovery retries; it processes at most 16 due tasks per in-game second and does not scan every enterprise every tick. Completed tasks update their own queue entries incrementally, avoiding a global rebuild that could indefinitely postpone stopped-enterprise retries.
 - Enterprise production profiles are loaded server-side from datapack resources under `data/<namespace>/enterprise_recipes/*.json`. The loader validates registry item IDs and rejects duplicate enterprise profiles. The global catalog starts empty until datapacks provide approved content; therefore actual production chains are not yet shipped.
 - Direct enterprise warehouse sales now have a rollback-safe server-side path, using the separate ENTERPRISE_DIRECT_SALE turnover category and a catalog-validated good ID. The client selection/preview/confirmation controls and final Economy/Standard/Premium tariff UI are not yet integrated.
-- Owner-scoped server networking exposes purchase, manual production start, and real-item warehouse deposit/withdraw requests. The current UI exposes purchase choices; start and transfer controls still need a clean UI flow. Automatic input purchasing is not implemented.
+- Owner-scoped networking and UI expose enterprise purchase, selection, start/resume, real-item warehouse deposit/withdraw, and Beta-1 upgrade requests. Automatic input purchasing is not implemented.
 - Enterprises stopped for missing inputs, full output storage or insufficient funds receive bounded automatic resume retries every 200 in-game ticks. Manually disabled enterprises and enterprises awaiting an explicit post-upgrade resume are not auto-started.
 - Owners currently online receive localized chat notices for production stoppage, automatic resumption and upgrade completion. Offline missed-event journal/delivery and richer notification controls are not yet implemented.
 - Persisted output multipliers now affect actual recipe output quantities. Fractional item quantities round down; output is bounded to the maximum warehouse slot capacity.
@@ -358,22 +358,22 @@ This section records code that exists in the repository; it does not imply full 
 
 - Added `CoreGoodCatalog` with eight stable first-beta ordinary commodity IDs: wheat, bread, carrot, potato, oak log, stone, iron ingot and copper ingot. This defines identities only; it does not invent prices or demand.
 - Added `MarketSignals`: bounded per-good aggregate demand/supply counters, immutable snapshots, resettable update windows and restore validation.
-- Bumped `EconomyState` persistence to data version 7 and added NBT persistence for aggregate market signals.
+- `EconomyState` now persists aggregate market signals, quote books, market periods, the one-time starter-grant ledger and the active market-period index (data version 9).
 - Added server-side APIs to record baseline demand and supply and to apply one deterministic price update to the persisted quote book.
 - Successful enterprise production now contributes its produced quantities to the aggregate supply counters for goods in the core catalogue. Failed cycles do not affect market supply.
 - Price update consumes a single aggregate snapshot, preserves quote demand allowances, increments the quote revision and clears the consumed signal window.
 - Added unit tests for signal aggregation, saturation, immutable snapshots, restore validation and core commodity identity.
-- Still not implemented: automatic schedule/cadence, baseline demand generator, event catalogue and lifecycle, cash-budget replenishment, demand allowance refresh, and actual initial quote values. These remain explicit open balance/system rules and are not fabricated.
+- Beta-1 now supplies a 12,000-world-tick market cadence, stable baseline signals, initial quote values, per-good price bounds, finite demand allowances and a finite shared cash budget. Random events and seasonal modifiers remain post-beta.
 
 
 ### First-beta vertical-slice update — 2026-12-30
 
 - Enterprise definition and recipe catalogs now register server-data reload listeners. `/reload` parses replacements separately and swaps validated catalogs atomically; catalog unit tests cover successful replacement, empty replacement and invalid replacement behavior.
 - Owner enterprise snapshots now include the stable UUID needed for server-authoritative management requests.
-- The Enterprises screen now exposes first-beta controls for the first owned enterprise: start/resume production, deposit the selected main-hand item into the warehouse, and withdraw that item. Quantity is entered by the player; the server remains authoritative and performs the existing owner/inventory/warehouse checks.
-- These controls make the existing purchase/warehouse/production APIs reachable from the UI, but do not complete the entire enterprise management UX: selection among multiple owned enterprises, direct-sale preview/confirmation, automatic input purchasing and upgrades UI remain outstanding.
+- The Enterprises screen now supports purchasing all three bundled Beta-1 enterprises, selecting among owned enterprises, starting/resuming production, depositing/withdrawing real inventory items, and requesting level-2/level-3 upgrades. All mutations remain server-authoritative.
+- Beta-1 enterprise management now covers the basic manual production loop and timed upgrades. Direct-sale tariff UI and automatic input purchasing remain outside Beta-1.
 - The latest intermediate test failure in EnterpriseRecipeCatalogTest was caused by the earlier Map.of test setup and was corrected in the subsequent commit. The corrected latest baseline build passed; the new enterprise UI commits are undergoing CI and must be verified before release claims.
-- First-beta blocker: the repository still has no bundled approved enterprise definitions or production recipes, no initial player money issuance policy, and no configured market quotes/demand/cash budget. Do not invent these values. The code can load approved datapack content, but a fresh world is not yet a complete playable economic loop until these balance inputs are supplied.
+- Beta-1 vertical slice now includes bundled farm/sawmill/bakery definitions and recipes, the approved 75-coin starter grant, a configured eight-good global market, manual inventory sales, and the initial market period scheduler. Remaining validation is a full CI pass and in-game testing by the owner.
 
 
 ### Starter balance decision — 2026-12-30
@@ -383,3 +383,15 @@ This section records code that exists in the repository; it does not imply full 
 - The grant is issued once per player per world and persisted to prevent reconnect/restart duplication.
 - This supersedes the erroneous 50,000-unit development value.
 - Existing worlds that already received 50,000 units are not automatically debited: current balances may include legitimate later earnings or spending, so subtracting the difference would risk removing earned money. The corrected grant applies to new grants/new worlds.
+
+
+### Beta-1 playable economy implementation — 2026-12-30
+
+- Added `BetaMarketService`: initializes the global market, refreshes it every 12,000 overworld world ticks, updates prices with per-good 55%–125% bounds and ±12% movement, refreshes finite per-good demand and the shared cash budget, and persists the market-period index.
+- Added first-beta market tuning for wheat, bread, carrot, potato, oak logs, stone, iron ingots and copper ingots. Baseline demand and supply are balanced to avoid passive one-way price drift; committed player sales and enterprise production add supply pressure.
+- Added a server-authoritative manual market sale request and UI. Inventory removal is rolled back if the market rejects the sale. Successful sales update the player account, rolling commission turnover and market supply signals.
+- Added bundled `farm`, `sawmill` and `bakery` definitions and recipes. Beta-1 inputs are supplied manually by the player; outputs are real warehouse ItemStacks and can be withdrawn and sold.
+- Added selection among multiple owned enterprises and a Beta-1 upgrade policy for levels 2 and 3, with money/resource preflight and timed modernization.
+- Updated bank display and transfer input to use coins (100 internal units per coin) rather than raw cents.
+- Full Beta-1 tuning and explicit post-beta exclusions are documented in `docs/BETA_1_BALANCE.md`.
+- CI must be checked against the latest commit before treating the current branch as green. No in-game Fabric verification has been performed yet.
