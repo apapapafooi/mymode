@@ -136,8 +136,11 @@ public final class EnterpriseWorldTicker {
                             enterprise.nextCycleTick());
                 } else {
                     scheduleRecoveryRetry(runtime, enterprise, worldTime);
-                    if (runtime.notifiedStoppedEnterprises.add(enterprise.id())) {
-                        notifyProductionStop(server, enterprise, production);
+                    if (runtime.notifiedStoppedEnterprises.add(enterprise.id())
+                            && !notifyProductionStop(server, enterprise, production)) {
+                        // Do not mark an offline owner's notice as delivered.
+                        // A later recovery retry will deliver it after the owner rejoins.
+                        runtime.notifiedStoppedEnterprises.remove(enterprise.id());
                     }
                 }
             } catch (RuntimeException exception) {
@@ -191,10 +194,10 @@ public final class EnterpriseWorldTicker {
             runtime.notifiedProcurementStops.remove(enterprise.id());
             return;
         }
-        if (runtime.notifiedProcurementStops.put(enterprise.id(), procurement.stop())
-                == procurement.stop()) return;
         var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
         if (player == null) return;
+        if (runtime.notifiedProcurementStops.put(enterprise.id(), procurement.stop())
+                == procurement.stop()) return;
         String reason = switch (procurement.stop()) {
             case NONE, DISABLED, COOLDOWN -> "";
             case ENTERPRISE_NOT_FOUND -> "предприятие не найдено";
@@ -223,11 +226,11 @@ public final class EnterpriseWorldTicker {
         player.sendMessage(Text.literal(message), false);
     }
 
-    private static void notifyProductionStop(
+    private static boolean notifyProductionStop(
             MinecraftServer server, EnterpriseState enterprise,
             EnterpriseProductionService.Result production) {
         var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
-        if (player == null) return;
+        if (player == null) return false;
         String reasonKey = switch (production.rejection()) {
             case MISSING_INPUTS -> "message.econgrowth.enterprise_reason.missing_inputs";
             case OUTPUT_CAPACITY -> "message.econgrowth.enterprise_reason.output_full";
@@ -238,6 +241,7 @@ public final class EnterpriseWorldTicker {
         player.sendMessage(Text.translatable(
                 "message.econgrowth.enterprise_stopped",
                 enterprise.definitionId(), Text.translatable(reasonKey)), false);
+        return true;
     }
 
     private static final class RuntimeState {
