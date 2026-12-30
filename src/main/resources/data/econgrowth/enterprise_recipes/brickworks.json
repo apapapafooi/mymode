@@ -1,0 +1,12 @@
+{
+  "id": "econgrowth:brickworks",
+  "enterprise": "econgrowth:brickworks",
+  "cycle_cost": 850,
+  "inputs": [
+    { "item": "minecraft:clay_ball", "count": 8 },
+    { "item": "minecraft:coal", "count": 2 }
+  ],
+  "outputs": [
+    { "item": "minecraft:bricks", "count": 8 }
+  ]
+}
