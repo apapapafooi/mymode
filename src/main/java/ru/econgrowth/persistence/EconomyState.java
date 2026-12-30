@@ -54,7 +54,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 19;
+    private static final int DATA_VERSION = 20;
     private static final CommissionPolicy ENTERPRISE_INPUT_PURCHASE_COMMISSION =
             new CommissionPolicy(List.of(new CommissionPolicy.Tier(0, 250)), Money.of(1));
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
@@ -74,6 +74,7 @@ public final class EconomyState extends PersistentState {
     private final Map<UUID, EnterpriseAutoSaleSettings> autoSaleSettings = new HashMap<>();
     private final Map<UUID, ru.econgrowth.economy.enterprise.EnterpriseSaleTariff> enterpriseSaleTariffs = new HashMap<>();
     private final Map<UUID, EnterpriseBusinessStats> enterpriseBusinessStats = new HashMap<>();
+    private final Map<UUID, ru.econgrowth.economy.enterprise.EnterpriseSpecialization> enterpriseSpecializations = new HashMap<>();
     private static final int MAX_PROCUREMENT_EVENTS = 128;
     private final java.util.ArrayDeque<ProcurementEvent> procurementEvents = new java.util.ArrayDeque<>();
     private final Map<UUID, Long> procurementNextAllowedTick = new HashMap<>();
@@ -1327,6 +1328,50 @@ public final class EconomyState extends PersistentState {
         }
     }
 
+    /** Returns the owner's selected operating profile, defaulting old saves to standard. */
+    public ru.econgrowth.economy.enterprise.EnterpriseSpecialization enterpriseSpecialization(
+            UUID ownerId, UUID enterpriseId) {
+        if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) {
+            return ru.econgrowth.economy.enterprise.EnterpriseSpecialization.STANDARD;
+        }
+        return enterpriseSpecializations.getOrDefault(
+                enterpriseId, ru.econgrowth.economy.enterprise.EnterpriseSpecialization.STANDARD);
+    }
+
+    /**
+     * Changes an enterprise operating profile after modernization. The first
+     * selection costs 12 coins; subsequent reconfiguration costs 18 coins.
+     */
+    public EnterpriseSpecializationResult setEnterpriseSpecialization(
+            UUID ownerId, UUID enterpriseId,
+            ru.econgrowth.economy.enterprise.EnterpriseSpecialization specialization) {
+        java.util.Objects.requireNonNull(ownerId, "ownerId");
+        java.util.Objects.requireNonNull(specialization, "specialization");
+        EnterpriseState enterprise = enterprises.findOwned(ownerId, enterpriseId).orElse(null);
+        if (enterprise == null) return EnterpriseSpecializationResult.ENTERPRISE_NOT_FOUND;
+        if (enterprise.level() < 2) return EnterpriseSpecializationResult.MODERNIZATION_REQUIRED;
+        var current = enterpriseSpecializations.getOrDefault(
+                enterpriseId, ru.econgrowth.economy.enterprise.EnterpriseSpecialization.STANDARD);
+        if (current == specialization) return EnterpriseSpecializationResult.UNCHANGED;
+        AccountId account = accountId(ownerId);
+        if (!ledger.hasAccount(account)) return EnterpriseSpecializationResult.ACCOUNT_NOT_READY;
+        Money fee = enterpriseSpecializations.containsKey(enterpriseId)
+                ? Money.of(1_800) : specialization.initialChangeFee();
+        if (!ledger.debit(account, fee)) return EnterpriseSpecializationResult.INSUFFICIENT_FUNDS;
+        if (specialization == ru.econgrowth.economy.enterprise.EnterpriseSpecialization.STANDARD) {
+            enterpriseSpecializations.remove(enterpriseId);
+        } else {
+            enterpriseSpecializations.put(enterpriseId, specialization);
+        }
+        markDirty();
+        return EnterpriseSpecializationResult.CHANGED;
+    }
+
+    public enum EnterpriseSpecializationResult {
+        CHANGED, UNCHANGED, ENTERPRISE_NOT_FOUND, MODERNIZATION_REQUIRED,
+        ACCOUNT_NOT_READY, INSUFFICIENT_FUNDS
+    }
+
     /** Owner-scoped lifetime performance summary for an enterprise. */
     public EnterpriseBusinessStats enterpriseBusinessStats(UUID ownerId, UUID enterpriseId) {
         if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) return EnterpriseBusinessStats.EMPTY;
@@ -1359,6 +1404,7 @@ public final class EconomyState extends PersistentState {
             autoSaleSettings.remove(enterpriseId);
             enterpriseSaleTariffs.remove(enterpriseId);
             enterpriseBusinessStats.remove(enterpriseId);
+            enterpriseSpecializations.remove(enterpriseId);
             procurementNextAllowedTick.remove(enterpriseId);
             procurementEvents.removeIf(event -> event.enterpriseId().equals(enterpriseId));
             markEnterpriseScheduleChanged();
@@ -1420,10 +1466,15 @@ public final class EconomyState extends PersistentState {
             return EnterpriseProductionService.Result.rejected(
                     EnterpriseProductionService.Rejection.CYCLE_NOT_DUE);
         }
+        var specialization = enterpriseSpecializations.getOrDefault(
+                enterpriseId, ru.econgrowth.economy.enterprise.EnterpriseSpecialization.STANDARD);
         final EnterpriseRecipe progressedRecipe;
+        final Money specializedCycleCost;
         try {
-            progressedRecipe = recipe.withOutputMultiplierBasisPoints(
+            int combinedOutputMultiplier = specialization.combineOutputMultiplier(
                     state.outputMultiplierBasisPoints());
+            progressedRecipe = recipe.withOutputMultiplierBasisPoints(combinedOutputMultiplier);
+            specializedCycleCost = specialization.applyCycleCost(cycleCost);
         } catch (IllegalArgumentException | ArithmeticException exception) {
             state.stop(EnterpriseState.StopReason.OUTPUT_FULL);
             markEnterpriseScheduleChanged();
@@ -1431,7 +1482,7 @@ public final class EconomyState extends PersistentState {
                     EnterpriseProductionService.Rejection.OUTPUT_CAPACITY);
         }
         EnterpriseProductionService.Result result = produceEnterprise(
-                ownerId, enterpriseId, progressedRecipe, cycleCost);
+                ownerId, enterpriseId, progressedRecipe, specializedCycleCost);
         if (result.accepted()) {
             state.onCycleCommitted(worldTime);
             long producedItems = 0L;
@@ -1735,6 +1786,14 @@ public final class EconomyState extends PersistentState {
             tariffEntries.add(setting);
         });
         nbt.put("enterprise_sale_tariffs", tariffEntries);
+        NbtList specializationEntries = new NbtList();
+        enterpriseSpecializations.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+            NbtCompound setting = new NbtCompound();
+            setting.putString("enterprise_id", entry.getKey().toString());
+            setting.putString("specialization", entry.getValue().id());
+            specializationEntries.add(setting);
+        });
+        nbt.put("enterprise_specializations", specializationEntries);
         NbtList businessStatsEntries = new NbtList();
         enterpriseBusinessStats.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
             EnterpriseBusinessStats stats = entry.getValue();
@@ -2124,6 +2183,26 @@ public final class EconomyState extends PersistentState {
                 }
             }
         }
+        if (version >= 20) {
+            NbtList settings = nbt.getList("enterprise_specializations", NbtElement.COMPOUND_TYPE);
+            for (int i = 0; i < settings.size(); i++) {
+                NbtCompound entry = settings.getCompound(i);
+                try {
+                    UUID enterpriseId = UUID.fromString(entry.getString("enterprise_id"));
+                    var specialization = ru.econgrowth.economy.enterprise.EnterpriseSpecialization
+                            .fromId(entry.getString("specialization")).orElse(null);
+                    var enterprise = state.enterprises.find(enterpriseId).orElse(null);
+                    if (specialization == null || specialization == ru.econgrowth.economy.enterprise.EnterpriseSpecialization.STANDARD
+                            || enterprise == null || enterprise.level() < 2
+                            || state.enterpriseSpecializations.putIfAbsent(enterpriseId, specialization) != null) {
+                        throw new IllegalStateException("Invalid or duplicate enterprise specialization");
+                    }
+                } catch (IllegalArgumentException | NullPointerException exception) {
+                    throw new IllegalStateException("Invalid persisted enterprise specialization", exception);
+                }
+            }
+        }
+
         if (version >= 11) {
             NbtList history = nbt.getList("enterprise_procurement_history", NbtElement.COMPOUND_TYPE);
             if (history.size() > MAX_PROCUREMENT_EVENTS) {
