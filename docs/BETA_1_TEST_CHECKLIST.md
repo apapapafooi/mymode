@@ -171,3 +171,12 @@ For every issue, send:
 - Fabric Loader JUnit plus the Loom-mapped main/client test classpaths allow Minecraft item registries to initialize in the unit-test runtime. The production test assertions were corrected to compare ItemStack item/components/count rather than object identity; the output-capacity fixture now correctly fills all available slots.
 - Downloaded Beta-1 artifact `18267440061`; verified `econgrowth-0.1.0-beta.jar` is 263,779 bytes, passes ZIP integrity, has mod id `econgrowth`, version `0.1.0-beta`, Minecraft `~1.21.1`, Fabric Loader `>=0.16.9`, and Java `>=21`. JAR SHA-256: `e7934edf5affa0e117f093b7bdb3496e9826b4828dccf103c47630b8b9ac66dc`; downloaded artifact ZIP SHA-256: `e7d2657dbf07aa4d7491507c136abe23e0f3424a1453f115d85d7a6ac0d26194`.
 - Automated tests and package integrity are verified. Real Minecraft 1.21.1 gameplay, GUI and world-save/reload checks in sections 1–8 remain mandatory before calling Beta-1 release-ready.
+
+
+### CI checkpoint — 2026-12-30 (warehouse inventory transfer coverage)
+
+- Verified successful GitHub Actions run `52813277705`, commit `e37bb8927573287537b8846a39a898028feab389`.
+- JUnit XML report: 140 tests, 140 executed, 0 skipped, 0 failures, 0 errors.
+- Added server-side warehouse transfer tests for depositing only the amount that fits, withdrawing into a partially filled player inventory, and rejecting a withdrawal when the player inventory is full. Tests use a mocked survival player so vanilla `PlayerInventory.insertStack` follows its normal non-creative path.
+- Verified Beta-1 artifact `18265269070`: `econgrowth-0.1.0-beta.jar`, 263,779 bytes, ZIP integrity clean, JAR SHA-256 `e7934edf5affa0e117f093b7bdb3496e9826b4828dccf103c47630b8b9ac66dc`.
+- These are automated server-side unit tests; real GUI interaction, live world persistence, and full gameplay checks remain outstanding.
