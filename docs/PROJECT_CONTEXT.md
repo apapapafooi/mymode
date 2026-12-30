@@ -449,10 +449,10 @@ This section records code that exists in the repository; it does not imply full 
 
 ### Expanded production and commodity content — 2026-12-31
 
-- The bundled playable catalogue now contains eight virtual enterprises: farm, sawmill, bakery, brickworks, glassworks, charcoal kiln, paper mill and stoneworks.
-- Nine additional real-item market goods are supported: bricks, glass, charcoal, paper, stone bricks, clay balls, sand, coal and sugar cane. Together with the original eight, the global market currently exposes seventeen tradable goods.
+- The bundled playable catalogue now contains seventeen virtual enterprises spanning agriculture, forestry, baking, construction materials, textiles, food processing, paper, pottery, books and metal refining.
+- The complete release commodity catalogue contains 42 real-item market goods, including raw ores, common farm and crafting inputs, processed foods, textiles, building materials and metal products.
 - New production chains consume ordinary Minecraft resources and fuel: clay balls + coal to bricks, sand + coal to glass, oak logs to charcoal, sugar cane to paper, and stone to stone bricks. Common factory inputs are also market goods, so the existing player-funded procurement system can restock these production lines automatically.
 - New enterprises use the same persistent real-item warehouses, owner-scoped networking, bounded production scheduler, procurement, auto-sale and direct-sale tariff flows as existing enterprises.
-- All eight enterprises have level 2 and level 3 modernization plans; level 4 remains unavailable. New upgrade costs are initial balance values and require in-game tuning.
-- Market rotation expanded from eight to eleven deterministic periods, including construction, publishing and fuel-demand shocks. Price updates remain periodic and bounded.
+- All seventeen enterprises have level 2 and level 3 modernization plans; level 4 remains unavailable. New upgrade costs are initial balance values and require in-game tuning.
+- Market rotation expanded to thirteen deterministic periods, including construction, publishing and fuel-demand shocks. Price updates remain periodic and bounded.
 - The original 75-coin starter grant, original eight good prices, server-authoritative transactions, no-debt behavior and chunk-independent simulation remain unchanged.
