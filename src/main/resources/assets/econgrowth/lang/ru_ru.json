@@ -13,6 +13,7 @@
   "message.econgrowth.enterprise_purchase.account": "Экономический счёт ещё не готов.",
   "message.econgrowth.enterprise_purchase.funds": "Недостаточно денег для покупки: %s.",
   "message.econgrowth.enterprise_purchase.invalid": "Некорректное определение предприятия: %s",
+  "message.econgrowth.enterprise_purchase.limit": "Достигнут лимит в 40 предприятий на игрока.",
   "message.econgrowth.enterprise_transfer.invalid": "Некорректное предприятие, предмет или запрос перемещения.",
   "message.econgrowth.enterprise_transfer.success": "Перемещено: %s × %s.",
   "message.econgrowth.enterprise_transfer.failed": "Не удалось переместить предметы (%s: %s).",
