@@ -65,6 +65,42 @@ class EconomyStateCurrentSaveLoadTest {
     }
 
     @Test
+    void currentSaveRestoresEnterpriseBusinessStatistics() {
+        RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
+        EconomyState original = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000240");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000241");
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        NbtList stats = new NbtList();
+        NbtCompound entry = new NbtCompound();
+        entry.putString("enterprise_id", enterpriseId.toString());
+        entry.putLong("completed_cycles", 17);
+        entry.putLong("produced_items", 340);
+        entry.putLong("production_cost", 1_700);
+        entry.putLong("procurement_cost", 900);
+        entry.putLong("sold_items", 250);
+        entry.putLong("gross_sales", 5_000);
+        entry.putLong("commissions", 200);
+        stats.add(entry);
+        saved.put("enterprise_business_stats", stats);
+        saved.putInt("data_version", 14);
+
+        EconomyState restored = EconomyState.fromNbt(saved, registries);
+        var result = restored.enterpriseBusinessStats(ownerId, enterpriseId);
+
+        assertEquals(17, result.completedCycles());
+        assertEquals(340, result.producedItems());
+        assertEquals(1_700, result.productionCostUnits());
+        assertEquals(900, result.procurementCostUnits());
+        assertEquals(250, result.soldItems());
+        assertEquals(5_000, result.grossSalesUnits());
+        assertEquals(200, result.commissionUnits());
+        assertEquals(2_200, result.netResultUnits());
+    }
+
+    @Test
     void currentSaveRestoresEnterpriseAutomaticSaleSettings() {
         RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
         EconomyState original = new EconomyState();
