@@ -17,7 +17,11 @@ public final class CoreGoodCatalog {
             new GoodDefinition("econgrowth:glass", "minecraft:glass", "item.econgrowth.good.glass"),
             new GoodDefinition("econgrowth:charcoal", "minecraft:charcoal", "item.econgrowth.good.charcoal"),
             new GoodDefinition("econgrowth:paper", "minecraft:paper", "item.econgrowth.good.paper"),
-            new GoodDefinition("econgrowth:stone_bricks", "minecraft:stone_bricks", "item.econgrowth.good.stone_bricks")
+            new GoodDefinition("econgrowth:stone_bricks", "minecraft:stone_bricks", "item.econgrowth.good.stone_bricks"),
+            new GoodDefinition("econgrowth:clay_ball", "minecraft:clay_ball", "item.econgrowth.good.clay_ball"),
+            new GoodDefinition("econgrowth:sand", "minecraft:sand", "item.econgrowth.good.sand"),
+            new GoodDefinition("econgrowth:coal", "minecraft:coal", "item.econgrowth.good.coal"),
+            new GoodDefinition("econgrowth:sugar_cane", "minecraft:sugar_cane", "item.econgrowth.good.sugar_cane")
     ));
 
     private CoreGoodCatalog() {}
