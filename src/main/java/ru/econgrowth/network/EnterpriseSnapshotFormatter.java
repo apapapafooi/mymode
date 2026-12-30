@@ -70,6 +70,11 @@ final class EnterpriseSnapshotFormatter {
                     .append("\nПродажи: ").append(formatMoney(businessStats.grossSalesUnits()))
                     .append(" • комиссия ").append(formatMoney(businessStats.commissionUnits()))
                     .append(" • результат ").append(formatSignedMoney(businessStats.netResultUnits()));
+            block.append("\\nЭффективность: средний результат за цикл ")
+                    .append(formatSignedMoney(businessStats.averageNetResultPerCycleUnits()))
+                    .append(" • маржа ")
+                    .append(String.format(java.util.Locale.ROOT, "%+.2f%%",
+                            businessStats.netMarginBasisPoints() / 100.0));
             block.append("\nBUSINESS_SUMMARY").append((char) 9)
                     .append(businessStats.completedCycles()).append((char) 9)
                     .append(businessStats.producedItems()).append((char) 9)
