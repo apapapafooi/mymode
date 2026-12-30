@@ -112,6 +112,15 @@ public final class EconGrowthScreen extends Screen {
                 int actionY = this.height / 2 + 78;
                 addDrawableChild(ButtonWidget.builder(Text.literal("Запустить"), button -> startFirstEnterprise())
                         .dimensions(actionStart, actionY, actionWidth, 22).build());
+                addDrawableChild(ButtonWidget.builder(Text.literal("Следующее предприятие"), button -> {
+                            EnterpriseClientState.nextEnterprise();
+                            if (this.client != null && this.client.player != null) {
+                                this.client.player.sendMessage(Text.literal(
+                                        "Выбрано предприятие " + EnterpriseClientState.selectedEnterpriseNumber()
+                                                + " из " + EnterpriseClientState.ownedEnterpriseCount()), false);
+                            }
+                        })
+                        .dimensions(this.width / 2 - 70, this.height / 2 + 104, 140, 20).build());
                 addDrawableChild(ButtonWidget.builder(Text.literal("Положить"), button -> transferHeldItem(true))
                         .dimensions(actionStart + actionWidth + actionGap, actionY, actionWidth, 22).build());
                 addDrawableChild(ButtonWidget.builder(Text.literal("Забрать"), button -> transferHeldItem(false))
@@ -338,10 +347,9 @@ public final class EconGrowthScreen extends Screen {
                 int y = top + 230 + row * 23;
                 context.fill(x, y, x + optionWidth, y + 20, 0xD91B2B34);
                 context.drawBorder(x, y, optionWidth, 20, 0xFF536B78);
-                String label = option.id().length() > 19
-                        ? option.id().substring(0, 16) + "…" : option.id();
+                String label = EnterpriseClientState.displayName(option.id());
                 context.drawText(this.textRenderer,
-                        Text.literal(label + " • " + option.cost()),
+                        Text.literal(label + " • " + EnterpriseClientState.displayCost(option.cost())),
                         x + 6, y + 6, 0xF0F5F7, false);
             }
             if (options.isEmpty()) {
