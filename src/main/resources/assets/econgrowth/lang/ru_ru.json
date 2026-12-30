@@ -7,5 +7,10 @@
   "message.econgrowth.enterprise_reason.missing_inputs": "не хватает ресурсов для производства",
   "message.econgrowth.enterprise_reason.output_full": "склад заполнен",
   "message.econgrowth.enterprise_reason.insufficient_funds": "недостаточно средств",
-  "message.econgrowth.enterprise_reason.unavailable": "производство недоступно"
+  "message.econgrowth.enterprise_reason.unavailable": "производство недоступно",
+  "message.econgrowth.enterprise_purchase.success": "Предприятие приобретено: %s",
+  "message.econgrowth.enterprise_purchase.unavailable": "Это предприятие пока недоступно: %s",
+  "message.econgrowth.enterprise_purchase.account": "Экономический счёт ещё не готов.",
+  "message.econgrowth.enterprise_purchase.funds": "Недостаточно денег для покупки: %s.",
+  "message.econgrowth.enterprise_purchase.invalid": "Некорректное определение предприятия: %s"
 }
