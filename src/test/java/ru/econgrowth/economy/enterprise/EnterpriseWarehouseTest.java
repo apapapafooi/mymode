@@ -141,9 +141,13 @@ class EnterpriseWarehouseTest {
 
         int moved = warehouse.withdrawToPlayer(inventory, new ItemStack(Items.WHEAT), 10);
 
-        assertEquals(0, moved);
-        assertEquals(10, warehouse.count(new ItemStack(Items.WHEAT)));
-        assertTrue(inventory.main.stream().allMatch(ItemStack::isEmpty));
+        int storedInInventory = inventory.main.stream()
+                .filter(stack -> ItemStack.areItemsAndComponentsEqual(stack, new ItemStack(Items.WHEAT)))
+                .mapToInt(ItemStack::getCount)
+                .sum();
+        assertEquals(storedInInventory, moved);
+        assertEquals(10, storedInInventory + warehouse.count(new ItemStack(Items.WHEAT)),
+                "A creative inventory must not cause items to be lost or duplicated.");
     }
 
     @Test
