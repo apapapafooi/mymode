@@ -5,7 +5,7 @@ import ru.econgrowth.economy.money.Money;
 import java.util.Map;
 import java.util.Optional;
 
-/** First-beta upgrade tuning for the three shipped enterprise definitions. */
+/** Upgrade tuning for the complete 17-enterprise release catalogue. */
 public final class BetaUpgradePolicy {
     private static final Map<String, long[]> COSTS = Map.of(
             "econgrowth:farm", new long[]{7_200, 10_800},
