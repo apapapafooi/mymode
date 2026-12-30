@@ -7,6 +7,8 @@ import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.registry.RegistryOps;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.MinecraftServer;
@@ -30,6 +32,7 @@ import ru.econgrowth.economy.enterprise.EnterpriseRecipe;
 import ru.econgrowth.economy.enterprise.EnterpriseProductionService;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -326,6 +329,100 @@ public final class EconomyState extends PersistentState {
         }
         markDirty();
         return result;
+    }
+
+    /**
+     * Purchases an upgrade using the player's real inventory resources and
+     * personal balance. All requirements are preflighted before any mutation.
+     */
+    public UpgradePurchaseResult purchaseEnterpriseUpgrade(
+            UUID ownerId, UUID enterpriseId, PlayerInventory inventory,
+            EnterpriseUpgradePlan plan, long worldTime) {
+        java.util.Objects.requireNonNull(inventory, "inventory");
+        java.util.Objects.requireNonNull(plan, "plan");
+        java.util.Optional<EnterpriseState> found = enterprises.findOwned(ownerId, enterpriseId);
+        if (found.isEmpty()) {
+            return UpgradePurchaseResult.ENTERPRISE_NOT_FOUND;
+        }
+        EnterpriseState enterprise = found.get();
+        if (!enterprise.canBeginUpgrade(plan)) {
+            return UpgradePurchaseResult.NOT_AVAILABLE;
+        }
+        try {
+            plan.completionTick(worldTime);
+        } catch (ArithmeticException | IllegalArgumentException exception) {
+            return UpgradePurchaseResult.INVALID_PLAN;
+        }
+
+        AccountId account = accountId(ownerId);
+        if (!ledger.hasAccount(account) || ledger.balanceOf(account).compareTo(plan.moneyCost()) < 0) {
+            return UpgradePurchaseResult.INSUFFICIENT_FUNDS;
+        }
+
+        Map<net.minecraft.item.Item, Long> requirements = new HashMap<>();
+        for (Map.Entry<String, Long> entry : plan.resourceCosts().entrySet()) {
+            Identifier id = Identifier.tryParse(entry.getKey());
+            if (id == null) {
+                return UpgradePurchaseResult.INVALID_RESOURCE;
+            }
+            net.minecraft.item.Item item = Registries.ITEM.getOrEmpty(id).orElse(null);
+            if (item == null) {
+                return UpgradePurchaseResult.INVALID_RESOURCE;
+            }
+            requirements.merge(item, entry.getValue(), Math::addExact);
+        }
+
+        for (Map.Entry<net.minecraft.item.Item, Long> requirement : requirements.entrySet()) {
+            long available = 0;
+            for (ItemStack stack : inventory.main) {
+                if (!stack.isEmpty() && stack.isOf(requirement.getKey())) {
+                    available += stack.getCount();
+                }
+            }
+            if (available < requirement.getValue()) {
+                return UpgradePurchaseResult.MISSING_RESOURCES;
+            }
+        }
+
+        List<ItemStack> inventoryBefore = inventory.main.stream().map(ItemStack::copy).toList();
+        if (!ledger.debit(account, plan.moneyCost())) {
+            return UpgradePurchaseResult.INSUFFICIENT_FUNDS;
+        }
+        try {
+            for (Map.Entry<net.minecraft.item.Item, Long> requirement : requirements.entrySet()) {
+                long remaining = requirement.getValue();
+                for (ItemStack stack : inventory.main) {
+                    if (remaining == 0) break;
+                    if (!stack.isEmpty() && stack.isOf(requirement.getKey())) {
+                        int taken = (int) Math.min(remaining, stack.getCount());
+                        stack.decrement(taken);
+                        remaining -= taken;
+                    }
+                }
+                if (remaining != 0) {
+                    throw new IllegalStateException("Upgrade resource preflight diverged from inventory");
+                }
+            }
+            enterprise.beginUpgrade(plan, worldTime);
+        } catch (RuntimeException exception) {
+            for (int slot = 0; slot < inventoryBefore.size(); slot++) {
+                inventory.main.set(slot, inventoryBefore.get(slot).copy());
+            }
+            ledger.credit(account, plan.moneyCost());
+            throw exception;
+        }
+        markDirty();
+        return UpgradePurchaseResult.SUCCESS;
+    }
+
+    public enum UpgradePurchaseResult {
+        SUCCESS,
+        ENTERPRISE_NOT_FOUND,
+        NOT_AVAILABLE,
+        INSUFFICIENT_FUNDS,
+        MISSING_RESOURCES,
+        INVALID_RESOURCE,
+        INVALID_PLAN
     }
 
     /**
