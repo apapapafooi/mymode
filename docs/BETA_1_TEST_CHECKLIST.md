@@ -118,7 +118,10 @@ Expected: economy state is stored in the overworld persistent state. No offline 
 - [ ] Check the expanded centered panel at a wide GUI viewport; confirm it is visibly wider than the previous 440-pixel cap.
 - [ ] Check the panel at a medium viewport and confirm it uses the intermediate width without covering the full screen.
 - [ ] Check a narrow viewport; confirm the frame remains within the screen edges.
-- [ ] Check the Enterprises screen at a short viewport; confirm warehouse, catalogue, action controls, Next Enterprise, Back and Close remain reachable and do not overlap.
+- [ ] Check the Enterprises screen at a normal viewport; confirm warehouse, catalogue, action controls, Next Enterprise, Back and Close remain reachable and do not overlap.
+- [ ] Check the Enterprises screen at a short viewport; confirm the warehouse slot grid and catalogue reduce their visible rows before the action controls, and hidden catalogue entries cannot be clicked.
+- [ ] Check the Market screen at a short viewport; confirm item rows disappear rather than render underneath purchase/sale controls when there is insufficient vertical room.
+- [ ] Check very short windows with compact enterprise controls; confirm warehouse slots are hidden when necessary rather than drawn underneath the controls.
 
 - [ ] Check Home, Market, Bank and Enterprises sections.
 - [ ] Check the interface at the normal game resolution.
