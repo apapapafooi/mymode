@@ -77,7 +77,9 @@ final class EnterpriseSnapshotFormatter {
                 text.append("…");
                 break;
             }
-            text.append(stack.getName().getString()).append(" ×").append(stack.getCount());
+            String itemName = stack.getName().getString();
+            if (itemName.length() > 64) itemName = itemName.substring(0, 61) + "…";
+            text.append(itemName).append(" ×").append(stack.getCount());
             shown++;
         }
         if (occupied == 0) text.append("пуст");
