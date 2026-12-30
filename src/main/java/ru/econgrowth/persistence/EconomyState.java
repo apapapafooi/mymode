@@ -1324,8 +1324,9 @@ public final class EconomyState extends PersistentState {
                 producedItems = producedItems > Long.MAX_VALUE - output.getCount()
                         ? Long.MAX_VALUE : producedItems + output.getCount();
             }
+            final long cycleProducedItems = producedItems;
             updateEnterpriseStats(enterpriseId,
-                    stats -> stats.recordProduction(producedItems, result.charged().units()));
+                    stats -> stats.recordProduction(cycleProducedItems, result.charged().units()));
             GoodCatalog coreGoods = ru.econgrowth.economy.market.CoreGoodCatalog.catalog();
             for (ItemStack output : progressedRecipe.outputs()) {
                 String itemId = Registries.ITEM.getId(output.getItem()).toString();
