@@ -532,8 +532,15 @@ public final class EconomyState extends PersistentState {
         if (warehouse.isEmpty()) return EnterpriseResumeStatus.WAREHOUSE_NOT_FOUND;
 
         boolean funded = balanceOfPlayer(ownerId).compareTo(cycleCost) >= 0;
-        EnterpriseRecipe progressedRecipe = recipe.withOutputMultiplierBasisPoints(
-                enterprise.outputMultiplierBasisPoints());
+        final EnterpriseRecipe progressedRecipe;
+        try {
+            progressedRecipe = recipe.withOutputMultiplierBasisPoints(
+                    enterprise.outputMultiplierBasisPoints());
+        } catch (IllegalArgumentException | ArithmeticException exception) {
+            enterprise.stop(EnterpriseState.StopReason.OUTPUT_FULL);
+            markEnterpriseScheduleChanged();
+            return EnterpriseResumeStatus.OUTPUT_FULL;
+        }
         EnterpriseProductionService.Result readiness =
                 EnterpriseProductionService.preview(warehouse.get(), progressedRecipe);
         boolean inputsAvailable = readiness.rejection()
