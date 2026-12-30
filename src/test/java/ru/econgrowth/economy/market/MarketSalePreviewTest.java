@@ -12,7 +12,10 @@ import static org.junit.jupiter.api.Assertions.*;
 class MarketSalePreviewTest {
     private static CommissionPolicy policy() {
         return new CommissionPolicy(
-                List.of(new CommissionPolicy.Tier(0, 400)), Money.of(1));
+                List.of(
+                        new CommissionPolicy.Tier(0, 400),
+                        new CommissionPolicy.Tier(100, 250)),
+                Money.of(1));
     }
 
     @Test
@@ -29,6 +32,31 @@ class MarketSalePreviewTest {
         assertEquals(Money.of(48), result.netProceeds());
         assertEquals(20, market.remainingDemand("minecraft:wheat"));
         assertEquals(Money.of(500), market.remainingCashBudget());
+    }
+
+    @Test
+    void appliesLowerCommissionTierUsingRollingTurnover() {
+        MarketPeriod market = new MarketPeriod(Map.of("minecraft:wheat", 20L), Money.of(500));
+        MarketQuote quote = new MarketQuote("minecraft:wheat", Money.of(10), 20);
+
+        MarketSalePreview.Result lowTurnover = MarketSalePreview.calculate(
+                quote, market, policy(), Money.ZERO, 5);
+        MarketSalePreview.Result highTurnover = MarketSalePreview.calculate(
+                quote, market, policy(), Money.of(100), 5);
+
+        assertEquals(Money.of(2), lowTurnover.commission());
+        assertEquals(Money.of(2), highTurnover.commission());
+        // A 2.5% fee on 50 rounds upward to 2 units; use a larger gross to
+        // distinguish the tier while retaining integer-only accounting.
+        MarketQuote largerQuote = new MarketQuote("minecraft:wheat", Money.of(100), 20);
+        MarketPeriod largerMarket = new MarketPeriod(
+                Map.of("minecraft:wheat", 20L), Money.of(5_000));
+        MarketSalePreview.Result largerLow = MarketSalePreview.calculate(
+                largerQuote, largerMarket, policy(), Money.ZERO, 5);
+        MarketSalePreview.Result largerHigh = MarketSalePreview.calculate(
+                largerQuote, largerMarket, policy(), Money.of(100), 5);
+        assertEquals(Money.of(20), largerLow.commission());
+        assertEquals(Money.of(13), largerHigh.commission());
     }
 
     @Test
