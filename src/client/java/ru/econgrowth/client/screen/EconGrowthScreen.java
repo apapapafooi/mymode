@@ -124,7 +124,7 @@ public final class EconGrowthScreen extends Screen {
                 int actionGap = 6;
                 boolean compactActions = panelWidth() < 480;
                 int actionWidth = compactActions ? (panelWidth() - 56 - actionGap) / 2 : 90;
-                int actionY = panelTop + (compactActions ? 346 : 336);
+                int actionY = panelTop + (compactActions ? 376 : 366);
 
                 // On narrow screens use a two-column action grid instead of
                 // forcing four buttons and the quantity field into one row.
@@ -132,7 +132,7 @@ public final class EconGrowthScreen extends Screen {
                         ? this.width / 2 - 30
                         : this.width / 2 - (actionWidth * 4 + actionGap * 3) / 2 - 33;
                 enterpriseQuantityField = new TextFieldWidget(this.textRenderer,
-                        quantityX, compactActions ? panelTop + 320 : actionY,
+                        quantityX, compactActions ? panelTop + 350 : actionY,
                         60, 20, Text.literal("Количество"));
                 enterpriseQuantityField.setMaxLength(7);
                 enterpriseQuantityField.setText("1");
@@ -162,7 +162,7 @@ public final class EconGrowthScreen extends Screen {
                                                 + " из " + EnterpriseClientState.ownedEnterpriseCount()), false);
                             }
                         })
-                        .dimensions(this.width / 2 - 70, panelTop + (compactActions ? 394 : 380),
+                        .dimensions(this.width / 2 - 70, panelTop + (compactActions ? 424 : 410),
                                 140, 20).build());
             }
             addDrawableChild(themedButton(Text.literal("Назад"),
@@ -337,19 +337,21 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int panelWidth() {
-        // Keep the frame inside narrow windows instead of forcing a 300px minimum.
-        return Math.max(1, Math.min(440, this.width - 24));
+        // The panel now grows on normal and wide GUI viewports; only genuinely
+        // narrow windows use the compact width. This changes the actual frame size,
+        // not merely its clipping behavior.
+        int preferredWidth = this.width >= 1100 ? 680 : this.width >= 900 ? 600 : 520;
+        return Math.max(360, Math.min(preferredWidth, this.width - 32));
     }
 
     private int panelHeight() {
         if (section == Section.ENTERPRISES) {
-            // The compact layout reserves fixed rows for warehouse, catalogue and actions.
-            return Math.min(470, Math.max(450, this.height - 32));
+            return Math.min(520, Math.max(480, this.height - 32));
         }
         if (section == Section.MARKET) {
-            return Math.min(380, Math.max(340, this.height - 32));
+            return Math.min(420, Math.max(380, this.height - 32));
         }
-        return Math.min(300, Math.max(280, this.height - 32));
+        return Math.min(340, Math.max(300, this.height - 32));
     }
 
     @Override
