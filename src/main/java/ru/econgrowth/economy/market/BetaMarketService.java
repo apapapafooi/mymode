@@ -2,6 +2,7 @@ package ru.econgrowth.economy.market;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
 import net.minecraft.world.World;
 import ru.econgrowth.economy.commission.CommissionPolicy;
 import ru.econgrowth.economy.money.Money;
@@ -86,7 +87,8 @@ public final class BetaMarketService {
     }
 
     private static void advancePeriod(EconomyState economy, long periodIndex) {
-        economy.updateMarketPrices(GOODS, PRICE_POLICIES, Map.of());
+        MarketEventCatalog.MarketEvent event = MarketEventCatalog.forPeriod(periodIndex);
+        economy.updateMarketPrices(GOODS, PRICE_POLICIES, event.modifiersBasisPoints());
 
         MarketPriceBook current = economy.marketPriceBook(GOODS)
                 .orElseThrow(() -> new IllegalStateException("Beta market price book disappeared"));
@@ -101,6 +103,11 @@ public final class BetaMarketService {
         economy.replaceMarketPeriod(new MarketPeriod(nextAllowances, marketBudget(economy)));
         recordBaselineSignals(economy);
         economy.setMarketPeriodIndex(periodIndex);
+        if (event.active()) {
+            economy.server().getPlayerManager().broadcast(
+                    Text.literal("§6[Рынок] §e" + event.name() + "§r — " + event.announcement()),
+                    false);
+        }
     }
 
     private static Map<String, Long> allowances(EconomyState economy) {
