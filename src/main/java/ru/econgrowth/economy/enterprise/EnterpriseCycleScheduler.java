@@ -40,8 +40,9 @@ public final class EnterpriseCycleScheduler {
                 schedule(snapshot.id(), TaskType.UPGRADE, snapshot.upgrade().completesAtServerTick());
             } else if (snapshot.status() == EnterpriseState.Status.STOPPED
                     && snapshot.stopReason() != null
-                    && snapshot.stopReason() != EnterpriseState.StopReason.DISABLED
-                    && snapshot.stopReason() != EnterpriseState.StopReason.WAITING_FOR_RESUME) {
+                    && snapshot.stopReason() != EnterpriseState.StopReason.DISABLED) {
+                // WAITING_FOR_RESUME is also recoverable: it is used after a
+                // completed upgrade and must survive a server restart.
                 schedule(snapshot.id(), TaskType.RESUME_RETRY, Math.addExact(worldTime, 200L));
             }
         }
