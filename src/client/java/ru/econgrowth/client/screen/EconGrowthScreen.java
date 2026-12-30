@@ -106,9 +106,9 @@ public final class EconGrowthScreen extends Screen {
                 enterpriseQuantityField.setPlaceholder(Text.literal("Кол-во"));
                 addDrawableChild(enterpriseQuantityField);
 
-                int actionWidth = 100;
+                int actionWidth = 90;
                 int actionGap = 6;
-                int actionStart = this.width / 2 - (actionWidth * 3 + actionGap * 2) / 2;
+                int actionStart = this.width / 2 - (actionWidth * 4 + actionGap * 3) / 2;
                 int actionY = this.height / 2 + 78;
                 addDrawableChild(ButtonWidget.builder(Text.literal("Запустить"), button -> startFirstEnterprise())
                         .dimensions(actionStart, actionY, actionWidth, 22).build());
@@ -125,6 +125,8 @@ public final class EconGrowthScreen extends Screen {
                         .dimensions(actionStart + actionWidth + actionGap, actionY, actionWidth, 22).build());
                 addDrawableChild(ButtonWidget.builder(Text.literal("Забрать"), button -> transferHeldItem(false))
                         .dimensions(actionStart + (actionWidth + actionGap) * 2, actionY, actionWidth, 22).build());
+                addDrawableChild(ButtonWidget.builder(Text.literal("Улучшить"), button -> upgradeSelectedEnterprise())
+                        .dimensions(actionStart + (actionWidth + actionGap) * 3, actionY, actionWidth, 22).build());
             }
             addDrawableChild(ButtonWidget.builder(Text.literal("Назад"),
                     button -> open(Section.HOME))
@@ -198,6 +200,18 @@ public final class EconGrowthScreen extends Screen {
             return;
         }
         ClientPlayNetworking.send(new EnterprisePayloads.StartRequest(enterpriseId.get().toString()));
+    }
+
+    private void upgradeSelectedEnterprise() {
+        if (this.client == null || this.client.getNetworkHandler() == null) return;
+        var enterpriseId = EnterpriseClientState.firstEnterpriseId();
+        if (enterpriseId.isEmpty()) {
+            if (this.client.player != null) {
+                this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."), false);
+            }
+            return;
+        }
+        ClientPlayNetworking.send(new EnterprisePayloads.UpgradeRequest(enterpriseId.get().toString()));
     }
 
     private void transferHeldItem(boolean deposit) {
