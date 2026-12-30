@@ -415,6 +415,53 @@ public final class EconomyState extends PersistentState {
         return UpgradePurchaseResult.SUCCESS;
     }
 
+    /**
+     * Resumes a stopped enterprise only after checking its actual warehouse,
+     * output capacity and the owner's ability to pay the next cycle.
+     */
+    public EnterpriseResumeStatus resumeEnterprise(
+            UUID ownerId, UUID enterpriseId, EnterpriseRecipe recipe,
+            Money cycleCost, long worldTime) {
+        java.util.Optional<EnterpriseState> found = enterprises.findOwned(ownerId, enterpriseId);
+        if (found.isEmpty()) return EnterpriseResumeStatus.ENTERPRISE_NOT_FOUND;
+        EnterpriseState enterprise = found.get();
+        java.util.Optional<EnterpriseWarehouse> warehouse = enterpriseWarehouse(ownerId, enterpriseId);
+        if (warehouse.isEmpty()) return EnterpriseResumeStatus.WAREHOUSE_NOT_FOUND;
+
+        boolean funded = balanceOfPlayer(ownerId).compareTo(cycleCost) >= 0;
+        EnterpriseProductionService.Result readiness =
+                EnterpriseProductionService.preview(warehouse.get(), recipe);
+        boolean inputsAvailable = readiness.rejection()
+                != EnterpriseProductionService.Rejection.MISSING_INPUTS;
+        boolean outputCapacityAvailable = readiness.rejection()
+                != EnterpriseProductionService.Rejection.OUTPUT_CAPACITY;
+
+        EnterpriseState.ResumeResult result = enterprise.resume(
+                worldTime, funded, inputsAvailable, outputCapacityAvailable);
+        if (result != EnterpriseState.ResumeResult.ALREADY_RUNNING) {
+            markDirty();
+        }
+        return switch (result) {
+            case RESUMED -> EnterpriseResumeStatus.RESUMED;
+            case ALREADY_RUNNING -> EnterpriseResumeStatus.ALREADY_RUNNING;
+            case UPGRADE_IN_PROGRESS -> EnterpriseResumeStatus.UPGRADE_IN_PROGRESS;
+            case INSUFFICIENT_FUNDS -> EnterpriseResumeStatus.INSUFFICIENT_FUNDS;
+            case MISSING_INPUTS -> EnterpriseResumeStatus.MISSING_INPUTS;
+            case OUTPUT_FULL -> EnterpriseResumeStatus.OUTPUT_FULL;
+        };
+    }
+
+    public enum EnterpriseResumeStatus {
+        RESUMED,
+        ALREADY_RUNNING,
+        UPGRADE_IN_PROGRESS,
+        INSUFFICIENT_FUNDS,
+        MISSING_INPUTS,
+        OUTPUT_FULL,
+        ENTERPRISE_NOT_FOUND,
+        WAREHOUSE_NOT_FOUND
+    }
+
     public enum UpgradePurchaseResult {
         SUCCESS,
         ENTERPRISE_NOT_FOUND,
