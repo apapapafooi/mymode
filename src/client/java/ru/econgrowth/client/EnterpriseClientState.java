@@ -101,6 +101,22 @@ public final class EnterpriseClientState {
         return java.util.Optional.empty();
     }
 
+    public static String selectedPreferredSourceLabel() {
+        var preferred = selectedPreferredSourceId();
+        if (preferred.isEmpty()) return "Приоритет: авто";
+        String id = preferred.get().toString();
+        String[] lines = snapshot.split("\\n");
+        for (int i = 0; i < lines.length; i++) {
+            if (lines[i].equals("ID: " + id)) {
+                String name = i > 0 ? lines[i - 1].trim() : "";
+                int levelMarker = name.indexOf("  •");
+                if (levelMarker > 0) name = name.substring(0, levelMarker).trim();
+                if (!name.isBlank()) return "Поставщик: " + name;
+            }
+        }
+        return "Приоритет: задан";
+    }
+
     /** Cycles through owned suppliers and finally returns to automatic source ordering. */
     public static String nextPreferredSourceChoice() {
         List<java.util.UUID> candidates = new ArrayList<>(ownedEnterpriseIds());
