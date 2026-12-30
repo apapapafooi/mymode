@@ -82,14 +82,17 @@ public final class EnterpriseNetworking {
                     }
                     EconomyState economy = EconomyState.get(player.getServer());
                     var settings = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
-                            payload.enabled(), ru.econgrowth.economy.money.Money.of(payload.maximumSpendUnits()),
+                            payload.enabled(), payload.internalSupplyEnabled(),
+                            ru.econgrowth.economy.money.Money.of(payload.maximumSpendUnits()),
                             payload.targetCycles());
                     if (!economy.setProcurementSettings(player.getUuid(), enterpriseId, settings)) {
                         player.sendMessage(net.minecraft.text.Text.literal(
                                 "Настройки снабжения не изменены: предприятие не найдено или принадлежит другому игроку."), false);
                     } else {
                         player.sendMessage(net.minecraft.text.Text.literal(
-                                payload.enabled() ? "Автоснабжение включено." : "Автоснабжение выключено."), false);
+                                payload.enabled() || payload.internalSupplyEnabled()
+                                ? "Настройки снабжения сохранены."
+                                : "Оба режима снабжения выключены."), false);
                     }
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
                             EnterpriseSnapshotFormatter.format(economy, player.getUuid(),
