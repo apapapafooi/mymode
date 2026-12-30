@@ -176,11 +176,19 @@ public final class EnterpriseWarehouse {
         List<ItemStack> inventoryBefore = new ArrayList<>(inventory.main.size());
         for (ItemStack stack : inventory.main) inventoryBefore.add(stack.copy());
         try {
+            int inventoryCountBefore = countPlayerItems(inventory, prototype);
             ItemStack toInsert = prototype.copyWithCount(available);
             inventory.insertStack(toInsert);
-            int accepted = available - toInsert.getCount();
+            // PlayerInventory may consume the offered stack without storing it in
+            // creative mode. Count the actual inventory delta instead of trusting
+            // the offered stack's remaining count, or warehouse items could vanish.
+            int accepted = countPlayerItems(inventory, prototype) - inventoryCountBefore;
             if (accepted <= 0) {
+                restorePlayerInventory(inventory, inventoryBefore);
                 return 0;
+            }
+            if (accepted > available) {
+                throw new IllegalStateException("Player inventory accepted more items than offered");
             }
             ItemStack removed = extract(prototype, accepted);
             if (removed.isEmpty() || removed.getCount() != accepted) {
@@ -195,6 +203,16 @@ public final class EnterpriseWarehouse {
             restorePlayerInventory(inventory, inventoryBefore);
             throw exception;
         }
+    }
+
+    private static int countPlayerItems(PlayerInventory inventory, ItemStack prototype) {
+        int count = 0;
+        for (ItemStack stack : inventory.main) {
+            if (ItemStack.areItemsAndComponentsEqual(stack, prototype)) {
+                count = Math.addExact(count, stack.getCount());
+            }
+        }
+        return count;
     }
 
     private static void restorePlayerInventory(PlayerInventory inventory, List<ItemStack> snapshot) {
