@@ -409,7 +409,8 @@ public final class EconGrowthScreen extends Screen {
             context.drawItem(sectionIcon, x + cardWidth - 34, cardY + 7);
             context.drawText(this.textRenderer, Text.literal(names[i]),
                     x + 14, cardY + 34, 0xF0F5F7, false);
-            context.drawText(this.textRenderer, Text.literal(descriptions[i]),
+            context.drawText(this.textRenderer,
+                    Text.literal(this.textRenderer.trimToWidth(descriptions[i], Math.max(24, cardWidth - 26))),
                     x + 14, cardY + 54, 0xB8C8D1, false);
         }
 
