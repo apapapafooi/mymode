@@ -157,12 +157,11 @@ public final class EnterpriseWarehouse {
             return 0;
         }
         ItemStack offered = prototype.copyWithCount(available);
-        int accepted = inventory.getEmptySlot() >= 0 ? available : 0;
-        // PlayerInventory#insertStack performs the authoritative capacity/merge handling.
+        // PlayerInventory#insertStack performs authoritative component-aware
+        // merging and may accept a partial stack. The remainder is measured after insertion.
         ItemStack toInsert = offered.copy();
-        if (!inventory.insertStack(toInsert)) {
-            accepted = available - toInsert.getCount();
-        }
+        inventory.insertStack(toInsert);
+        int accepted = available - toInsert.getCount();
         if (accepted <= 0) {
             return 0;
         }
