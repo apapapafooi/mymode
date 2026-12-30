@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "econgrowth",
+  "version": "${version}",
+  "name": "EconGrowth",
+  "description": "A server-authoritative economic simulation for Minecraft.",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "ru.econgrowth.EconGrowth"
+    ],
+    "client": [
+      "ru.econgrowth.client.EconGrowthClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.9",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
