@@ -414,3 +414,13 @@ This section records code that exists in the repository; it does not imply full 
 - Successful transfers explicitly mark the player inventory dirty.
 - This is defensive transaction handling, not a change to recipes, costs, production cadence, or Beta-1 balance.
 - ItemStack-dependent warehouse tests remain disabled until a safe Fabric-launched game-test bootstrap is available; verify deposit/withdraw behavior in a real client world.
+
+### Enterprise scheduler and UI transport hardening — 2026-12-30
+
+- Added scheduler regression coverage for queue rebuilds after world-time recovery, removal of transient tasks, automatic retry deadlines based on the current world time, and zero-budget polling without task loss.
+- Enterprise snapshots now have an explicit character budget below the payload hard limit. If a player's enterprise list exceeds the presentation budget, the response is truncated at an enterprise boundary instead of throwing while constructing the network payload.
+- Warehouse snapshots now send only the first 12 slot records because the current UI renders only those slots. The payload separately carries total warehouse slot count and total occupied slot count, so the compact grid can show an accurate occupancy label without transmitting unused slot records.
+- Long custom item display names are bounded in the summary to prevent oversized presentation data.
+- The client panel width now adapts to narrow game windows instead of enforcing a 300-pixel minimum that could extend beyond the viewport.
+- These are presentation/network/performance safeguards only. They do not change production recipes, prices, cycle costs, market liquidity, or other unresolved economic balance values.
+- The latest scheduler recovery tests passed CI. The snapshot transport and narrow-window UI changes require the current in-flight CI run plus owner in-game checks; they are not yet treated as verified in-game.
