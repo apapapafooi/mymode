@@ -53,7 +53,9 @@ good to the market; negative shocks reduce that outlet. They do not create or
 consume physical stock, change market cash, or run per tick. When an active event begins, online players receive one global market
 announcement. `MarketEventCatalog.forecastAfter` exposes an immutable, deterministic
 forecast of up to 16 upcoming periods for a future market bulletin UI; it derives
-forecasts from the same period index and stores no duplicate state. Event
+forecasts from the same period index and stores no duplicate state. The server
+market snapshot now includes the next two event announcements in its market
+bulletin, so players can plan production without external information. Event
 modifiers remain inside the existing price updater caps.
 
 ## Intentionally not hardcoded
