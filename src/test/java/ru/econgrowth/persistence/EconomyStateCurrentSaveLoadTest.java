@@ -65,6 +65,24 @@ class EconomyStateCurrentSaveLoadTest {
     }
 
     @Test
+    void currentSaveRestoresEnterpriseAutomaticSaleSettings() {
+        RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
+        EconomyState original = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000230");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000231");
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        var settings = new ru.econgrowth.economy.enterprise.EnterpriseAutoSaleSettings(
+                true, 12, 96);
+        assertTrue(original.setAutoSaleSettings(ownerId, enterpriseId, settings));
+
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        EconomyState restored = EconomyState.fromNbt(saved, registries);
+
+        assertEquals(settings, restored.autoSaleSettings(ownerId, enterpriseId));
+    }
+
+    @Test
     void procurementSettingsCannotBeChangedByAnotherOwner() {
         EconomyState economy = new EconomyState();
         UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000211");
