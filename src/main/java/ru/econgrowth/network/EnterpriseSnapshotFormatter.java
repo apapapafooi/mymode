@@ -22,17 +22,17 @@ final class EnterpriseSnapshotFormatter {
     static String format(EconomyState economy, UUID ownerId, long worldTime) {
         List<EnterpriseState.Snapshot> enterprises = economy.enterprisesOf(ownerId);
         if (enterprises.isEmpty()) {
-            return "Пока нет предприятий.\\nПриобретённые предприятия появятся здесь.";
+            return "Пока нет предприятий.\nПриобретённые предприятия появятся здесь.";
         }
 
-        StringBuilder text = new StringBuilder("ВАШИ ПРЕДПРИЯТИЯ\\n");
+        StringBuilder text = new StringBuilder("ВАШИ ПРЕДПРИЯТИЯ\n");
         for (EnterpriseState.Snapshot enterprise : enterprises) {
             StringBuilder block = new StringBuilder();
-            block.append("\\n").append(displayName(enterprise.definitionId()))
+            block.append("\n").append(displayName(enterprise.definitionId()))
                     .append("  •  ур. ").append(enterprise.level())
-                    .append("\\nID: ").append(enterprise.id())
-                    .append("\\nСтатус: ").append(status(enterprise))
-                    .append("\\nЦикл: ");
+                    .append("\nID: ").append(enterprise.id())
+                    .append("\nСтатус: ").append(status(enterprise))
+                    .append("\nЦикл: ");
             if (enterprise.status() == EnterpriseState.Status.RUNNING) {
                 long remainingTicks = Math.max(0, enterprise.nextCycleTick() - worldTime);
                 long elapsedTicks = Math.max(0, enterprise.cycleDurationTicks()
@@ -40,7 +40,7 @@ final class EnterpriseSnapshotFormatter {
                 long progressPercent = elapsedTicks * 100 / enterprise.cycleDurationTicks();
                 block.append("следующий через ").append(remainingTicks)
                         .append(" тиков мира")
-                        .append("\\nПрогресс цикла: ").append(progressPercent).append("%");
+                        .append("\nПрогресс цикла: ").append(progressPercent).append("%");
             } else if (enterprise.status() == EnterpriseState.Status.UPGRADING) {
                 block.append("модернизация до ")
                         .append(enterprise.upgrade().plan().targetLevel())
@@ -51,10 +51,10 @@ final class EnterpriseSnapshotFormatter {
 
             economy.enterpriseWarehouse(ownerId, enterprise.id()).ifPresent(
                     warehouse -> appendWarehouse(block, warehouse));
-            block.append("\\n");
+            block.append("\n");
 
             if (text.length() + block.length() > MAX_SNAPSHOT_CHARS) {
-                text.append("\\n…список сокращён: откройте предприятия повторно для обновления");
+                text.append("\n…список сокращён: откройте предприятия повторно для обновления");
                 break;
             }
             text.append(block);
@@ -69,7 +69,7 @@ final class EnterpriseSnapshotFormatter {
             if (!stack.isEmpty()) occupied++;
         }
         int shown = 0;
-        text.append("\\nСклад: ");
+        text.append("\nСклад: ");
         for (ItemStack stack : slots) {
             if (stack.isEmpty()) continue;
             if (shown > 0) text.append(", ");
@@ -83,14 +83,14 @@ final class EnterpriseSnapshotFormatter {
             shown++;
         }
         if (occupied == 0) text.append("пуст");
-        text.append("\\nWAREHOUSE_SIZE\\t").append(slots.size())
-                .append("\\nWAREHOUSE_OCCUPIED\\t").append(occupied);
+        text.append("\nWAREHOUSE_SIZE\t").append(slots.size())
+                .append("\nWAREHOUSE_OCCUPIED\t").append(occupied);
 
         int limit = Math.min(slots.size(), VISIBLE_WAREHOUSE_SLOTS);
         for (int i = 0; i < limit; i++) {
             ItemStack stack = slots.get(i);
             if (stack.isEmpty()) continue;
-            text.append("\\nWAREHOUSE_SLOT\\t")
+            text.append("\nWAREHOUSE_SLOT\t")
                     .append(net.minecraft.registry.Registries.ITEM.getId(stack.getItem()))
                     .append((char) 9).append(stack.getCount())
                     .append((char) 9).append(i);
