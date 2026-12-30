@@ -54,6 +54,10 @@ public final class BetaMarketService {
         return ENTERPRISE_DIRECT_SALE_COMMISSION;
     }
 
+    static java.util.Set<String> balancedGoodIds() {
+        return java.util.Set.copyOf(BALANCE.keySet());
+    }
+
     private static void tick(ServerWorld world) {
         if (!world.getRegistryKey().equals(World.OVERWORLD)) return;
         EconomyState economy = EconomyState.get(world.getServer());
