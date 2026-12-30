@@ -31,6 +31,12 @@ final class EnterpriseSnapshotFormatter {
             block.append("\n").append(displayName(enterprise.definitionId()))
                     .append("  •  ур. ").append(enterprise.level())
                     .append("\nID: ").append(enterprise.id());
+            var specialization = economy.enterpriseSpecialization(ownerId, enterprise.id());
+            block.append("\nSPECIALIZATION").append((char) 9).append(specialization.id())
+                    .append("\nСпециализация: ").append(specialization.displayName())
+                    .append(" • выпуск ").append(specialization.outputMultiplierBasisPoints() / 100.0)
+                    .append("% • расходы ").append(specialization.costMultiplierBasisPoints() / 100.0)
+                    .append("%");
             var procurement = economy.procurementSettings(ownerId, enterprise.id());
             block.append("\nPROCUREMENT").append((char) 9).append(procurement.enabled())
                     .append((char) 9).append(procurement.maximumSpendPerCycle().units())
@@ -238,6 +244,20 @@ final class EnterpriseSnapshotFormatter {
             case "econgrowth:farm" -> "Ферма";
             case "econgrowth:sawmill" -> "Лесопилка";
             case "econgrowth:bakery" -> "Пекарня";
+            case "econgrowth:brickworks" -> "Кирпичный завод";
+            case "econgrowth:glassworks" -> "Стекольная мастерская";
+            case "econgrowth:charcoal_kiln" -> "Угольная печь";
+            case "econgrowth:paper_mill" -> "Бумажная фабрика";
+            case "econgrowth:stoneworks" -> "Каменотёсная мастерская";
+            case "econgrowth:sugar_refinery" -> "Сахарный завод";
+            case "econgrowth:confectionery" -> "Кондитерская";
+            case "econgrowth:smokehouse" -> "Коптильня";
+            case "econgrowth:fish_smokehouse" -> "Рыбная коптильня";
+            case "econgrowth:textile_mill" -> "Текстильная фабрика";
+            case "econgrowth:pottery" -> "Гончарная мастерская";
+            case "econgrowth:bookbindery" -> "Переплётная мастерская";
+            case "econgrowth:mushroom_kitchen" -> "Грибная кухня";
+            case "econgrowth:gold_smelter" -> "Золотоплавильня";
             default -> id;
         };
     }
