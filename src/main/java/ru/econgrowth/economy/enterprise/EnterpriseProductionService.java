@@ -22,10 +22,6 @@ public final class EnterpriseProductionService {
         Objects.requireNonNull(recipe, "recipe");
         Objects.requireNonNull(cycleCost, "cycleCost");
         Objects.requireNonNull(payer, "payer");
-        if (cycleCost.isZero()) {
-            // Zero-cost cycles still pass through the same inventory transaction.
-        }
-
         EnterpriseWarehouse simulated = new EnterpriseWarehouse(warehouse.slotCount());
         simulated.restore(warehouse.snapshot());
 
@@ -47,13 +43,23 @@ public final class EnterpriseProductionService {
             }
         }
 
-        if (!payer.tryCharge(cycleCost)) {
+        // Apply the already-validated inventory delta first, then charge. If the
+        // debit is rejected, restore the exact pre-transaction slot snapshot.
+        // All work is confined to the server thread, so no observer can see
+        // the intermediate state.
+        List<net.minecraft.item.ItemStack> before = warehouse.snapshot();
+        warehouse.restore(simulated.snapshot());
+        boolean charged;
+        try {
+            charged = payer.tryCharge(cycleCost);
+        } catch (RuntimeException exception) {
+            warehouse.restore(before);
+            throw exception;
+        }
+        if (!charged) {
+            warehouse.restore(before);
             return Result.rejected(Rejection.INSUFFICIENT_FUNDS);
         }
-
-        // All operations below are deterministic in the server-thread model:
-        // the prevalidated simulated snapshot is the committed warehouse state.
-        warehouse.restore(simulated.snapshot());
         return Result.accepted(recipe.id(), cycleCost);
     }
 
