@@ -172,7 +172,7 @@ public final class BetaMarketService {
         add(values, "econgrowth:copper_ingot", 450, 24, 16);
         add(values, "econgrowth:bricks", 650, 18, 12);
         add(values, "econgrowth:glass", 500, 24, 16);
-        add(values, "econgrowth:charcoal", 250, 24, 16);
+        add(values, "econgrowth:charcoal", 450, 24, 16);
         add(values, "econgrowth:paper", 350, 30, 20);
         add(values, "econgrowth:stone_bricks", 420, 20, 14);
         add(values, "econgrowth:clay_ball", 80, 120, 80);
