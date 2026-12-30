@@ -40,11 +40,12 @@ class MarketPeriodTest {
 
     @Test
     void failedOrOverflowingSaleDoesNotMutateState() {
-        MarketPeriod market = new MarketPeriod(Map.of("minecraft:diamond", 10L), Money.of(Long.MAX_VALUE));
+        MarketPeriod market = new MarketPeriod(
+                Map.of("minecraft:diamond", Long.MAX_VALUE), Money.of(Long.MAX_VALUE));
 
         assertEquals(MarketPeriod.Rejection.AMOUNT_OVERFLOW,
                 market.sell("minecraft:diamond", Long.MAX_VALUE, Money.of(2)).rejection());
-        assertEquals(10, market.remainingDemand("minecraft:diamond"));
+        assertEquals(Long.MAX_VALUE, market.remainingDemand("minecraft:diamond"));
         assertEquals(Money.of(Long.MAX_VALUE), market.remainingCashBudget());
     }
 
