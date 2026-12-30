@@ -12,7 +12,11 @@ class EnterpriseResourcePolicyTest {
         assertTrue(EnterpriseResourcePolicy.isAllowedOutput("minecraft:iron_ingot"));
         assertTrue(EnterpriseResourcePolicy.isAllowedOutput("minecraft:copper_ingot"));
         assertTrue(EnterpriseResourcePolicy.isAllowedOutput("minecraft:oak_planks"));
-        assertTrue(EnterpriseResourcePolicy.isAllowedOutput("some_mod:processed_fiber"));
+        assertFalse(EnterpriseResourcePolicy.isAllowedOutput("some_mod:processed_fiber"));
+        assertTrue(EnterpriseResourcePolicy.isAllowedOutput(
+                "some_mod:processed_fiber", java.util.Set.of("some_mod:processed_fiber")));
+        assertFalse(EnterpriseResourcePolicy.isAllowedOutput(
+                "some_mod:diamond_generator", java.util.Set.of("some_mod:processed_fiber")));
     }
 
     @Test
