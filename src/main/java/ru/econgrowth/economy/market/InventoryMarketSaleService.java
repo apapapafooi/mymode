@@ -112,6 +112,68 @@ public final class InventoryMarketSaleService {
         return Result.accepted(sale);
     }
 
+    /**
+     * Produces a non-mutating preview for the selected good in the player's
+     * main hand. The preview checks the actual main-inventory quantity and
+     * current world market limits; it never reserves stock or changes balances.
+     */
+    public static PreviewResult preview(
+            ServerPlayerEntity player,
+            EconomyState economy,
+            MinecraftGoodAdapter goods,
+            MarketPriceBook prices,
+            MarketPeriod marketPeriod,
+            CommissionPolicy commissionPolicy,
+            long quantity) {
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(economy, "economy");
+        Objects.requireNonNull(goods, "goods");
+        Objects.requireNonNull(prices, "prices");
+        Objects.requireNonNull(marketPeriod, "marketPeriod");
+        Objects.requireNonNull(commissionPolicy, "commissionPolicy");
+
+        if (quantity <= 0) {
+            return PreviewResult.rejected(Rejection.INVALID_QUANTITY);
+        }
+        ItemStack selected = player.getMainHandStack();
+        if (selected.isEmpty()) {
+            return PreviewResult.rejected(Rejection.UNSUPPORTED_ITEM);
+        }
+        ItemStack prototype = selected.copy();
+        GoodDefinition good = goods.resolve(prototype).orElse(null);
+        if (good == null) {
+            return PreviewResult.rejected(Rejection.UNSUPPORTED_ITEM);
+        }
+        MarketQuote quote = prices.quote(good.id()).orElse(null);
+        if (quote == null) {
+            return PreviewResult.rejected(Rejection.NO_QUOTE);
+        }
+
+        long availableItems = 0;
+        for (ItemStack stack : player.getInventory().main) {
+            if (!stack.isEmpty() && ItemStack.areItemsAndComponentsEqual(prototype, stack)) {
+                availableItems = Math.min(Long.MAX_VALUE, availableItems + stack.getCount());
+            }
+        }
+        if (quantity > availableItems) {
+            return PreviewResult.rejected(Rejection.INSUFFICIENT_ITEMS);
+        }
+
+        MarketSalePreview.Result calculation = MarketSalePreview.calculate(
+                quote, marketPeriod, commissionPolicy,
+                economy.turnoverOf(ru.econgrowth.economy.commission.RollingTurnover.Category.MANUAL_MARKET_SALE),
+                quantity);
+        if (!calculation.accepted()) {
+            return PreviewResult.rejected(switch (calculation.rejection()) {
+                case INVALID_QUANTITY -> Rejection.INVALID_QUANTITY;
+                case DEMAND_LIMIT -> Rejection.DEMAND_LIMIT;
+                case CASH_BUDGET -> Rejection.MARKET_CASH_LIMIT;
+                case AMOUNT_OVERFLOW -> Rejection.AMOUNT_OVERFLOW;
+            });
+        }
+        return PreviewResult.accepted(good.id(), calculation);
+    }
+
     private static void restore(ServerPlayerEntity player, List<RemovedStack> removedStacks) {
         for (int i = removedStacks.size() - 1; i >= 0; i--) {
             RemovedStack removed = removedStacks.get(i);
@@ -158,6 +220,17 @@ public final class InventoryMarketSaleService {
         MARKET_CASH_LIMIT,
         AMOUNT_OVERFLOW,
         INVALID_REQUEST
+    }
+
+    public record PreviewResult(
+            boolean accepted, String goodId, MarketSalePreview.Result preview, Rejection rejection) {
+        private static PreviewResult accepted(String goodId, MarketSalePreview.Result preview) {
+            return new PreviewResult(true, goodId, preview, null);
+        }
+
+        private static PreviewResult rejected(Rejection rejection) {
+            return new PreviewResult(false, null, null, rejection);
+        }
     }
 
     public record Result(boolean accepted, MarketTradeService.SaleResult sale, Rejection rejection) {
