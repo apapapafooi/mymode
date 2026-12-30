@@ -207,3 +207,13 @@ For every issue, send:
 - Market purchase now validates the actual item-count increase before committing. On mismatch, it restores the exact inventory snapshot, market supply and account balance.
 - Beta-1 JAR artifact `18266019076` downloaded and checked: `econgrowth-0.1.0-beta.jar`, 264,140 bytes, ZIP integrity passes; SHA-256 `a2313cc6828d0284ed993d5ca93062d65448da882156d2b17b00407749c5d8de`. Metadata confirms Minecraft `~1.21.1`, Fabric Loader `>=0.16.9`, Java `>=21`.
 - Automated CI and package integrity are verified. Real in-game GUI, gameplay, datapack reload, and world save/reload checks remain outstanding.
+
+
+### CI checkpoint — 2026-12-30 (legacy starter-grant migration)
+
+- Verified successful GitHub Actions run `52816374232`, commit `1d7a2d4cb87493af0171e0d1991238ba4c7cb967`.
+- JUnit XML report artifact `18267039147` downloaded, ZIP integrity checked, and all reports aggregated: 145 tests executed, 0 skipped, 0 failures, 0 errors.
+- Legacy accounts with positive balances are marked as already granted to avoid duplicate onboarding payments. Legacy zero-balance accounts remain eligible for the approved 75-coin first-beta grant.
+- Migration regression tests cover funded legacy accounts, zero-balance eligibility, preservation of existing grant records, and malformed player account IDs.
+- Beta-1 JAR artifact `18266859661` downloaded and checked: `econgrowth-0.1.0-beta.jar`, 264,513 bytes, ZIP integrity passes; SHA-256 `a0c84a7f745168e6253ea20328135f060347c84f941cee5b07e8c61d8009bdb0`. Metadata confirms Minecraft `~1.21.1`, Fabric Loader `>=0.16.9`, Java `>=21`.
+- Automated migration unit tests and packaging are verified. Full save/load integration with real worlds and in-game gameplay remains a manual verification item.
