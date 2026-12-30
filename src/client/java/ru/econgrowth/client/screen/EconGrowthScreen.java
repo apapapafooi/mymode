@@ -124,7 +124,7 @@ public final class EconGrowthScreen extends Screen {
                 int actionGap = 6;
                 boolean compactActions = panelWidth() < 480;
                 int actionWidth = compactActions ? (panelWidth() - 56 - actionGap) / 2 : 90;
-                int actionY = panelTop + (compactActions ? 386 : 368);
+                int actionY = panelTop + (compactActions ? 346 : 336);
 
                 // On narrow screens use a two-column action grid instead of
                 // forcing four buttons and the quantity field into one row.
@@ -132,7 +132,7 @@ public final class EconGrowthScreen extends Screen {
                         ? this.width / 2 - 30
                         : this.width / 2 - (actionWidth * 4 + actionGap * 3) / 2 - 33;
                 enterpriseQuantityField = new TextFieldWidget(this.textRenderer,
-                        quantityX, compactActions ? panelTop + 360 : actionY,
+                        quantityX, compactActions ? panelTop + 320 : actionY,
                         60, 20, Text.literal("Количество"));
                 enterpriseQuantityField.setMaxLength(7);
                 enterpriseQuantityField.setText("1");
@@ -162,24 +162,18 @@ public final class EconGrowthScreen extends Screen {
                                                 + " из " + EnterpriseClientState.ownedEnterpriseCount()), false);
                             }
                         })
-                        .dimensions(this.width / 2 - 70, panelTop + (compactActions ? 438 : 394),
+                        .dimensions(this.width / 2 - 70, panelTop + (compactActions ? 394 : 380),
                                 140, 20).build());
             }
             addDrawableChild(themedButton(Text.literal("Назад"),
                     button -> open(Section.HOME))
                     .dimensions(this.width / 2 - 70,
-                            section == Section.ENTERPRISES
-                                    ? (this.height - panelHeight()) / 2 + panelHeight() - 34
-                                    : this.height / 2 + (section == Section.MARKET ? 146 : 72),
+                            (this.height - panelHeight()) / 2 + panelHeight() - 38,
                             140, 28).build());
         }
 
-        int closeX = section == Section.ENTERPRISES
-                ? (this.width - panelWidth()) / 2 + panelWidth() - 108
-                : this.width / 2 - 42;
-        int closeY = section == Section.ENTERPRISES
-                ? (this.height - panelHeight()) / 2 + 18
-                : this.height / 2 + (section == Section.MARKET ? 178 : 112);
+        int closeX = (this.width - panelWidth()) / 2 + panelWidth() - 108;
+        int closeY = (this.height - panelHeight()) / 2 + 18;
         addDrawableChild(themedButton(Text.literal("Закрыть"), button -> close())
                 .dimensions(closeX, closeY, 84, 20).build());
     }
@@ -321,21 +315,18 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int panelWidth() {
-        return Math.min(460, Math.max(300, this.width - 32));
+        return Math.min(440, Math.max(300, this.width - 32));
     }
 
     private int panelHeight() {
         if (section == Section.ENTERPRISES) {
-            // Preserve a compact but safe footer for the warehouse actions and navigation.
-            return Math.min(520, Math.max(500, this.height - 32));
+            // The compact layout reserves fixed rows for warehouse, catalogue and actions.
+            return Math.min(470, Math.max(450, this.height - 32));
         }
         if (section == Section.MARKET) {
-            return Math.min(420, Math.max(360, this.height - 32));
+            return Math.min(380, Math.max(340, this.height - 32));
         }
-        if (section == Section.HOME) {
-            return Math.min(320, Math.max(280, this.height - 32));
-        }
-        return Math.min(320, Math.max(280, this.height - 32));
+        return Math.min(300, Math.max(280, this.height - 32));
     }
 
     @Override
@@ -363,9 +354,11 @@ public final class EconGrowthScreen extends Screen {
             drawSection(context, left, top, panelWidth, mouseX, mouseY);
         }
 
-        context.drawText(this.textRenderer,
-                Text.literal("ECONGROWTH 2.0  •  ЭКОНОМИКА РАСТЁТ ВМЕСТЕ С ТОБОЙ"),
-                left + 24, top + panelHeight - 22, 0x879AA6, false);
+        if (section == Section.HOME) {
+            context.drawText(this.textRenderer,
+                    Text.literal("ECONGROWTH 2.0  •  ЭКОНОМИКА РАСТЁТ ВМЕСТЕ С ТОБОЙ"),
+                    left + 24, top + panelHeight - 22, 0x879AA6, false);
+        }
 
         super.render(context, mouseX, mouseY, delta);
     }
