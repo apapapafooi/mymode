@@ -53,17 +53,17 @@ public final class EconGrowthScreen extends Screen {
 
         if (section == Section.BANK) {
             recipientField = new TextFieldWidget(this.textRenderer, this.width / 2 - 150,
-                    this.height / 2 - 10, 140, 20, Text.literal("Получатель"));
+                    this.height / 2 + 64, 140, 20, Text.literal("Получатель"));
             recipientField.setMaxLength(16);
             recipientField.setPlaceholder(Text.literal("Ник игрока"));
             amountField = new TextFieldWidget(this.textRenderer, this.width / 2 + 5,
-                    this.height / 2 - 10, 90, 20, Text.literal("Сумма"));
+                    this.height / 2 + 64, 90, 20, Text.literal("Сумма"));
             amountField.setMaxLength(19);
             amountField.setPlaceholder(Text.literal("Сумма, мон."));
             addDrawableChild(recipientField);
             addDrawableChild(amountField);
             addDrawableChild(ButtonWidget.builder(Text.literal("Перевести"), button -> submitTransfer())
-                    .dimensions(this.width / 2 + 102, this.height / 2 - 10, 86, 20).build());
+                    .dimensions(this.width / 2 + 102, this.height / 2 + 64, 86, 20).build());
             if (this.client != null && this.client.getNetworkHandler() != null) {
                 ClientPlayNetworking.send(new BankingPayloads.RequestBalance());
             }
@@ -261,7 +261,7 @@ public final class EconGrowthScreen extends Screen {
         if (section == Section.MARKET) {
             return Math.min(420, Math.max(360, this.height - 32));
         }
-        return Math.min(300, Math.max(220, this.height - 32));
+        return Math.min(360, Math.max(300, this.height - 32));
     }
 
     @Override
@@ -315,10 +315,10 @@ public final class EconGrowthScreen extends Screen {
 
         context.drawText(this.textRenderer,
                 Text.literal("Зимний сезон начинается с больших начинаний."),
-                left + 24, top + 220, 0xE6EEF2, false);
+                left + 24, top + 252, 0xE6EEF2, false);
         context.drawText(this.textRenderer,
                 Text.literal("Продавай ресурсы, чтобы открыть своё первое предприятие."),
-                left + 24, top + 238, 0xA8BAC5, false);
+                left + 24, top + 270, 0xA8BAC5, false);
     }
 
     private void drawSection(DrawContext context, int left, int top, int width) {
