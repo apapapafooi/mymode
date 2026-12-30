@@ -154,7 +154,7 @@ public final class EconGrowthScreen extends Screen {
                             if (this.client != null && this.client.player != null) {
                                 this.client.player.sendMessage(Text.literal(
                                         "Выбрано предприятие " + EnterpriseClientState.selectedEnterpriseNumber()
-                                                + " из " + EnterpriseClientState.ownedEnterpriseCount()));
+                                                + " из " + EnterpriseClientState.ownedEnterpriseCount()), false);
                             }
                         })
                          .dimensions(this.width / 2 - 70, panelTop + panelHeight() - 76,
@@ -216,13 +216,13 @@ public final class EconGrowthScreen extends Screen {
                     ? "0" : marketQuantityField.getText().trim());
         } catch (NumberFormatException exception) {
             if (this.client.player != null) {
-                this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."));
+                this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."), false);
             }
             return;
         }
         if (quantity <= 0 || quantity > 1_000_000) {
             if (this.client.player != null) {
-                this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."));
+                this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."), false);
             }
             return;
         }
@@ -238,13 +238,13 @@ public final class EconGrowthScreen extends Screen {
                     ? "0" : marketQuantityField.getText().trim());
         } catch (NumberFormatException exception) {
             if (this.client.player != null) {
-                this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."));
+                this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."), false);
             }
             return;
         }
         if (quantity <= 0 || quantity > 1_000_000) {
             if (this.client.player != null) {
-                this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."));
+                this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."), false);
             }
             return;
         }
@@ -276,7 +276,7 @@ public final class EconGrowthScreen extends Screen {
         var enterpriseId = EnterpriseClientState.firstEnterpriseId();
         if (enterpriseId.isEmpty()) {
             if (this.client.player != null) {
-                this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."));
+                this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."), false);
             }
             return;
         }
@@ -288,7 +288,7 @@ public final class EconGrowthScreen extends Screen {
         var enterpriseId = EnterpriseClientState.firstEnterpriseId();
         if (enterpriseId.isEmpty()) {
             if (this.client.player != null) {
-                this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."));
+                this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."), false);
             }
             return;
         }
@@ -300,12 +300,12 @@ public final class EconGrowthScreen extends Screen {
                 || this.client.player == null) return;
         var enterpriseId = EnterpriseClientState.firstEnterpriseId();
         if (enterpriseId.isEmpty()) {
-            this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."));
+            this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."), false);
             return;
         }
         var held = this.client.player.getMainHandStack();
         if (held.isEmpty()) {
-            this.client.player.sendMessage(Text.literal("Возьми предмет в основную руку."));
+            this.client.player.sendMessage(Text.literal("Возьми предмет в основную руку."), false);
             return;
         }
         int quantity;
@@ -313,11 +313,11 @@ public final class EconGrowthScreen extends Screen {
             quantity = Integer.parseInt(enterpriseQuantityField == null
                     ? "1" : enterpriseQuantityField.getText().trim());
         } catch (NumberFormatException exception) {
-            this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."));
+            this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."), false);
             return;
         }
         if (quantity <= 0 || quantity > 1_000_000) {
-            this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."));
+            this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."), false);
             return;
         }
         String itemId = net.minecraft.registry.Registries.ITEM.getId(held.getItem()).toString();
