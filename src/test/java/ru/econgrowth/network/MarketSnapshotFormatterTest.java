@@ -1,0 +1,57 @@
+package ru.econgrowth.network;
+
+import org.junit.jupiter.api.Test;
+import ru.econgrowth.economy.market.MarketPeriod;
+import ru.econgrowth.economy.market.MarketPriceBook;
+import ru.econgrowth.economy.market.MarketQuote;
+import ru.econgrowth.economy.money.Money;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class MarketSnapshotFormatterTest {
+    @Test
+    void formatsPricesAndLiveRemainingDemand() {
+        MarketPriceBook.Snapshot prices = new MarketPriceBook.Snapshot(3, List.of(
+                new MarketQuote("econgrowth:wheat", Money.of(12), 500)));
+        MarketPeriod period = new MarketPeriod(Map.of("econgrowth:wheat", 120L), Money.of(900));
+
+        String result = MarketSnapshotFormatter.format(prices, period);
+
+        assertTrue(result.contains("ревизия 3"));
+        assertTrue(result.contains("econgrowth:wheat"));
+        assertTrue(result.contains("цена: 12"));
+        assertTrue(result.contains("спрос: 120"));
+        assertTrue(result.contains("900"));
+    }
+
+    @Test
+    void formatsMissingMarketConfiguration() {
+        String result = MarketSnapshotFormatter.format(null, null);
+        assertTrue(result.contains("Котировки ещё не настроены"));
+        assertTrue(result.contains("лимиты пока не настроены"));
+    }
+
+    @Test
+    void outputIsBoundedForLargeMarketSnapshots() {
+        List<MarketQuote> quotes = new ArrayList<>();
+        Map<String, Long> demand = new HashMap<>();
+        for (int i = 0; i < 200; i++) {
+            String id = "econgrowth:commodity_" + i + "_" + "x".repeat(200);
+            quotes.add(new MarketQuote(id, Money.of(100), 1_000));
+            demand.put(id, 1_000L);
+        }
+        MarketPriceBook.Snapshot prices = new MarketPriceBook.Snapshot(8, quotes);
+        MarketPeriod period = new MarketPeriod(demand, Money.of(1_000_000));
+
+        String result = MarketSnapshotFormatter.format(prices, period);
+
+        assertTrue(result.length() <= MarketSnapshotFormatter.MAX_TEXT_LENGTH);
+        assertTrue(result.contains("показаны первые"));
+        assertTrue(result.contains("список сокращён"));
+    }
+}
