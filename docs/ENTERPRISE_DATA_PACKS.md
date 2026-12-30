@@ -6,6 +6,21 @@ EconGrowth loads optional enterprise production profiles from server data packs 
 
 Profiles are loaded when a Minecraft server starts and reloaded by the server data-pack reload pipeline (`/reload`). Each reload is parsed into a temporary collection and then atomically replaces the active catalog. If the replacement contains duplicate enterprise IDs or otherwise fails catalog validation, the previous catalog snapshot remains active. Individual malformed or unresolved resource files are logged and skipped; they do not prevent the world from starting.
 
+
+## Bundled production catalogue
+
+The current bundled data pack includes these additional production profiles:
+
+| Enterprise ID | Inputs per cycle | Outputs per cycle |
+|---|---|---|
+| econgrowth:brickworks | 8 clay balls + 2 coal | 8 bricks |
+| econgrowth:glassworks | 8 sand + 2 coal | 8 glass |
+| econgrowth:charcoal_kiln | 4 oak logs | 4 charcoal |
+| econgrowth:paper_mill | 12 sugar cane | 12 paper |
+| econgrowth:stoneworks | 8 stone | 8 stone bricks |
+
+Each has a corresponding definition in `data/econgrowth/enterprises` and a production profile in `data/econgrowth/enterprise_recipes`. These are ordinary-resource processing chains; the existing server-side output safety policy still rejects progression-skipping items. The five processed outputs are also registered as tradable market goods, with scheduled demand, bounded price policies and deterministic event modifiers.
+
 ## Schema
 
 ```json
