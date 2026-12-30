@@ -32,6 +32,7 @@ import ru.econgrowth.economy.enterprise.EnterpriseState;
 import ru.econgrowth.economy.enterprise.EnterpriseUpgradePlan;
 import ru.econgrowth.economy.enterprise.EnterpriseWarehouse;
 import ru.econgrowth.economy.enterprise.EnterpriseRecipe;
+import ru.econgrowth.economy.enterprise.EnterpriseRecipeCatalog;
 import ru.econgrowth.economy.enterprise.EnterpriseProductionService;
 
 import java.util.HashMap;
@@ -803,8 +804,10 @@ public final class EconomyState extends PersistentState {
                 if (sourceState.id().equals(destinationEnterpriseId)) continue;
                 EnterpriseWarehouse source = enterpriseWarehouses.get(sourceState.id());
                 if (source == null) continue;
+                int availableSurplus = Math.max(0,
+                        source.count(prototype) - reservedForNextSourceCycle(ownerId, sourceState, prototype));
                 int quantity = Math.min(deficit,
-                        Math.min(source.count(prototype), destination.insertableCount(prototype)));
+                        Math.min(availableSurplus, destination.insertableCount(prototype)));
                 if (quantity <= 0) continue;
                 List<ItemStack> sourceBefore = source.snapshot();
                 List<ItemStack> destinationBefore = destination.snapshot();
@@ -836,6 +839,27 @@ public final class EconomyState extends PersistentState {
         return new EnterpriseInternalSupplyResult(movedItems, sourcesUsed.size(),
                 movedItems > 0 ? EnterpriseInternalSupplyStatus.TRANSFERRED
                         : EnterpriseInternalSupplyStatus.NO_STOCK);
+    }
+
+    /**
+     * Keeps enough matching inputs in a donor warehouse for its own next
+     * production cycle. Donor stock above that reserve remains transferable.
+     */
+    private int reservedForNextSourceCycle(
+            UUID ownerId, EnterpriseState.Snapshot source, ItemStack prototype) {
+        var profile = EnterpriseRecipeCatalog.global().find(source.definitionId()).orElse(null);
+        if (profile == null) return 0;
+        int requiredPerCycle = 0;
+        for (EnterpriseRecipe.Ingredient ingredient : profile.recipe().inputs()) {
+            if (ItemStack.areItemsAndComponentsEqual(prototype, ingredient.prototype())) {
+                requiredPerCycle = Math.addExact(requiredPerCycle, ingredient.quantity());
+            }
+        }
+        if (requiredPerCycle == 0) return 0;
+        var settings = procurementSettings(ownerId, source.id());
+        int reserveCycles = settings.enabled() ? settings.targetCycles() : 1;
+        long reserve = (long) requiredPerCycle * reserveCycles;
+        return (int) Math.min(Integer.MAX_VALUE, reserve);
     }
 
     public enum EnterpriseInternalSupplyStatus {
