@@ -55,18 +55,29 @@ public final class EconGrowthScreen extends Screen {
         int buttonY = this.height / 2 + 28;
 
         if (section == Section.BANK) {
-            recipientField = new TextFieldWidget(this.textRenderer, this.width / 2 - 150,
-                    this.height / 2 + 64, 140, 20, Text.literal("Получатель"));
+            int bankGap = 8;
+            int availableWidth = panelWidth - 36;
+            int recipientWidth = Math.min(140, (int) ((availableWidth - bankGap * 2) * 0.42));
+            int amountWidth = Math.min(90, (int) ((availableWidth - bankGap * 2) * 0.27));
+            int transferWidth = Math.min(86,
+                    availableWidth - recipientWidth - amountWidth - bankGap * 2);
+            int bankGroupWidth = recipientWidth + amountWidth + transferWidth + bankGap * 2;
+            int bankStart = this.width / 2 - bankGroupWidth / 2;
+            int bankY = this.height / 2 + 64;
+
+            recipientField = new TextFieldWidget(this.textRenderer, bankStart,
+                    bankY, recipientWidth, 20, Text.literal("Получатель"));
             recipientField.setMaxLength(16);
             recipientField.setPlaceholder(Text.literal("Ник игрока"));
-            amountField = new TextFieldWidget(this.textRenderer, this.width / 2 + 5,
-                    this.height / 2 + 64, 90, 20, Text.literal("Сумма"));
+            amountField = new TextFieldWidget(this.textRenderer, bankStart + recipientWidth + bankGap,
+                    bankY, amountWidth, 20, Text.literal("Сумма"));
             amountField.setMaxLength(19);
             amountField.setPlaceholder(Text.literal("Сумма, мон."));
             addDrawableChild(recipientField);
             addDrawableChild(amountField);
             addDrawableChild(ButtonWidget.builder(Text.literal("Перевести"), button -> submitTransfer())
-                    .dimensions(this.width / 2 + 102, this.height / 2 + 64, 86, 20).build());
+                    .dimensions(bankStart + recipientWidth + bankGap + amountWidth + bankGap,
+                            bankY, transferWidth, 20).build());
             if (this.client != null && this.client.getNetworkHandler() != null) {
                 ClientPlayNetworking.send(new BankingPayloads.RequestBalance());
             }
