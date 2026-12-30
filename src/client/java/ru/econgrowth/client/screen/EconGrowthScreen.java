@@ -620,7 +620,7 @@ public final class EconGrowthScreen extends Screen {
             } else if (options.size() > visibleOptions) {
                 context.drawText(this.textRenderer,
                         Text.literal("Увеличьте высоту окна для остальных вариантов."),
-                        left + 24, top + optionStart + 2 + Math.min(2, visibleOptions / 2) * 23,
+                        left + 24, top + optionStart + 2 + Math.min(2, visibleOptions / 2) * 23 + 20,
                         0xFF879AA6, false);
             }
         }
