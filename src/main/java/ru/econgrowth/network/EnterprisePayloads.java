@@ -72,4 +72,43 @@ public final class EnterprisePayloads {
         @Override
         public Id<? extends CustomPayload> getId() { return ID; }
     }
+
+    public record WarehouseTransferRequest(
+            String enterpriseId, String itemId, int quantity, boolean deposit) implements CustomPayload {
+        public static final Id<WarehouseTransferRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_warehouse_transfer"));
+        public static final PacketCodec<PacketByteBuf, WarehouseTransferRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, WarehouseTransferRequest::enterpriseId,
+                        PacketCodecs.STRING, WarehouseTransferRequest::itemId,
+                        PacketCodecs.VAR_INT, WarehouseTransferRequest::quantity,
+                        PacketCodecs.BOOLEAN, WarehouseTransferRequest::deposit,
+                        WarehouseTransferRequest::new);
+
+        public WarehouseTransferRequest {
+            if (enterpriseId == null || enterpriseId.length() > 36
+                    || itemId == null || itemId.length() > 256
+                    || quantity <= 0 || quantity > 1_000_000) {
+                throw new IllegalArgumentException("Invalid warehouse transfer request");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
+    public record StartRequest(String enterpriseId) implements CustomPayload {
+        public static final Id<StartRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_start_request"));
+        public static final PacketCodec<PacketByteBuf, StartRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, StartRequest::enterpriseId, StartRequest::new);
+
+        public StartRequest {
+            if (enterpriseId == null || enterpriseId.length() > 36) {
+                throw new IllegalArgumentException("Invalid enterprise ID");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
 }
