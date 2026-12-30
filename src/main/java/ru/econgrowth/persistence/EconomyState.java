@@ -1003,6 +1003,8 @@ public final class EconomyState extends PersistentState {
         Money spent = Money.ZERO;
         long purchasedGoods = 0L;
         ProcurementStop stop = ProcurementStop.NONE;
+        CommissionPolicy procurementCommission = new CommissionPolicy(
+                List.of(new CommissionPolicy.Tier(0, 250)), Money.of(1));
         for (EnterpriseRecipe.Ingredient ingredient : recipe.inputs()) {
             ItemStack prototype = ingredient.prototype();
             String itemId = Registries.ITEM.getId(prototype.getItem()).toString();
@@ -1035,12 +1037,13 @@ public final class EconomyState extends PersistentState {
             long affordable = remainingBudget / quote.unitPrice().units();
             long available = marketSignals.availableSupply(good.id());
             long quantity = Math.min(deficit, Math.min(available, Math.min(affordable, Integer.MAX_VALUE)));
+            quantity = maximumAffordableProcurementQuantity(
+                    quantity, quote.unitPrice(), Money.of(remainingBudget), procurementCommission,
+                    turnover.turnover(RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE));
             if (quantity <= 0) {
                 stop = available <= 0 ? ProcurementStop.MARKET_OUT_OF_STOCK : ProcurementStop.SPEND_LIMIT;
                 continue;
             }
-            CommissionPolicy procurementCommission = new CommissionPolicy(
-                    List.of(new CommissionPolicy.Tier(0, 250)), Money.of(1));
             var purchase = purchaseEnterpriseGoods(
                     ownerId, enterpriseId, good.id(), quantity, quote.unitPrice(), prototype,
                     procurementCommission, Math.max(0L, worldTime) / 24_000L);
@@ -1059,6 +1062,30 @@ public final class EconomyState extends PersistentState {
         }
         return recordProcurementEvent(ownerId, enterpriseId, worldTime,
                 new EnterpriseProcurementResult(purchasedGoods, spent, stop));
+    }
+
+    private static long maximumAffordableProcurementQuantity(
+            long maximumQuantity, Money unitPrice, Money budget,
+            CommissionPolicy commissionPolicy, Money rollingTurnover) {
+        long low = 0L;
+        long high = maximumQuantity;
+        while (low < high) {
+            long candidate = low + (high - low + 1L) / 2L;
+            boolean affordable;
+            try {
+                Money gross = unitPrice.multipliedBy(candidate);
+                Money total = gross.plus(commissionPolicy.fee(gross, rollingTurnover));
+                affordable = total.compareTo(budget) <= 0;
+            } catch (ArithmeticException exception) {
+                affordable = false;
+            }
+            if (affordable) {
+                low = candidate;
+            } else {
+                high = candidate - 1L;
+            }
+        }
+        return low;
     }
 
     private EnterpriseProcurementResult recordProcurementEvent(
