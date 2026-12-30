@@ -278,7 +278,7 @@ public final class EconGrowthScreen extends Screen {
                         left + 24, lineY + i * 16, i == 0 ? 0xE7C879 : 0xB8C8D1, false);
             }
         } else if (section == Section.ENTERPRISES) {
-            String[] lines = EnterpriseClientState.snapshot().split("\\\\n");
+            String[] lines = EnterpriseClientState.snapshot().split("\\n");
             int lineY = top + 144;
             int displayedLines = 0;
             for (String rawLine : lines) {
