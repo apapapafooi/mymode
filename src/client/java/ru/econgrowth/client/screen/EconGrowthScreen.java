@@ -199,7 +199,6 @@ public final class EconGrowthScreen extends Screen {
                         button -> sendProcurementSettings(procurement.enabled(),
                                 readProcurementBudget(), procurement.targetCycles()))
                         .dimensions(budgetX + budgetWidth + 5, procurementY, saveWidth, 20).build());
-                }
                 var autoSale = EnterpriseClientState.selectedAutoSale();
                 int autoSaleY = panelTop + 310;
                 int autoSaleStart = panelLeft + 24;
@@ -233,6 +232,7 @@ public final class EconGrowthScreen extends Screen {
                                 readAutoSaleReserve(), readAutoSaleLimit()))
                         .dimensions(autoSaleStart + autoSaleToggleWidth + reserveWidth
                                 + limitWidth + 15, autoSaleY, autoSaleSaveWidth, 20).build());
+                }
 
                 addDrawableChild(themedButton(Text.literal("Продать со склада"),
                         button -> sellSelectedWarehouseGoods())
@@ -830,7 +830,7 @@ public final class EconGrowthScreen extends Screen {
                 }
             }
 
-            drawWarehouseGrid(context, lines, left + 24, top + 246, width - 48,
+            drawWarehouseGrid(context, lines, left + 24, top + 230, width - 48,
                     panelHeight() < (compactEnterpriseActions() ? 410 : 430) ? 0
                             : panelHeight() < 430 ? 6 : 12);
             int optionStart = enterpriseOptionStartOffset();
@@ -1028,7 +1028,7 @@ public final class EconGrowthScreen extends Screen {
             int availableWidth = panelWidth - 48;
             int cellWidth = Math.min(28, Math.max(22, (availableWidth - (columns - 1) * 4) / columns));
             int gridX = left + 24;
-            int gridY = top + 246 + 13;
+            int gridY = top + 230 + 13;
             for (String line : EnterpriseClientState.selectedSnapshot().split("\\n")) {
                 String[] fields = line.split("\\t");
                 if (fields.length != 4 || !fields[0].equals("WAREHOUSE_SLOT")) continue;
