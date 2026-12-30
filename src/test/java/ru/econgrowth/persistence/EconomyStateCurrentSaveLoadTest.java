@@ -52,10 +52,13 @@ class EconomyStateCurrentSaveLoadTest {
         EconomyState original = new EconomyState();
         UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000209");
         UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000210");
+        UUID supplierId = UUID.fromString("00000000-0000-0000-0000-000000000214");
         original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
                 enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                supplierId, ownerId, "econgrowth:sawmill", 1, 12_000, 10_000, 0));
         var settings = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
-                true, false, Money.of(375), 3);
+                true, false, Money.of(375), 3, supplierId);
         assertTrue(original.setProcurementSettings(ownerId, enterpriseId, settings));
 
         NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
