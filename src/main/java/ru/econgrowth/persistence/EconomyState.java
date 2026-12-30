@@ -242,19 +242,24 @@ public final class EconomyState extends PersistentState {
             return new MarketPurchaseResult(MarketPurchaseStatus.INSUFFICIENT_STOCK, Money.ZERO);
         }
 
-        ItemStack offered = prototype.copyWithCount(Math.toIntExact(quantity));
+        long inserted = 0;
         try {
-            inventory.insertStack(offered);
-            if (!offered.isEmpty()) {
-                long inserted = quantity - offered.getCount();
-                removeMatchingItems(inventory, prototype, inserted);
-                marketSignals.rollbackMarketPurchase(goodId, quantity);
-                ledger.credit(account, total);
-                return new MarketPurchaseResult(MarketPurchaseStatus.INVENTORY_FULL, Money.ZERO);
+            int remaining = Math.toIntExact(quantity);
+            while (remaining > 0) {
+                int batch = Math.min(prototype.getMaxCount(), remaining);
+                ItemStack offered = prototype.copyWithCount(batch);
+                inventory.insertStack(offered);
+                inserted += batch - offered.getCount();
+                if (!offered.isEmpty()) {
+                    removeMatchingItems(inventory, prototype, inserted);
+                    marketSignals.rollbackMarketPurchase(goodId, quantity);
+                    ledger.credit(account, total);
+                    return new MarketPurchaseResult(MarketPurchaseStatus.INVENTORY_FULL, Money.ZERO);
+                }
+                remaining -= batch;
             }
         } catch (RuntimeException exception) {
-            long inserted = quantity - offered.getCount();
-            removeMatchingItems(inventory, prototype, inserted);
+            if (inserted > 0) removeMatchingItems(inventory, prototype, inserted);
             marketSignals.rollbackMarketPurchase(goodId, quantity);
             ledger.credit(account, total);
             throw exception;
