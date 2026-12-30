@@ -813,9 +813,11 @@ public final class EconomyState extends PersistentState {
             for (int slot = 0; slot < inventoryBefore.size(); slot++) {
                 inventory.main.set(slot, inventoryBefore.get(slot).copy());
             }
+            inventory.markDirty();
             ledger.credit(account, plan.moneyCost());
             throw exception;
         }
+        inventory.markDirty();
         markEnterpriseScheduleChanged();
         return UpgradePurchaseResult.SUCCESS;
     }
