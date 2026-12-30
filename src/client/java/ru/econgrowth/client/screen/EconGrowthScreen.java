@@ -503,6 +503,7 @@ public final class EconGrowthScreen extends Screen {
                 enterpriseId.get().toString(), procurement.enabled(), enabled,
                 EnterpriseClientState.selectedPreferredSourceId().map(java.util.UUID::toString).orElse(""),
                 EnterpriseClientState.selectedFallbackSourcesEnabled(),
+                EnterpriseClientState.selectedDonorReserveCycles(),
                 procurement.maximumSpendUnits(), procurement.targetCycles()));
     }
 
@@ -516,6 +517,7 @@ public final class EconGrowthScreen extends Screen {
                 EnterpriseClientState.selectedInternalSupplyEnabled(),
                 EnterpriseClientState.nextPreferredSourceChoice(),
                 EnterpriseClientState.selectedFallbackSourcesEnabled(),
+                EnterpriseClientState.selectedDonorReserveCycles(),
                 procurement.maximumSpendUnits(), procurement.targetCycles()));
     }
 
@@ -529,6 +531,7 @@ public final class EconGrowthScreen extends Screen {
                 EnterpriseClientState.selectedInternalSupplyEnabled(),
                 EnterpriseClientState.selectedPreferredSourceId().map(java.util.UUID::toString).orElse(""),
                 !EnterpriseClientState.selectedFallbackSourcesEnabled(),
+                EnterpriseClientState.selectedDonorReserveCycles(),
                 procurement.maximumSpendUnits(), procurement.targetCycles()));
     }
 
