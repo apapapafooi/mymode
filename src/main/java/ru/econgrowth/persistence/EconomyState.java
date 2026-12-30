@@ -50,7 +50,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 9;
+    private static final int DATA_VERSION = 10;
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
     public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
@@ -64,6 +64,7 @@ public final class EconomyState extends PersistentState {
     private MarketSignals marketSignals = new MarketSignals(1_000_000_000L);
     private EnterpriseRegistry enterprises = new EnterpriseRegistry();
     private final Map<UUID, EnterpriseWarehouse> enterpriseWarehouses = new HashMap<>();
+    private final Map<UUID, ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings> procurementSettings = new HashMap<>();
     private final Set<UUID> starterGrantsIssued = new HashSet<>();
     private long enterpriseScheduleRevision;
     private long marketPeriodIndex = -1;
@@ -631,6 +632,20 @@ public final class EconomyState extends PersistentState {
         return true;
     }
 
+    /** Returns owner-scoped procurement guardrails, disabled by default. */
+    public ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings procurementSettings(UUID ownerId, UUID enterpriseId) {
+        if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) return ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings.disabled();
+        return procurementSettings.getOrDefault(enterpriseId, ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings.disabled());
+    }
+
+    /** Updates procurement guardrails only for the enterprise owner. */
+    public boolean setProcurementSettings(UUID ownerId, UUID enterpriseId, ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings settings) {
+        java.util.Objects.requireNonNull(settings, "settings");
+        if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) return false;
+        procurementSettings.put(enterpriseId, settings);
+        markDirty();
+        return true;
+    }
     /** Returns the owner's real warehouse; never exposes another player's storage. */
     public java.util.Optional<EnterpriseWarehouse> enterpriseWarehouse(UUID ownerId, UUID enterpriseId) {
         if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) {
@@ -1094,6 +1109,16 @@ public final class EconomyState extends PersistentState {
             nbt.putBoolean("market_price_book_present", true);
         }
 
+        NbtList procurementEntries = new NbtList();
+        procurementSettings.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+            NbtCompound setting = new NbtCompound();
+            setting.putString("enterprise_id", entry.getKey().toString());
+            setting.putBoolean("enabled", entry.getValue().enabled());
+            setting.putLong("maximum_spend", entry.getValue().maximumSpendPerCycle().units());
+            setting.putInt("target_cycles", entry.getValue().targetCycles());
+            procurementEntries.add(setting);
+        });
+        nbt.put("enterprise_procurement", procurementEntries);
         NbtList enterpriseEntries = new NbtList();
         for (EnterpriseState.Snapshot enterprise : enterprises.snapshot()) {
             NbtCompound entry = new NbtCompound();
@@ -1360,6 +1385,25 @@ public final class EconomyState extends PersistentState {
             }
         }
 
+        if (version >= 10) {
+            NbtList settings = nbt.getList("enterprise_procurement", NbtElement.COMPOUND_TYPE);
+            for (int i = 0; i < settings.size(); i++) {
+                NbtCompound entry = settings.getCompound(i);
+                try {
+                    UUID enterpriseId = UUID.fromString(entry.getString("enterprise_id"));
+                    long maximumSpend = entry.getLong("maximum_spend");
+                    int targetCycles = entry.getInt("target_cycles");
+                    var setting = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
+                            entry.getBoolean("enabled"), Money.of(maximumSpend), targetCycles);
+                    if (state.enterprises.find(enterpriseId).isEmpty() || maximumSpend < 0
+                            || state.procurementSettings.putIfAbsent(enterpriseId, setting) != null) {
+                        throw new IllegalStateException("Invalid or duplicate enterprise procurement setting");
+                    }
+                } catch (IllegalArgumentException | NullPointerException exception) {
+                    throw new IllegalStateException("Invalid persisted enterprise procurement setting", exception);
+                }
+            }
+        }
         if (version >= 4 && nbt.getBoolean("market_price_book_present")) {
             long revision = nbt.getLong("market_price_revision");
             NbtList quoteEntries = nbt.getList("market_price_quotes", NbtElement.COMPOUND_TYPE);
