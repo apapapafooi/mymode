@@ -162,10 +162,18 @@ public final class MarketNetworking {
         var contract = economy.dailyMarketContract(player.getUuid(), day).orElse(null);
         if (contract != null) {
             String state = economy.hasCompletedDailyMarketContract(player.getUuid(), day) ? "COMPLETED" : "OPEN";
+            String translationKey = CoreGoodCatalog.catalog().findGood(contract.goodId())
+                    .map(ru.econgrowth.economy.market.GoodDefinition::translationKey).orElse("item.minecraft.air");
             String row = "DAILY_CONTRACT\\t" + contract.goodId() + "\\t"
-                    + contract.quantity() + "\\t" + contract.reward().units() + "\\t" + state + "\\n\\n";
+                    + contract.quantity() + "\\t" + contract.reward().units() + "\\t"
+                    + state + "\\t" + translationKey + "\\n";
             snapshot = row + snapshot;
         }
+        var reputation = economy.marketReputation(player.getUuid());
+        String reputationRow = "MARKET_REPUTATION\\t" + reputation.points() + "\\t"
+                + reputation.completedContracts() + "\\t" + reputation.currentStreak() + "\\t"
+                + reputation.rankId() + "\\t" + reputation.nextRewardBonusBasisPoints() + "\\n";
+        snapshot = snapshot.replaceFirst("\\n", "\\n" + reputationRow);
         ServerPlayNetworking.send(player, new MarketPayloads.Snapshot(snapshot));
     }
 }
