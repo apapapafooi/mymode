@@ -301,6 +301,14 @@ public final class EconomyState extends PersistentState {
     public EnterpriseMarketPurchaseResult purchaseEnterpriseGoods(
             UUID ownerId, UUID enterpriseId, String goodId, long quantity,
             Money unitPrice, ItemStack prototype) {
+        return purchaseEnterpriseGoods(ownerId, enterpriseId, goodId, quantity,
+                unitPrice, prototype, null, 0L);
+    }
+
+    /** Automatic procurement overload: charges its own commission category atomically. */
+    private EnterpriseMarketPurchaseResult purchaseEnterpriseGoods(
+            UUID ownerId, UUID enterpriseId, String goodId, long quantity,
+            Money unitPrice, ItemStack prototype, CommissionPolicy commissionPolicy, long inGameDay) {
         java.util.Objects.requireNonNull(ownerId, "ownerId");
         java.util.Objects.requireNonNull(enterpriseId, "enterpriseId");
         java.util.Objects.requireNonNull(unitPrice, "unitPrice");
@@ -332,12 +340,24 @@ public final class EconomyState extends PersistentState {
             return new EnterpriseMarketPurchaseResult(
                     EnterpriseMarketPurchaseStatus.ACCOUNT_NOT_READY, Money.ZERO);
         }
+        final Money gross;
+        final Money commission;
         final Money total;
         try {
-            total = unitPrice.multipliedBy(quantity);
+            gross = unitPrice.multipliedBy(quantity);
+            commission = commissionPolicy == null ? Money.ZERO : commissionPolicy.fee(
+                    gross, turnover.turnover(RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE));
+            total = gross.plus(commission);
+            if (commissionPolicy != null) {
+                turnover.validateRecord(RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE,
+                        inGameDay, gross);
+            }
         } catch (ArithmeticException exception) {
             return new EnterpriseMarketPurchaseResult(
                     EnterpriseMarketPurchaseStatus.AMOUNT_OVERFLOW, Money.ZERO);
+        } catch (IllegalArgumentException exception) {
+            return new EnterpriseMarketPurchaseResult(
+                    EnterpriseMarketPurchaseStatus.INVALID_REQUEST, Money.ZERO);
         }
         if (ledger.balanceOf(account).compareTo(total) < 0) {
             return new EnterpriseMarketPurchaseResult(
@@ -372,6 +392,10 @@ public final class EconomyState extends PersistentState {
             marketSignals.rollbackMarketPurchase(goodId, quantity);
             ledger.credit(account, total);
             throw exception;
+        }
+        if (commissionPolicy != null) {
+            turnover.recordSuccessful(
+                    RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE, inGameDay, gross);
         }
         markDirty();
         return new EnterpriseMarketPurchaseResult(
@@ -1015,8 +1039,11 @@ public final class EconomyState extends PersistentState {
                 stop = available <= 0 ? ProcurementStop.MARKET_OUT_OF_STOCK : ProcurementStop.SPEND_LIMIT;
                 continue;
             }
+            CommissionPolicy procurementCommission = new CommissionPolicy(
+                    List.of(new CommissionPolicy.Tier(0, 250)), Money.of(1));
             var purchase = purchaseEnterpriseGoods(
-                    ownerId, enterpriseId, good.id(), quantity, quote.unitPrice(), prototype);
+                    ownerId, enterpriseId, good.id(), quantity, quote.unitPrice(), prototype,
+                    procurementCommission, Math.max(0L, worldTime) / 24_000L);
             if (purchase.status() == EnterpriseMarketPurchaseStatus.PURCHASED) {
                 spent = spent.plus(purchase.totalCost());
                 purchasedGoods = Math.addExact(purchasedGoods, quantity);
@@ -1039,12 +1066,7 @@ public final class EconomyState extends PersistentState {
         if (result.purchased()) {
             updateEnterpriseStats(enterpriseId, enterpriseBusinessStats.getOrDefault(
                     enterpriseId, EnterpriseBusinessStats.EMPTY).recordProcurement(result.spent().units()));
-            // Record only committed purchases in their own rolling 30-day category.
-            // This keeps procurement turnover isolated from manual and direct sales.
-            recordSuccessfulTurnover(
-                    RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE,
-                    Math.max(0L, worldTime) / 24_000L,
-                    result.spent());
+
         }
         if (result.purchased() || result.stop() != ProcurementStop.NONE) {
             procurementEvents.addFirst(new ProcurementEvent(
