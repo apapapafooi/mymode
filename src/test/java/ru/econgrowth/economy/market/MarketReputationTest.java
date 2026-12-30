@@ -14,7 +14,7 @@ class MarketReputationTest {
         }
         assertEquals(5, reputation.completedContracts());
         assertEquals(5, reputation.currentStreak());
-        assertEquals(600, reputation.points());
+        assertEquals(650, reputation.points());
         assertEquals(1, reputation.rank());
         assertEquals("supplier", reputation.rankId());
         assertEquals(800, reputation.nextRewardBonusBasisPoints());
