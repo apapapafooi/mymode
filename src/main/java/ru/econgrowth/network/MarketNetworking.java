@@ -19,6 +19,8 @@ public final class MarketNetworking {
                 MarketPayloads.RequestSnapshot.ID, MarketPayloads.RequestSnapshot.CODEC);
         PayloadTypeRegistry.playC2S().register(
                 MarketPayloads.SellRequest.ID, MarketPayloads.SellRequest.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                MarketPayloads.BuyRequest.ID, MarketPayloads.BuyRequest.CODEC);
         PayloadTypeRegistry.playS2C().register(
                 MarketPayloads.Snapshot.ID, MarketPayloads.Snapshot.CODEC);
 
@@ -27,6 +29,43 @@ public final class MarketNetworking {
 
         ServerPlayNetworking.registerGlobalReceiver(MarketPayloads.SellRequest.ID,
                 (payload, context) -> handleSale(context.player(), payload.quantity()));
+        ServerPlayNetworking.registerGlobalReceiver(MarketPayloads.BuyRequest.ID,
+                (payload, context) -> handlePurchase(context.player(), payload.itemId(), payload.quantity()));
+    }
+
+    private static void handlePurchase(ServerPlayerEntity player, String itemId, int quantity) {
+        EconomyState economy = EconomyState.get(player.getServer());
+        var good = CoreGoodCatalog.catalog().findByItem(itemId).orElse(null);
+        var prices = economy.marketPriceBook(CoreGoodCatalog.catalog()).orElse(null);
+        if (good == null || prices == null) {
+            sendResult(player, "Этот товар сейчас недоступен для покупки.");
+            sendSnapshot(player);
+            return;
+        }
+        var quote = prices.quote(good.id()).orElse(null);
+        var itemIdentifier = net.minecraft.util.Identifier.tryParse(itemId);
+        var item = itemIdentifier == null ? null
+                : net.minecraft.registry.Registries.ITEM.getOrEmpty(itemIdentifier).orElse(null);
+        if (quote == null || item == null) {
+            sendResult(player, "Не удалось получить предложение на этот товар.");
+            sendSnapshot(player);
+            return;
+        }
+
+        var result = economy.purchasePlayerGoods(player.getUuid(), good.id(), quantity,
+                quote.unitPrice(), new net.minecraft.item.ItemStack(item), player.getInventory());
+        String message = switch (result.status()) {
+            case PURCHASED -> "Куплено: " + quantity + " шт. Списано " + money(result.totalCost()) + ".";
+            case INVALID_REQUEST -> "Укажи корректное количество.";
+            case INVALID_GOOD -> "Этот товар не продаётся на рынке.";
+            case ACCOUNT_NOT_READY -> "Банковский счёт не готов.";
+            case INSUFFICIENT_FUNDS -> "Недостаточно денег для покупки.";
+            case INSUFFICIENT_STOCK -> "Товар закончился на складе рынка.";
+            case INVENTORY_FULL -> "Недостаточно места в инвентаре.";
+            case AMOUNT_OVERFLOW -> "Сумма покупки слишком велика.";
+        };
+        sendResult(player, message);
+        sendSnapshot(player);
     }
 
     private static void handleSale(ServerPlayerEntity player, int quantity) {
