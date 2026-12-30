@@ -260,6 +260,11 @@ public final class EconGrowthScreen extends Screen {
                                 readAutoSaleReserve(), readAutoSaleLimit()))
                         .dimensions(autoSaleStart + autoSaleToggleWidth + reserveWidth
                                 + limitWidth + 15, autoSaleY, autoSaleSaveWidth, 20).build());
+                String specializationId = EnterpriseClientState.selectedSpecializationId();
+                addDrawableChild(themedButton(Text.literal(
+                                "Специализация: " + EnterpriseClientState.specializationLabel(specializationId)),
+                        button -> cycleEnterpriseSpecialization())
+                        .dimensions(panelLeft + 24, panelTop + 382, 250, 20).build());
                 }
 
                 addDrawableChild(themedButton(Text.literal("Продать со склада"),
@@ -402,6 +407,19 @@ public final class EconGrowthScreen extends Screen {
             return;
         }
         ClientPlayNetworking.send(new EnterprisePayloads.StartRequest(enterpriseId.get().toString()));
+    }
+
+    private void cycleEnterpriseSpecialization() {
+        if (this.client == null || this.client.getNetworkHandler() == null) return;
+        var enterpriseId = EnterpriseClientState.firstEnterpriseId();
+        if (enterpriseId.isEmpty()) {
+            if (this.client.player != null) {
+                this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."), false);
+            }
+            return;
+        }
+        ClientPlayNetworking.send(new EnterprisePayloads.SpecializationRequest(
+                enterpriseId.get().toString(), EnterpriseClientState.nextSpecializationId()));
     }
 
     private void upgradeSelectedEnterprise() {
@@ -861,7 +879,7 @@ public final class EconGrowthScreen extends Screen {
                         || rawLine.startsWith("WAREHOUSE_") || rawLine.startsWith("PROCUREMENT")
                         || rawLine.startsWith("INTERNAL_SUPPLY") || rawLine.startsWith("INTERNAL_SOURCE")
                         || rawLine.startsWith("INTERNAL_FALLBACK") || rawLine.startsWith("DONOR_RESERVE")
-                        || rawLine.startsWith("DIRECT_SALE_TARIFF")
+                        || rawLine.startsWith("DIRECT_SALE_TARIFF") || rawLine.startsWith("SPECIALIZATION")
                         || rawLine.startsWith("AUTO_SALE") || rawLine.startsWith("BUSINESS_SUMMARY")
                         || rawLine.startsWith("Финансы за всё время:") || rawLine.startsWith("Затраты:")
                         || rawLine.startsWith("Продажи:") || rawLine.startsWith("Закупки:")
