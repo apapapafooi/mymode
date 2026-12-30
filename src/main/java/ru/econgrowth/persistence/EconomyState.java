@@ -1016,6 +1016,7 @@ public final class EconomyState extends PersistentState {
                 EnterpriseWarehouse warehouse = new EnterpriseWarehouse(stacks.size());
                 java.util.List<ItemStack> decoded = new java.util.ArrayList<>(stacks.size());
                 for (int slot = 0; slot < stacks.size(); slot++) {
+                    final int slotIndex = slot;
                     NbtCompound stackNbt = stacks.getCompound(slot);
                     if (stackNbt.isEmpty()) {
                         decoded.add(ItemStack.EMPTY);
@@ -1023,10 +1024,10 @@ public final class EconomyState extends PersistentState {
                         ItemStack stack = ItemStack.CODEC.parse(registryOps, stackNbt)
                                 .resultOrPartial(message -> LOGGER.error(
                                         "Failed to decode enterprise warehouse item: enterprise={}, slot={}, error={}",
-                                        enterpriseId, slot, message))
+                                        enterpriseId, slotIndex, message))
                                 .orElseThrow(() -> new IllegalStateException(
                                         "Invalid item stack in enterprise warehouse "
-                                                + enterpriseId + " slot " + slot));
+                                                + enterpriseId + " slot " + slotIndex));
                         if (stack.isEmpty()) {
                             throw new IllegalStateException("Unexpected empty encoded item stack");
                         }
