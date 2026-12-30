@@ -59,12 +59,17 @@ public final class BankingNetworking {
                 return;
             }
 
-            sendBalance(sender, "Перевод выполнен: " + request.amount() + " → " + recipientName + ".");
+            sendBalance(sender, "Перевод выполнен: " + money(request.amount()) + " → " + recipientName + ".");
             sendBalance(recipient, "Получен перевод от " + sender.getGameProfile().getName()
-                    + ": " + request.amount() + ".");
+                    + ": " + money(request.amount()) + ".");
         } catch (ArithmeticException | IllegalArgumentException exception) {
             sendBalance(sender, "Перевод отклонён: проверь сумму и баланс.");
         }
+    }
+
+    private static String money(long units) {
+        return (units / 100) + "." + String.format(java.util.Locale.ROOT, "%02d", units % 100)
+                + " мон.";
     }
 
     private static void sendBalance(ServerPlayerEntity player, String message) {
