@@ -248,6 +248,11 @@ public final class EnterpriseClientState {
             case "econgrowth:farm" -> "Ферма";
             case "econgrowth:sawmill" -> "Лесопилка";
             case "econgrowth:bakery" -> "Пекарня";
+            case "econgrowth:brickworks" -> "Кирпичный завод";
+            case "econgrowth:glassworks" -> "Стекольная мастерская";
+            case "econgrowth:charcoal_kiln" -> "Угольная печь";
+            case "econgrowth:paper_mill" -> "Бумажная фабрика";
+            case "econgrowth:stoneworks" -> "Каменотесная мастерская";
             default -> id;
         };
     }
