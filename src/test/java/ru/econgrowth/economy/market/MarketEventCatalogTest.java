@@ -6,12 +6,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class MarketEventCatalogTest {
     @Test
-    void rotationIsDeterministicAndContainsElevenPeriods() {
+    void rotationIsDeterministicAndContainsThirteenPeriods() {
         assertEquals("Спокойный рынок", MarketEventCatalog.forPeriod(0).name());
-        assertEquals(MarketEventCatalog.forPeriod(1), MarketEventCatalog.forPeriod(12));
-        assertEquals(MarketEventCatalog.forPeriod(10), MarketEventCatalog.forPeriod(21));
+        assertEquals(MarketEventCatalog.forPeriod(1), MarketEventCatalog.forPeriod(14));
+        assertEquals(MarketEventCatalog.forPeriod(12), MarketEventCatalog.forPeriod(25));
         assertNotEquals(MarketEventCatalog.forPeriod(0), MarketEventCatalog.forPeriod(1));
-        assertEquals(11, java.util.stream.LongStream.range(0, 11)
+        assertEquals(13, java.util.stream.LongStream.range(0, 13)
                 .mapToObj(MarketEventCatalog::forPeriod)
                 .map(MarketEventCatalog.MarketEvent::name)
                 .distinct().count());
@@ -19,13 +19,9 @@ class MarketEventCatalogTest {
 
     @Test
     void eventModifiersOnlyTargetKnownGoodsAndStayBounded() {
-        var knownGoods = java.util.Set.of(
-                "econgrowth:wheat", "econgrowth:bread", "econgrowth:carrot",
-                "econgrowth:potato", "econgrowth:oak_log", "econgrowth:stone",
-                "econgrowth:iron_ingot", "econgrowth:copper_ingot", "econgrowth:bricks",
-                "econgrowth:glass", "econgrowth:charcoal", "econgrowth:paper", "econgrowth:stone_bricks",
-                "econgrowth:clay_ball", "econgrowth:sand", "econgrowth:coal", "econgrowth:sugar_cane");
-        for (long period = 0; period < 11; period++) {
+        var knownGoods = CoreGoodCatalog.catalog().all().stream()
+                .map(GoodDefinition::id).collect(java.util.stream.Collectors.toSet());
+        for (long period = 0; period < 13; period++) {
             var event = MarketEventCatalog.forPeriod(period);
             assertTrue(knownGoods.containsAll(event.modifiersBasisPoints().keySet()));
             assertTrue(event.modifiersBasisPoints().values().stream()
