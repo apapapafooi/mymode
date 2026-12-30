@@ -136,15 +136,30 @@ public final class EnterprisePayloads {
             implements CustomPayload {
         public static final Id<ProcurementSettingsRequest> ID =
                 new Id<>(Identifier.of("econgrowth", "enterprise_procurement_settings"));
+        private SupplierRoute supplierRoute() {
+            return new SupplierRoute(preferredSourceEnterpriseId, fallbackSourcesEnabled);
+        }
+
+        private static ProcurementSettingsRequest fromCodec(
+                String enterpriseId, boolean enabled, boolean internalSupplyEnabled,
+                SupplierRoute route, long maximumSpendUnits, int targetCycles) {
+            return new ProcurementSettingsRequest(enterpriseId, enabled, internalSupplyEnabled,
+                    route.preferredSourceEnterpriseId(), route.fallbackSourcesEnabled(),
+                    maximumSpendUnits, targetCycles);
+        }
+
         public static final PacketCodec<PacketByteBuf, ProcurementSettingsRequest> CODEC =
                 PacketCodec.tuple(PacketCodecs.STRING, ProcurementSettingsRequest::enterpriseId,
                         PacketCodecs.BOOL, ProcurementSettingsRequest::enabled,
                         PacketCodecs.BOOL, ProcurementSettingsRequest::internalSupplyEnabled,
-                        PacketCodecs.STRING, ProcurementSettingsRequest::preferredSourceEnterpriseId,
-                        PacketCodecs.BOOL, ProcurementSettingsRequest::fallbackSourcesEnabled,
+                        PacketCodec.tuple(PacketCodecs.STRING, SupplierRoute::preferredSourceEnterpriseId,
+                                PacketCodecs.BOOL, SupplierRoute::fallbackSourcesEnabled,
+                                SupplierRoute::new), ProcurementSettingsRequest::supplierRoute,
                         PacketCodecs.VAR_LONG, ProcurementSettingsRequest::maximumSpendUnits,
                         PacketCodecs.VAR_INT, ProcurementSettingsRequest::targetCycles,
-                        ProcurementSettingsRequest::new);
+                        ProcurementSettingsRequest::fromCodec);
+
+        private record SupplierRoute(String preferredSourceEnterpriseId, boolean fallbackSourcesEnabled) {}
 
         public ProcurementSettingsRequest {
             if (enterpriseId == null || enterpriseId.length() > 36
