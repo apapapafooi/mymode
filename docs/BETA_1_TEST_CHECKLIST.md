@@ -226,3 +226,12 @@ For every issue, send:
 - Added a legacy data-version-5 NBT load regression test. It loads a funded account and a zero-balance account through the actual `EconomyState.fromNbt` path, verifies the funded balance is preserved without a duplicate grant, verifies the zero-balance account receives exactly 75 coins, and verifies reconnecting does not pay it again.
 - Beta-1 JAR artifact `18268916183` downloaded and checked: `econgrowth-0.1.0-beta.jar`, 264,512 bytes, ZIP/JAR integrity passes; SHA-256 `e0a0e119fa2f05d71a1a344bd9d14f4ed8785f0277063d17eea660e542fa477d`. Metadata confirms Minecraft `~1.21.1`, Fabric Loader `>=0.16.9`, Java `>=21`.
 - This verifies legacy version-5 NBT migration at unit/integration-test level. Real world save/reload and datapack reload checks remain outstanding.
+
+
+### CI checkpoint — 2026-12-30 (current save/load round trip)
+
+- Verified successful GitHub Actions run `52817366866`, commit `bdc6fc14c6235116a73f309a665c9a3d15cd80e0`.
+- JUnit report artifact `18267334344` verified: 147 tests executed, 0 skipped, 0 failures, 0 errors.
+- Added current-version NBT round-trip coverage for player balance, persisted starter-grant ledger, rolling turnover day/category total, market period index, and market demand/supply signals.
+- Beta-1 JAR artifact `18268358653` verified: 264,512 bytes; SHA-256 `e0a0e119fa2f05d71a1a344bd9d14f4ed8785f0277063d17eea660e542fa477d`; archive integrity passes and `fabric.mod.json` is present.
+- Manual real-world save/reload, multiplayer and datapack reload checks remain outstanding.
