@@ -375,24 +375,43 @@ public final class EconGrowthScreen extends Screen {
                 row++;
             }
         } else if (section == Section.ENTERPRISES) {
-            context.fill(left + 18, top + 134, left + width - 18, top + 211, 0xC914222B);
-            context.drawBorder(left + 18, top + 134, width - 36, 77, 0xFF526B78);
+            context.fill(left + 18, top + 134, left + width - 18, top + 226, 0xC914222B);
+            context.drawBorder(left + 18, top + 134, width - 36, 92, 0xFF526B78);
             String[] lines = EnterpriseClientState.selectedSnapshot().split("\n");
             int lineY = top + 145;
             int displayedLines = 0;
             for (String rawLine : lines) {
-                if (rawLine.isBlank() || rawLine.startsWith("ID: ") || displayedLines >= 4) continue;
+                if (rawLine.isBlank() || rawLine.startsWith("ID: ") || displayedLines >= 5) continue;
                 String line = this.textRenderer.trimToWidth(rawLine, width - 64);
                 int color = displayedLines == 0 ? 0xFFE7C879
                         : rawLine.startsWith("Статус: работает") ? 0xFF8FD3A7
                         : rawLine.startsWith("Статус:") ? 0xFFE0B078 : 0xFFB8C8D1;
                 context.drawText(this.textRenderer, Text.literal(line),
-                        left + 25, lineY + displayedLines * 16, color, false);
+                        left + 25, lineY + displayedLines * 14, color, false);
                 displayedLines++;
+            }
+            int progressPercent = -1;
+            for (String rawLine : lines) {
+                if (!rawLine.startsWith("Прогресс цикла:")) continue;
+                try {
+                    progressPercent = Integer.parseInt(rawLine
+                            .substring("Прогресс цикла:".length()).replace("%", "").trim());
+                } catch (NumberFormatException ignored) {
+                    progressPercent = -1;
+                }
+                break;
+            }
+            if (progressPercent >= 0) {
+                int barX = left + 25;
+                int barY = top + 215;
+                int barWidth = width - 50;
+                context.fill(barX, barY, barX + barWidth, barY + 5, 0xFF263640);
+                context.fill(barX, barY, barX + barWidth * Math.min(100, progressPercent) / 100,
+                        barY + 5, 0xFFE0B96C);
             }
 
             context.drawText(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
-                    left + 24, top + 214, 0xE7C879, false);
+                    left + 24, top + 230, 0xE7C879, false);
             var options = EnterpriseClientState.catalog();
             int optionWidth = (width - 56) / 2;
             for (int i = 0; i < Math.min(options.size(), 4); i++) {
@@ -400,7 +419,7 @@ public final class EconGrowthScreen extends Screen {
                 int column = i % 2;
                 int row = i / 2;
                 int x = left + 24 + column * (optionWidth + 8);
-                int y = top + 230 + row * 23;
+                int y = top + 246 + row * 23;
                 context.fill(x, y, x + optionWidth, y + 20, 0xE51A2A35);
                 context.drawBorder(x, y, optionWidth, 20, 0xFF718A96);
                 String label = EnterpriseClientState.displayName(option.id());
@@ -417,11 +436,11 @@ public final class EconGrowthScreen extends Screen {
             if (options.isEmpty()) {
                 context.drawText(this.textRenderer,
                         Text.literal("Нет доступных определений предприятий в datapack."),
-                        left + 24, top + 232, 0xA8BAC5, false);
+                        left + 24, top + 248, 0xA8BAC5, false);
             } else if (options.size() > 4) {
                 context.drawText(this.textRenderer,
                         Text.literal("Показаны первые 4 варианта."),
-                        left + 24, top + 278, 0x879AA6, false);
+                        left + 24, top + 292, 0x879AA6, false);
             }
         }
     }
@@ -469,7 +488,7 @@ public final class EconGrowthScreen extends Screen {
                 int column = i % 2;
                 int row = i / 2;
                 int x = left + 24 + column * (optionWidth + 8);
-                int y = top + 230 + row * 23;
+                int y = top + 246 + row * 23;
                 if (mouseX >= x && mouseX <= x + optionWidth
                         && mouseY >= y && mouseY <= y + 20) {
                     ClientPlayNetworking.send(new EnterprisePayloads.PurchaseRequest(
