@@ -433,3 +433,11 @@ This section records code that exists in the repository; it does not imply full 
 - Home navigation buttons are positioned below the dashboard cards rather than over their lower captions. Dashboard card descriptions are trimmed to their own card width on compact panels.
 - These are client presentation changes only. They do not alter economy rules, prices, recipes, or server authority.
 - CI passed for the responsive panel sizing, enterprise control anchoring, narrow-viewport width clamp and viewport checklist commits. Home-navigation follow-up changes are awaiting their own CI run. In-game verification remains outstanding.
+
+
+### Release stabilization checkpoint — 2026-12-30
+
+- Verified GitHub Actions run `52805641101` on commit `0162d5555657499fbcb93166e0901057335ae2f2`: the complete build workflow succeeded, including Java compilation, client compilation, test compilation, unit tests, mod packaging and artifact upload.
+- JUnit report totals: 133 tests discovered, 122 executed, 0 failures, 0 errors, 11 skipped. All 11 skipped tests belong to the two Minecraft registry-dependent classes: 6 warehouse tests and 5 production-service tests. These are explicitly disabled, not passing; they still require a launched Fabric GameTest environment or manual in-game validation.
+- Downloaded Beta-1 artifact from that exact run and verified the JAR contains the mod metadata, EconGrowth client screen, enterprise scheduler and bundled GUI textures. JAR SHA-256: `9ed32393af029643fd59f12b9770917f9e60e4e98f8675db37d3b2d3d7e63328`.
+- This confirms a reproducible CI build artifact, not a release approval. Fresh-world gameplay, inventory/warehouse transactions, save/reload, multiplayer ownership and GUI viewport checks remain owner in-game checks.
