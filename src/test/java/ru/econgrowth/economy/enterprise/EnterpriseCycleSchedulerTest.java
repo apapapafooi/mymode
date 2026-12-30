@@ -56,6 +56,25 @@ class EnterpriseCycleSchedulerTest {
     }
 
     @Test
+    void retriesOnlyAutomaticallyRecoverableStoppedEnterprises() {
+        UUID waitingId = UUID.fromString("00000000-0000-0000-0000-000000000031");
+        UUID disabledId = UUID.fromString("00000000-0000-0000-0000-000000000032");
+        EnterpriseState waiting = state(waitingId, 0, 100);
+        waiting.stop(EnterpriseState.StopReason.MISSING_INPUTS);
+        EnterpriseState disabled = state(disabledId, 0, 100);
+        disabled.stop(EnterpriseState.StopReason.DISABLED);
+
+        EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
+        scheduler.rebuild(List.of(waiting.snapshot(), disabled.snapshot()), 1_000);
+
+        assertEquals(1, scheduler.queuedTaskCount());
+        assertTrue(scheduler.pollDue(1_199, 10).isEmpty());
+        EnterpriseCycleScheduler.Task retry = scheduler.pollDue(1_200, 10).getFirst();
+        assertEquals(waitingId, retry.enterpriseId());
+        assertEquals(EnterpriseCycleScheduler.TaskType.RESUME_RETRY, retry.type());
+    }
+
+    @Test
     void reschedulingMakesOldQueueEntriesStale() {
         EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
         UUID id = UUID.fromString("00000000-0000-0000-0000-000000000099");
