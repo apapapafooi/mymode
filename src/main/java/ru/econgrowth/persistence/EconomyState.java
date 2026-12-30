@@ -50,7 +50,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 10;
+    private static final int DATA_VERSION = 11;
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
     public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
@@ -65,6 +65,8 @@ public final class EconomyState extends PersistentState {
     private EnterpriseRegistry enterprises = new EnterpriseRegistry();
     private final Map<UUID, EnterpriseWarehouse> enterpriseWarehouses = new HashMap<>();
     private final Map<UUID, ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings> procurementSettings = new HashMap<>();
+    private static final int MAX_PROCUREMENT_EVENTS = 128;
+    private final java.util.ArrayDeque<ProcurementEvent> procurementEvents = new java.util.ArrayDeque<>();
     private final Set<UUID> starterGrantsIssued = new HashSet<>();
     private long enterpriseScheduleRevision;
     private long marketPeriodIndex = -1;
@@ -693,6 +695,11 @@ public final class EconomyState extends PersistentState {
      */
     public EnterpriseProcurementResult procureEnterpriseInputs(
             UUID ownerId, UUID enterpriseId, EnterpriseRecipe recipe) {
+        return procureEnterpriseInputs(ownerId, enterpriseId, recipe, 0L);
+    }
+
+    public EnterpriseProcurementResult procureEnterpriseInputs(
+            UUID ownerId, UUID enterpriseId, EnterpriseRecipe recipe, long worldTime) {
         java.util.Objects.requireNonNull(ownerId, "ownerId");
         java.util.Objects.requireNonNull(enterpriseId, "enterpriseId");
         java.util.Objects.requireNonNull(recipe, "recipe");
@@ -764,7 +771,40 @@ public final class EconomyState extends PersistentState {
                 };
             }
         }
-        return new EnterpriseProcurementResult(purchasedGoods, spent, stop);
+        EnterpriseProcurementResult result = new EnterpriseProcurementResult(purchasedGoods, spent, stop);
+        if (result.purchased() || stop != ProcurementStop.NONE) {
+            procurementEvents.addFirst(new ProcurementEvent(
+                    ownerId, enterpriseId, worldTime, purchasedGoods, spent, stop));
+            while (procurementEvents.size() > MAX_PROCUREMENT_EVENTS) procurementEvents.removeLast();
+            markDirty();
+        }
+        return result;
+    }
+
+    public record ProcurementEvent(
+            UUID ownerId, UUID enterpriseId, long worldTime, long purchasedItems,
+            Money spent, ProcurementStop stop) {
+        public ProcurementEvent {
+            java.util.Objects.requireNonNull(ownerId, "ownerId");
+            java.util.Objects.requireNonNull(enterpriseId, "enterpriseId");
+            java.util.Objects.requireNonNull(spent, "spent");
+            java.util.Objects.requireNonNull(stop, "stop");
+            if (worldTime < 0 || purchasedItems < 0) {
+                throw new IllegalArgumentException("Invalid procurement event values");
+            }
+        }
+    }
+
+    public List<ProcurementEvent> procurementEvents(UUID ownerId, UUID enterpriseId, int limit) {
+        java.util.Objects.requireNonNull(ownerId, "ownerId");
+        java.util.Objects.requireNonNull(enterpriseId, "enterpriseId");
+        if (limit < 1 || limit > 20) throw new IllegalArgumentException("Invalid event limit");
+        if (enterprises.find(enterpriseId).filter(e -> e.ownerId().equals(ownerId)).isEmpty()) {
+            return List.of();
+        }
+        return procurementEvents.stream()
+                .filter(event -> event.ownerId().equals(ownerId) && event.enterpriseId().equals(enterpriseId))
+                .limit(limit).toList();
     }
 
     public enum ProcurementStop {
@@ -1270,6 +1310,19 @@ public final class EconomyState extends PersistentState {
         });
         nbt.put("enterprise_warehouses", warehouseEntries);
 
+        NbtList procurementHistory = new NbtList();
+        for (ProcurementEvent event : procurementEvents) {
+            NbtCompound entry = new NbtCompound();
+            entry.putString("owner_id", event.ownerId().toString());
+            entry.putString("enterprise_id", event.enterpriseId().toString());
+            entry.putLong("world_time", event.worldTime());
+            entry.putLong("purchased_items", event.purchasedItems());
+            entry.putLong("spent", event.spent().units());
+            entry.putString("stop", event.stop().name());
+            procurementHistory.add(entry);
+        }
+        nbt.put("enterprise_procurement_history", procurementHistory);
+
         if (marketPeriod != null) {
             MarketPeriod.Snapshot marketSnapshot = marketPeriod.snapshot();
             nbt.putLong("market_cash_remaining", marketSnapshot.remainingCashBudget().units());
@@ -1502,6 +1555,33 @@ public final class EconomyState extends PersistentState {
                 }
             }
         }
+        if (version >= 11) {
+            NbtList history = nbt.getList("enterprise_procurement_history", NbtElement.COMPOUND_TYPE);
+            if (history.size() > MAX_PROCUREMENT_EVENTS) {
+                throw new IllegalStateException("Too many persisted procurement history events");
+            }
+            for (int i = 0; i < history.size(); i++) {
+                NbtCompound entry = history.getCompound(i);
+                try {
+                    UUID ownerId = UUID.fromString(entry.getString("owner_id"));
+                    UUID enterpriseId = UUID.fromString(entry.getString("enterprise_id"));
+                    long worldTime = entry.getLong("world_time");
+                    long purchasedItems = entry.getLong("purchased_items");
+                    long spent = entry.getLong("spent");
+                    ProcurementStop stop = ProcurementStop.valueOf(entry.getString("stop"));
+                    if (state.enterprises.find(enterpriseId)
+                            .filter(enterprise -> enterprise.ownerId().equals(ownerId)).isEmpty()
+                            || worldTime < 0 || purchasedItems < 0 || spent < 0) {
+                        throw new IllegalStateException("Invalid procurement history event");
+                    }
+                    state.procurementEvents.addLast(new ProcurementEvent(
+                            ownerId, enterpriseId, worldTime, purchasedItems, Money.of(spent), stop));
+                } catch (IllegalArgumentException | NullPointerException exception) {
+                    throw new IllegalStateException("Invalid persisted procurement history", exception);
+                }
+            }
+        }
+
         if (version >= 4 && nbt.getBoolean("market_price_book_present")) {
             long revision = nbt.getLong("market_price_revision");
             NbtList quoteEntries = nbt.getList("market_price_quotes", NbtElement.COMPOUND_TYPE);
