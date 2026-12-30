@@ -763,6 +763,74 @@ public final class EconomyState extends PersistentState {
         }
     }
 
+    /**
+     * Before a production attempt, tops up recipe inputs from the owner's other
+     * enterprise warehouses. It moves only the deficit for one cycle, in stable
+     * enterprise-id order, and never creates or destroys goods or money.
+     */
+    public EnterpriseInternalSupplyResult transferRecipeInputsFromOwnedEnterprises(
+            UUID ownerId, UUID destinationEnterpriseId, EnterpriseRecipe recipe) {
+        java.util.Objects.requireNonNull(ownerId, "ownerId");
+        java.util.Objects.requireNonNull(destinationEnterpriseId, "destinationEnterpriseId");
+        java.util.Objects.requireNonNull(recipe, "recipe");
+        var destinationOptional = enterpriseWarehouse(ownerId, destinationEnterpriseId);
+        if (destinationOptional.isEmpty()) {
+            return new EnterpriseInternalSupplyResult(0, 0,
+                    EnterpriseInternalSupplyStatus.DESTINATION_NOT_FOUND);
+        }
+        EnterpriseWarehouse destination = destinationOptional.get();
+        long movedItems = 0L;
+        int sourceCount = 0;
+        for (EnterpriseRecipe.Ingredient ingredient : recipe.inputs()) {
+            ItemStack prototype = ingredient.prototype();
+            int deficit = Math.max(0, ingredient.quantity() - destination.count(prototype));
+            if (deficit == 0) continue;
+            for (EnterpriseState.Snapshot sourceState : enterprises.snapshotsForOwner(ownerId)) {
+                if (sourceState.id().equals(destinationEnterpriseId)) continue;
+                EnterpriseWarehouse source = enterpriseWarehouses.get(sourceState.id());
+                if (source == null) continue;
+                int quantity = Math.min(deficit,
+                        Math.min(source.count(prototype), destination.insertableCount(prototype)));
+                if (quantity <= 0) continue;
+                List<ItemStack> sourceBefore = source.snapshot();
+                List<ItemStack> destinationBefore = destination.snapshot();
+                try {
+                    ItemStack extracted = source.extract(prototype, quantity);
+                    if (extracted.isEmpty() || extracted.getCount() != quantity) {
+                        source.restore(sourceBefore);
+                        destination.restore(destinationBefore);
+                        continue;
+                    }
+                    ItemStack remainder = destination.insert(extracted);
+                    if (!remainder.isEmpty()) {
+                        source.restore(sourceBefore);
+                        destination.restore(destinationBefore);
+                        continue;
+                    }
+                } catch (RuntimeException exception) {
+                    source.restore(sourceBefore);
+                    destination.restore(destinationBefore);
+                    throw exception;
+                }
+                movedItems = Math.addExact(movedItems, quantity);
+                sourceCount++;
+                deficit -= quantity;
+                if (deficit == 0) break;
+            }
+        }
+        if (movedItems > 0) markDirty();
+        return new EnterpriseInternalSupplyResult(movedItems, sourceCount,
+                movedItems > 0 ? EnterpriseInternalSupplyStatus.TRANSFERRED
+                        : EnterpriseInternalSupplyStatus.NO_STOCK);
+    }
+
+    public enum EnterpriseInternalSupplyStatus {
+        TRANSFERRED, NO_STOCK, DESTINATION_NOT_FOUND
+    }
+
+    public record EnterpriseInternalSupplyResult(
+            long movedItems, int sourceEnterprises, EnterpriseInternalSupplyStatus status) {}
+
     public EnterpriseProcurementResult procureEnterpriseInputs(
             UUID ownerId, UUID enterpriseId, EnterpriseRecipe recipe) {
         return procureEnterpriseInputs(ownerId, enterpriseId, recipe, 0L);
