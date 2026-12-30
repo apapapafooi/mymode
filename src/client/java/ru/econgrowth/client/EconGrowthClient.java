@@ -2,6 +2,8 @@ package ru.econgrowth.client;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import ru.econgrowth.network.BankingPayloads;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -15,6 +17,8 @@ public final class EconGrowthClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientPlayNetworking.registerGlobalReceiver(BankingPayloads.BankUpdate.ID,
+                (payload, context) -> BankClientState.update(payload.balance(), payload.message()));
         openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.econgrowth.open_menu",
                 InputUtil.Type.KEYSYM,
@@ -25,6 +29,7 @@ public final class EconGrowthClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openMenuKey.wasPressed()) {
                 if (client.player != null) {
+                    BankClientState.reset();
                     client.setScreen(new EconGrowthScreen());
                 }
             }
