@@ -1,6 +1,6 @@
 package ru.econgrowth.persistence;
 
-import com.mojang.datafixers.DataFixTypes;
+import net.minecraft.datafixer.DataFixTypes;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
