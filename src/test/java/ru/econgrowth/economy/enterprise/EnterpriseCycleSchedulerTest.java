@@ -112,4 +112,36 @@ class EnterpriseCycleSchedulerTest {
         assertEquals(1, scheduler.queuedTaskCount());
         assertEquals(200, scheduler.pollDue(200, 10).getFirst().dueAt());
     }
+
+
+    @Test
+    void rebuildDropsTransientQueueEntriesAndRebasesRecoveryOnCurrentWorldTime() {
+        UUID staleId = UUID.fromString("00000000-0000-0000-0000-000000000051");
+        UUID stoppedId = UUID.fromString("00000000-0000-0000-0000-000000000052");
+        EnterpriseState stopped = state(stoppedId, 0, 100);
+        stopped.stop(EnterpriseState.StopReason.MISSING_INPUTS);
+
+        EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
+        scheduler.schedule(staleId, EnterpriseCycleScheduler.TaskType.PRODUCTION, 10);
+        scheduler.rebuild(List.of(stopped.snapshot()), 9_000);
+
+        assertEquals(1, scheduler.queuedTaskCount());
+        assertTrue(scheduler.pollDue(9_199, 10).isEmpty());
+        List<EnterpriseCycleScheduler.Task> due = scheduler.pollDue(9_200, 10);
+        assertEquals(1, due.size());
+        assertEquals(stoppedId, due.getFirst().enterpriseId());
+        assertEquals(EnterpriseCycleScheduler.TaskType.RESUME_RETRY, due.getFirst().type());
+    }
+
+    @Test
+    void zeroTaskBudgetDoesNotConsumeAlreadyDueWork() {
+        EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
+        UUID id = UUID.fromString("00000000-0000-0000-0000-000000000053");
+        scheduler.schedule(id, EnterpriseCycleScheduler.TaskType.PRODUCTION, 10);
+
+        assertTrue(scheduler.pollDue(10, 0).isEmpty());
+        assertEquals(1, scheduler.queuedTaskCount());
+        assertEquals(id, scheduler.pollDue(10, 1).getFirst().enterpriseId());
+    }
+
 }
