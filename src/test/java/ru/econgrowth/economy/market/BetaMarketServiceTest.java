@@ -7,6 +7,21 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class BetaMarketServiceTest {
     @Test
+    void marketEventChangesOnlyAffectedGoodsPurchaseAllowances() {
+        var base = java.util.Map.of(
+                "econgrowth:wheat", 1_000L,
+                "econgrowth:bread", 900L,
+                "econgrowth:stone", 2_000L);
+        var event = MarketEventCatalog.forPeriod(1);
+
+        var adjusted = BetaMarketService.eventAdjustedAllowances(base, event);
+
+        assertEquals(1_050L, adjusted.get("econgrowth:wheat"));
+        assertEquals(927L, adjusted.get("econgrowth:bread"));
+        assertEquals(2_000L, adjusted.get("econgrowth:stone"));
+    }
+
+    @Test
     void enterpriseDirectSaleUsesItsOwnDefaultEconomyTariff() {
         var policy = BetaMarketService.enterpriseDirectSaleCommission();
 
