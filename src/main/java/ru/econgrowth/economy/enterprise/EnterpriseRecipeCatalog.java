@@ -29,6 +29,13 @@ public final class EnterpriseRecipeCatalog {
         revision = Math.addExact(revision, 1);
     }
 
+    public void clear() {
+        if (!profiles.isEmpty()) {
+            profiles.clear();
+            revision = Math.addExact(revision, 1);
+        }
+    }
+
     public boolean unregister(String definitionId) {
         boolean removed = profiles.remove(requireId(definitionId)) != null;
         if (removed) revision = Math.addExact(revision, 1);
