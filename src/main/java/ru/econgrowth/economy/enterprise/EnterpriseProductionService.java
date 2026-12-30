@@ -13,6 +13,26 @@ public final class EnterpriseProductionService {
     private EnterpriseProductionService() {
     }
 
+    /** Validates a recipe against a warehouse without charging or mutating either. */
+    public static Result preview(EnterpriseWarehouse warehouse, EnterpriseRecipe recipe) {
+        Objects.requireNonNull(warehouse, "warehouse");
+        Objects.requireNonNull(recipe, "recipe");
+        EnterpriseWarehouse simulated = new EnterpriseWarehouse(warehouse.slotCount());
+        simulated.restore(warehouse.snapshot());
+        for (EnterpriseRecipe.Ingredient ingredient : recipe.inputs()) {
+            if (!simulated.contains(ingredient.prototype(), ingredient.quantity())
+                    || simulated.extract(ingredient.prototype(), ingredient.quantity()).isEmpty()) {
+                return Result.rejected(Rejection.MISSING_INPUTS);
+            }
+        }
+        for (net.minecraft.item.ItemStack output : recipe.outputs()) {
+            if (!simulated.insert(output).isEmpty()) {
+                return Result.rejected(Rejection.OUTPUT_CAPACITY);
+            }
+        }
+        return Result.accepted(recipe.id(), Money.ZERO);
+    }
+
     public static Result produce(
             EnterpriseWarehouse warehouse,
             EnterpriseRecipe recipe,
