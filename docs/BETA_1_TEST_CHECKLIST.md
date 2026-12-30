@@ -180,3 +180,12 @@ For every issue, send:
 - Added server-side warehouse transfer tests for depositing only the amount that fits, withdrawing into a partially filled player inventory, and rejecting a withdrawal when the player inventory is full. Tests use a mocked survival player so vanilla `PlayerInventory.insertStack` follows its normal non-creative path.
 - Verified Beta-1 artifact `18265269070`: `econgrowth-0.1.0-beta.jar`, 263,779 bytes, ZIP integrity clean, JAR SHA-256 `e7934edf5affa0e117f093b7bdb3496e9826b4828dccf103c47630b8b9ac66dc`.
 - These are automated server-side unit tests; real GUI interaction, live world persistence, and full gameplay checks remain outstanding.
+
+
+### CI checkpoint — 2026-12-30 (creative-mode inventory conservation)
+
+- Verified successful GitHub Actions run `52814052980`, commit `aea2d74e452fd9b3d69551ba20b1d6524c65a148`.
+- JUnit XML report: 141 tests, 141 executed, 0 skipped, 0 failures, 0 errors.
+- Warehouse withdrawal now measures the actual item-count increase in the player's main inventory instead of assuming that an emptied offered stack means items were stored. This protects the warehouse/inventory transaction across inventory modes and partial insertion. Added a conservation assertion for the creative-mode path.
+- Verified Beta-1 artifact `18268150174`: JAR size 263,925 bytes, ZIP integrity clean, JAR SHA-256 `c6892320ef5cb40baf0649f2d9f7f8419363f48c143e206212ea2089951411ae`.
+- CI remains green; real Minecraft world, GUI and save/reload checks are still required.
