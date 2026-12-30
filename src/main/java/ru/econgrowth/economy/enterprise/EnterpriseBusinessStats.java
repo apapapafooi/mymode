@@ -64,4 +64,24 @@ public record EnterpriseBusinessStats(
     public long netResultUnits() {
         return subtract(subtract(grossSalesUnits, commissionUnits), add(productionCostUnits, procurementCostUnits));
     }
+
+    /** Average recorded net cash result per completed production cycle. */
+    public long averageNetResultPerCycleUnits() {
+        return completedCycles == 0 ? 0 : netResultUnits() / completedCycles;
+    }
+
+    /**
+     * Net result as basis points of sales after direct-sale commissions.
+     * Negative values expose loss-making operations; zero sales has no margin.
+     */
+    public int netMarginBasisPoints() {
+        long netSales = subtract(grossSalesUnits, commissionUnits);
+        if (netSales <= 0) return 0;
+        java.math.BigInteger margin = java.math.BigInteger.valueOf(netResultUnits())
+                .multiply(java.math.BigInteger.valueOf(10_000))
+                .divide(java.math.BigInteger.valueOf(netSales));
+        if (margin.compareTo(java.math.BigInteger.valueOf(Integer.MAX_VALUE)) > 0) return Integer.MAX_VALUE;
+        if (margin.compareTo(java.math.BigInteger.valueOf(Integer.MIN_VALUE)) < 0) return Integer.MIN_VALUE;
+        return margin.intValue();
+    }
 }
