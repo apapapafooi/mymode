@@ -221,6 +221,12 @@ public final class EconGrowthScreen extends Screen {
                         button -> toggleFallbackSources())
                         .dimensions(routeButtonX + (routeButtonWidth + routeGap) * 2,
                                 routeButtonY, routeButtonWidth, 20).build());
+                var selectedTariff = EnterpriseClientState.selectedSaleTariff();
+                addDrawableChild(themedButton(Text.literal(
+                                "Тариф продажи: " + selectedTariff.displayName()
+                                        + " (" + (selectedTariff.feeBasisPoints() / 100.0) + "%)"),
+                        button -> cycleEnterpriseSaleTariff())
+                        .dimensions(panelLeft + 24, panelTop + 358, 250, 20).build());
                 var autoSale = EnterpriseClientState.selectedAutoSale();
                 int autoSaleY = panelTop + 334;
                 int autoSaleStart = panelLeft + 24;
@@ -567,6 +573,15 @@ public final class EconGrowthScreen extends Screen {
             }
             return -1;
         }
+    }
+
+    private void cycleEnterpriseSaleTariff() {
+        if (this.client == null || this.client.getNetworkHandler() == null) return;
+        var enterpriseId = EnterpriseClientState.firstEnterpriseId();
+        if (enterpriseId.isEmpty()) return;
+        var next = EnterpriseClientState.selectedSaleTariff().next();
+        ClientPlayNetworking.send(new EnterprisePayloads.SaleTariffRequest(
+                enterpriseId.get().toString(), next.id()));
     }
 
     private void sendAutoSaleSettings(boolean enabled, int reservePerGood, int maximumItemsPerCycle) {
