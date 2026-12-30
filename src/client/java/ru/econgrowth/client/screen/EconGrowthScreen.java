@@ -93,12 +93,16 @@ public final class EconGrowthScreen extends Screen {
             }
             addDrawableChild(ButtonWidget.builder(Text.literal("Назад"),
                     button -> open(Section.HOME))
-                    .dimensions(this.width / 2 - 70, this.height / 2 + 72, 140, 28).build());
+                    .dimensions(this.width / 2 - 70,
+                            this.height / 2 + (section == Section.ENTERPRISES ? 104 : 72),
+                            140, 28).build());
         }
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"),
                 button -> close())
-                .dimensions(this.width / 2 - 42, this.height / 2 + 112, 84, 20).build());
+                .dimensions(this.width / 2 - 42,
+                        this.height / 2 + (section == Section.ENTERPRISES ? 132 : 112),
+                        84, 20).build());
     }
 
     private void submitTransfer() {
@@ -214,11 +218,39 @@ public final class EconGrowthScreen extends Screen {
         } else if (section == Section.ENTERPRISES) {
             String[] lines = EnterpriseClientState.snapshot().split("\\n");
             int lineY = top + 144;
-            for (int i = 0; i < Math.min(lines.length, 8); i++) {
+            for (int i = 0; i < Math.min(lines.length, 5); i++) {
                 String line = lines[i];
                 if (line.length() > 68) line = line.substring(0, 65) + "...";
                 context.drawText(this.textRenderer, Text.literal(line),
-                        left + 24, lineY + i * 14, i == 0 ? 0xE7C879 : 0xB8C8D1, false);
+                        left + 24, lineY + i * 13, i == 0 ? 0xE7C879 : 0xB8C8D1, false);
+            }
+
+            context.drawText(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
+                    left + 24, top + 214, 0xE7C879, false);
+            var options = EnterpriseClientState.catalog();
+            int optionWidth = (width - 56) / 2;
+            for (int i = 0; i < Math.min(options.size(), 4); i++) {
+                var option = options.get(i);
+                int column = i % 2;
+                int row = i / 2;
+                int x = left + 24 + column * (optionWidth + 8);
+                int y = top + 230 + row * 23;
+                context.fill(x, y, x + optionWidth, y + 20, 0xD91B2B34);
+                context.drawBorder(x, y, optionWidth, 20, 0xFF536B78);
+                String label = option.id().length() > 19
+                        ? option.id().substring(0, 16) + "…" : option.id();
+                context.drawText(this.textRenderer,
+                        Text.literal(label + " • " + option.cost()),
+                        x + 6, y + 6, 0xF0F5F7, false);
+            }
+            if (options.isEmpty()) {
+                context.drawText(this.textRenderer,
+                        Text.literal("Нет доступных определений предприятий в datapack."),
+                        left + 24, top + 232, 0xA8BAC5, false);
+            } else if (options.size() > 4) {
+                context.drawText(this.textRenderer,
+                        Text.literal("Показаны первые 4 варианта."),
+                        left + 24, top + 278, 0x879AA6, false);
             }
         }
     }
@@ -250,6 +282,31 @@ public final class EconGrowthScreen extends Screen {
                 sourceSize - border, border, border, centerHeight, sourceSize, sourceSize);
         context.drawTexture(texture, x + border, y + border, border, border,
                 centerWidth, centerHeight, sourceSize, sourceSize);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && section == Section.ENTERPRISES
+                && this.client != null && this.client.getNetworkHandler() != null) {
+            int panelWidth = panelWidth();
+            int left = (this.width - panelWidth) / 2;
+            int top = (this.height - panelHeight()) / 2;
+            int optionWidth = (panelWidth - 56) / 2;
+            var options = EnterpriseClientState.catalog();
+            for (int i = 0; i < Math.min(options.size(), 4); i++) {
+                int column = i % 2;
+                int row = i / 2;
+                int x = left + 24 + column * (optionWidth + 8);
+                int y = top + 230 + row * 23;
+                if (mouseX >= x && mouseX <= x + optionWidth
+                        && mouseY >= y && mouseY <= y + 20) {
+                    ClientPlayNetworking.send(new EnterprisePayloads.PurchaseRequest(
+                            options.get(i).id()));
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
