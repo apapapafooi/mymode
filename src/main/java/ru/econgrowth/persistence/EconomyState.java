@@ -1216,6 +1216,10 @@ public final class EconomyState extends PersistentState {
         boolean removed = enterprises.removeOwned(ownerId, enterpriseId);
         if (removed) {
             enterpriseWarehouses.remove(enterpriseId);
+            procurementSettings.remove(enterpriseId);
+            autoSaleSettings.remove(enterpriseId);
+            procurementNextAllowedTick.remove(enterpriseId);
+            procurementEvents.removeIf(event -> event.enterpriseId().equals(enterpriseId));
             markEnterpriseScheduleChanged();
         }
         return removed;
