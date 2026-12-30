@@ -4,7 +4,7 @@ EconGrowth loads optional enterprise production profiles from server data packs 
 
 `data/<namespace>/enterprise_recipes/<file>.json`
 
-Profiles are loaded when a Minecraft server starts and reloaded by the server data-pack reload pipeline (`/reload`). Each reload is parsed into a temporary collection and then atomically replaces the active catalog. If the replacement contains duplicate enterprise IDs or otherwise fails catalog validation, the previous catalog snapshot remains active. Individual malformed or unresolved resource files are logged and skipped; they do not prevent the world from starting.
+Profiles are loaded when a Minecraft server starts and reloaded by the server data-pack reload pipeline (`/reload`). Each reload is parsed into a temporary collection and then atomically replaces the active catalog. If the replacement contains duplicate enterprise IDs or otherwise fails catalog validation, the previous catalog snapshot remains active. If any bundled or external resource is malformed or unresolved, the complete replacement snapshot is rejected and the previously active catalog remains in use.
 
 
 ## Bundled production catalogue
@@ -63,7 +63,7 @@ Counts must be positive 32-bit integers. All item IDs must exist in the server's
 - Enterprise output progression scales recipe output quantities using the persisted output multiplier. Fractional item quantities are rounded down; large outputs are split into legal item stacks.
 - Recipe inputs and outputs use real ItemStacks. Java-registered recipes may preserve item components; this simple JSON schema currently addresses items by registry ID and quantity only.
 
-This file defines the data format, not the game's approved initial content. EconGrowth intentionally ships no invented enterprise recipes, operating prices, or production chains until those values are finalized.
+This file documents both the data format and the currently bundled production content. The listed purchase prices, cycle costs and recipes are the release balance baseline and should be tuned after in-game progression tests.
 
 
 ## Purchasable enterprise definitions
