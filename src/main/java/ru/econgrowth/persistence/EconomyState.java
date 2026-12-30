@@ -38,6 +38,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * World-persistent account balances and successful transaction turnover.
@@ -46,6 +48,7 @@ import java.util.UUID;
  * implement a money-issuance policy; that remains a gameplay decision.
  */
 public final class EconomyState extends PersistentState {
+    private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
     private static final int DATA_VERSION = 7;
     private static final String STORAGE_ID = "econgrowth_economy";
     private static final Type<EconomyState> TYPE =
@@ -1018,9 +1021,12 @@ public final class EconomyState extends PersistentState {
                         decoded.add(ItemStack.EMPTY);
                     } else {
                         ItemStack stack = ItemStack.CODEC.parse(registryOps, stackNbt)
-                                .resultOrPartial(message -> {})
+                                .resultOrPartial(message -> LOGGER.error(
+                                        "Failed to decode enterprise warehouse item: enterprise={}, slot={}, error={}",
+                                        enterpriseId, slot, message))
                                 .orElseThrow(() -> new IllegalStateException(
-                                        "Invalid item stack in enterprise warehouse"));
+                                        "Invalid item stack in enterprise warehouse "
+                                                + enterpriseId + " slot " + slot));
                         if (stack.isEmpty()) {
                             throw new IllegalStateException("Unexpected empty encoded item stack");
                         }
