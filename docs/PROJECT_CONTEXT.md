@@ -62,6 +62,40 @@
 - Anti-duplication and transaction atomicity are mandatory concerns for all transfers, production and market sales.
 - The exact boundary between real item stacks and abstract market statistics, including whether any goods can exist only as abstract quantities, remains unresolved.
 
+### 3.6 Enterprise input supply and output sales — accepted gameplay direction
+
+- Manual input supply: the player obtains or buys real items independently, then transfers them from the player's inventory into the enterprise warehouse. The transfer removes items from the player inventory and adds those same items to the enterprise warehouse; it must never duplicate goods.
+- Automatic input purchasing is also supported as a player-configured enterprise option. Purchases are paid from the player's personal account, and purchased real items are deposited directly into the enterprise warehouse.
+- The player configures which inputs may be purchased and purchasing rules. Candidate settings include maximum unit price, warehouse restock threshold, maximum quantity per operation and spending limit. Exact UI and rules remain to be specified.
+- Automatic purchasing must respect market availability, warehouse capacity, configured limits and the player's available balance. It must not create items from nothing.
+- If the player's balance is insufficient, notify the player and let them choose how to proceed rather than silently changing the purchasing plan. Proposed choices: purchase the affordable quantity, postpone the purchase, disable automatic purchasing, or add funds if supported.
+- Finished output remains in the enterprise warehouse until the player chooses what to do with it.
+- Manual output route: the player withdraws real items into their inventory and independently sells them on the market.
+- Direct enterprise sale route: the player can sell selected output directly from the enterprise warehouse to the market through the enterprise UI. Show the fee and net proceeds before confirmation. The sale must be atomic: items are removed only if the sale succeeds and payment is credited.
+- Market demand/availability limits still apply to direct enterprise sales. Unsold goods remain in the warehouse.
+- The enterprise's direct-sale tariff is selected by the player. Current proposed tiers: Economy 4% fee with a lower enterprise-level instant-sale limit; Standard 6% with a higher limit; Premium 8% with no additional enterprise-level limit. These are starting balance values, not final tuning. Market demand limits still apply to every tier.
+- Direct-sale tariff replaces the ordinary manual market-sale fee; fees must not be stacked for the same sale.
+
+### 3.7 Transaction commissions — accepted direction, rates are initial tuning proposals
+
+- Commissions should apply selectively where the player uses market or enterprise service infrastructure, not to every action.
+- Initial proposed base rates:
+  - Manual sale on the market: 4%.
+  - Automatic enterprise input purchasing: 2.5%.
+  - Direct enterprise sale tariffs: Economy 4%, Standard 6%, Premium 8%.
+- Ordinary purchase from an NPC shop has no separate additional commission in this proposal; the seller's margin is reflected in the purchase price.
+- Moving items between player inventory and enterprise warehouse, and withdrawing finished goods, have no commission.
+- The player-approved direction is a dynamic commission: the rate decreases as the monetary turnover of the corresponding operation category increases.
+- Track turnover separately by operation category; e.g. buying inputs must not grant a discount on market selling fees.
+- Use a rolling window of the last 30 in-game days, not lifetime turnover, so the discount reflects recent activity.
+- Illustrative manual-sale turnover bands proposed for initial testing: below 50,000 -> 4%; 50,000–200,000 -> 3.75%; 200,000–500,000 -> 3.5%; 500,000–1,000,000 -> 3%; above 1,000,000 -> 2.5%. Currency units and exact boundary semantics must be aligned with the eventual currency system.
+- Other operation categories need their own turnover bands; their exact dynamic schedules are not finalized.
+- Keep a non-zero minimum commission. Exact minimums and whether tier fees are adjusted by the same turnover mechanism need final specification.
+- Only successful completed transactions count toward turnover. Failed, rejected or cancelled operations do not.
+- Prevent discount farming through splitting transactions. Aggregate turnover should be based on the actual successful economic value, with transaction validation and anti-abuse rules.
+- Commission rates, thresholds, rolling period and tariff parameters should be configurable for balance testing.
+- Commission values above are proposals for initial testing, not final economy balance.
+
 ## 4. Performance principles
 
 These are design constraints and recommendations. Exact algorithms, limits and intervals must be validated by profiling.
@@ -69,7 +103,7 @@ These are design constraints and recommendations. Exact algorithms, limits and i
 1. No expensive economy-wide calculations every Minecraft tick.
 2. Prefer a hybrid model:
    - immediate, atomic event handling for player trades, balance changes and stock mutations;
-   - scheduled/periodic processing for production, aggregate demand/supply, price updates and statistics.
+   - scheduled/periodic processing for production, aggregate demand/supply updates, price updates and statistics.
 3. Production should be scheduled, not implemented as repeated per-tick polling of every enterprise.
 4. Do not create a physical Minecraft entity for every abstract NPC or economic participant.
 5. Avoid repeated full scans of all enterprises, shops, goods or regions when only a subset changed or became due.
@@ -117,7 +151,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - Banks, deposits, interest, loans and investments.
 - Exact price formula, price bounds, update cadence and market aggregation levels.
 - NPC demand/supply model and how demand is funded without personal NPC wallets.
-- How enterprises obtain inputs, account for labor and dispose of outputs.
+- How enterprises account for labor and dispose of outputs beyond the accepted manual/direct-sale paths.
 - Balance between autonomous world growth and player-driven growth.
 - Singleplayer and multiplayer scope.
 - Offline production, catch-up caps and unloaded-region behavior.
@@ -125,9 +159,11 @@ This is a candidate to validate, not a finalized implementation specification. C
 - Enterprise creation, ownership, management capacity and progression.
 - Whether finite market demand and finite market cash budgets will be adopted, and how they interact.
 - Exact item/commodity boundary: which goods are real item stacks, whether any abstract-only goods are allowed, and how modded items are registered.
-- Enterprise warehouse capacity, item transfer rules and how players retrieve finished products.
-- Automatic input purchasing versus manual player supply, including their costs and limits.
+- Enterprise warehouse capacity, persistence representation and detailed item transfer UX.
+- Exact automatic input purchasing rules, retry cadence, notification delivery and player-choice handling when funds are insufficient.
 - Whether production outputs are always real ItemStacks and how recipes handle by-products, NBT/components and modded items.
+- Exact turnover bands for commission categories other than manual market sales; minimum fee; whether direct-sale tariff rates also receive turnover discounts; currency-unit thresholds and rounding.
+- Exact market demand limits and how market liquidity interacts with enterprise direct-sale tariffs.
 
 ## 8. Required validation and load testing
 
@@ -140,6 +176,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - Measure server-thread time, allocations/GC, memory, save time and network traffic.
 - Clearly distinguish theoretical estimates from measured Minecraft runtime results.
 - Test item transfer, production and sale paths for duplication, item loss, partial failure and crash/reload consistency.
+- Test commission accounting, rolling-window expiry, category isolation, rounding, refunds/reversals and attempts to bypass turnover thresholds by splitting transactions.
 
 ## 9. Development workflow
 
@@ -156,6 +193,8 @@ This is a candidate to validate, not a finalized implementation specification. C
 - 2026-12-30 — Initial project handoff document created.
 - 2026-12-30 — Recorded simplified NPC model (no individual NPC wallets), player as the main but not necessarily exclusive growth driver, infrequent periodic price updates, and the other AI document as reference material only.
 - 2026-12-30 — Recorded the accepted enterprise direction for beta: virtual enterprises without physical buildings, hybrid goods model emphasizing real Minecraft items, and an item/economy adapter boundary. Detailed warehouse, item conversion and market rules remain open.
+- 2026-12-30 — Recorded enterprise input supply and output sales direction: manual player delivery, optional player-funded automatic purchasing, player withdrawal/manual market sale, and direct enterprise sale with player-selected tariff.
+- 2026-12-30 — Recorded dynamic transaction commission direction: category-specific rolling 30 in-game-day turnover, initial proposed rates and example manual-sale turnover bands; exact tuning remains open.
 
 ## Maintenance and security
 
