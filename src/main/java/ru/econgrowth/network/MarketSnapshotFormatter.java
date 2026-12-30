@@ -13,7 +13,6 @@ import java.util.Map;
 public final class MarketSnapshotFormatter {
     public static final int MAX_TEXT_LENGTH = 7_500;
     private static final int MAX_QUOTES = 12;
-    private static final int MAX_DEMAND_ENTRIES = 12;
 
     private MarketSnapshotFormatter() {}
 
@@ -42,9 +41,12 @@ public final class MarketSnapshotFormatter {
                     .forEach(quote -> {
                         var signal = signals.get(quote.goodId());
                         long stock = signal == null ? 0L : signal.supply();
+                        long demandSignal = signal == null ? 0L : signal.demand();
+                        String pressure = signal == null || demandSignal == stock ? "баланс"
+                                : demandSignal > stock ? "спрос выше предложения" : "избыток предложения";
                         append(text, goodName(quote.goodId())
                                 + "  ·  " + money(quote.unitPrice().units())
-                                + "  ·  спрос: " + (period == null
+                                + "  ·  лимит спроса: " + (period == null
                                 ? quote.availableDemand()
                                 : period.remainingDemand(quote.goodId()))
                                 + "  ·  запас: " + stock + "\n");
