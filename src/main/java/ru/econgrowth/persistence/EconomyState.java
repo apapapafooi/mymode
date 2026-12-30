@@ -1358,11 +1358,7 @@ public final class EconomyState extends PersistentState {
         Money fee = enterpriseSpecializations.containsKey(enterpriseId)
                 ? Money.of(1_800) : specialization.initialChangeFee();
         if (!ledger.debit(account, fee)) return EnterpriseSpecializationResult.INSUFFICIENT_FUNDS;
-        if (specialization == ru.econgrowth.economy.enterprise.EnterpriseSpecialization.STANDARD) {
-            enterpriseSpecializations.remove(enterpriseId);
-        } else {
-            enterpriseSpecializations.put(enterpriseId, specialization);
-        }
+        enterpriseSpecializations.put(enterpriseId, specialization);
         markDirty();
         return EnterpriseSpecializationResult.CHANGED;
     }
@@ -2192,8 +2188,7 @@ public final class EconomyState extends PersistentState {
                     var specialization = ru.econgrowth.economy.enterprise.EnterpriseSpecialization
                             .fromId(entry.getString("specialization")).orElse(null);
                     var enterprise = state.enterprises.find(enterpriseId).orElse(null);
-                    if (specialization == null || specialization == ru.econgrowth.economy.enterprise.EnterpriseSpecialization.STANDARD
-                            || enterprise == null || enterprise.level() < 2
+                    if (specialization == null || enterprise == null || enterprise.level() < 2
                             || state.enterpriseSpecializations.putIfAbsent(enterpriseId, specialization) != null) {
                         throw new IllegalStateException("Invalid or duplicate enterprise specialization");
                     }
