@@ -47,8 +47,10 @@ public final class RollingTurnover {
      * Time is monotonic; server shutdown naturally pauses this in-game clock.
      */
     public void advanceTo(long inGameDay) {
-        if (inGameDay < currentDay) {
-            throw new IllegalArgumentException("In-game day cannot move backwards");
+        // World time may be moved backwards by commands or save restoration.
+        // Keep the accounting clock monotonic rather than breaking later transactions.
+        if (inGameDay <= currentDay) {
+            return;
         }
         currentDay = inGameDay;
         long firstIncludedDay = firstIncludedDay();
@@ -69,7 +71,7 @@ public final class RollingTurnover {
         }
         advanceTo(inGameDay);
         NavigableMap<Long, Money> entries = dailyTurnover.get(category);
-        entries.merge(inGameDay, value, Money::plus);
+        entries.merge(currentDay, value, Money::plus);
     }
 
     /**
@@ -82,15 +84,13 @@ public final class RollingTurnover {
         if (value.isZero()) {
             throw new IllegalArgumentException("Turnover value must be positive");
         }
-        if (inGameDay < currentDay) {
-            throw new IllegalArgumentException("In-game day cannot move backwards");
-        }
-        long firstIncluded = inGameDay >= windowDays - 1
-                ? inGameDay - windowDays + 1 : 0;
+        long effectiveDay = Math.max(currentDay, inGameDay);
+        long firstIncluded = effectiveDay >= windowDays - 1
+                ? effectiveDay - windowDays + 1 : 0;
         Money total = value;
         NavigableMap<Long, Money> entries = dailyTurnover.get(category);
         for (Map.Entry<Long, Money> entry : entries.tailMap(firstIncluded, true).entrySet()) {
-            if (entry.getKey() <= inGameDay) {
+            if (entry.getKey() <= effectiveDay) {
                 total = total.plus(entry.getValue());
             }
         }
