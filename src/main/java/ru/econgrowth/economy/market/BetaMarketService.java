@@ -183,6 +183,31 @@ public final class BetaMarketService {
         add(values, "econgrowth:sand", 40, 200, 140);
         add(values, "econgrowth:coal", 120, 200, 140);
         add(values, "econgrowth:sugar_cane", 90, 160, 100);
+        add(values, "econgrowth:raw_iron", 200, 24, 16);
+        add(values, "econgrowth:raw_copper", 120, 24, 16);
+        add(values, "econgrowth:raw_gold", 850, 12, 8);
+        add(values, "econgrowth:gold_ingot", 1_250, 12, 8);
+        add(values, "econgrowth:cocoa_beans", 150, 60, 40);
+        add(values, "econgrowth:sugar", 120, 100, 70);
+        add(values, "econgrowth:cookie", 150, 90, 60);
+        add(values, "econgrowth:beef", 350, 60, 40);
+        add(values, "econgrowth:cooked_beef", 500, 50, 35);
+        add(values, "econgrowth:cod", 250, 80, 55);
+        add(values, "econgrowth:cooked_cod", 380, 70, 50);
+        add(values, "econgrowth:white_wool", 200, 40, 28);
+        add(values, "econgrowth:white_carpet", 250, 40, 28);
+        add(values, "econgrowth:brick", 100, 100, 70);
+        add(values, "econgrowth:flower_pot", 600, 30, 20);
+        add(values, "econgrowth:leather", 400, 50, 35);
+        add(values, "econgrowth:book", 1_800, 30, 20);
+        add(values, "econgrowth:red_mushroom", 80, 60, 40);
+        add(values, "econgrowth:brown_mushroom", 80, 60, 40);
+        add(values, "econgrowth:bowl", 30, 100, 70);
+        add(values, "econgrowth:mushroom_stew", 350, 50, 35);
+        add(values, "econgrowth:egg", 70, 100, 70);
+        add(values, "econgrowth:pumpkin", 200, 60, 40);
+        add(values, "econgrowth:pumpkin_pie", 600, 40, 28);
+        add(values, "econgrowth:chicken", 250, 60, 40);
         return Map.copyOf(values);
     }
 
