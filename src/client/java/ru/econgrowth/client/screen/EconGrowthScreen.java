@@ -403,7 +403,7 @@ public final class EconGrowthScreen extends Screen {
 
         context.drawTextWithShadow(this.textRenderer,
                 Text.literal("ECONGROWTH 2.0  •  build " + BUILD_TAG),
-                left + 24, top + panelHeight - 22, 0xFF879AA6);
+                left + 24, top + panelHeight - 10, 0xFF879AA6);
 
         super.render(context, mouseX, mouseY, delta);
     }
@@ -464,7 +464,7 @@ public final class EconGrowthScreen extends Screen {
         }
         context.fill(x, y + 2, x + width, y + 4, 0xFF526B78);
         context.drawTextWithShadow(this.textRenderer, Text.literal("ЗИМНИЙ ГОРОД • НОВЫЕ ВОЗМОЖНОСТИ"),
-                x + 10, y + 7, 0xFFFFFFFF, true);
+                x + 10, y + 7, 0xFFFFFFFF);
     }
 
     private void drawSection(DrawContext context, int left, int top, int width, int mouseX, int mouseY) {
