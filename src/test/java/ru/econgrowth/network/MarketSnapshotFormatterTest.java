@@ -30,6 +30,19 @@ class MarketSnapshotFormatterTest {
     }
 
     @Test
+    void includesUpcomingMarketEventsWhenPeriodIsKnown() {
+        MarketPriceBook.Snapshot prices = new MarketPriceBook.Snapshot(3, List.of(
+                new MarketQuote("econgrowth:wheat", Money.of(12), 500)));
+        MarketPeriod period = new MarketPeriod(Map.of("econgrowth:wheat", 120L), Money.of(900));
+
+        String result = MarketSnapshotFormatter.format(prices, period, Map.of(), 0L);
+
+        assertTrue(result.contains("ПРОГНОЗ РЫНКА"));
+        assertTrue(result.contains("Период 1: Неурожай"));
+        assertTrue(result.contains("Период 2: Строительный бум"));
+    }
+
+    @Test
     void formatsMissingMarketConfiguration() {
         String result = MarketSnapshotFormatter.format(null, null);
         assertTrue(result.contains("Рынок загружается"));
