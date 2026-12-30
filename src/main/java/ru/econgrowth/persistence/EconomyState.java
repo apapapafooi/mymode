@@ -778,7 +778,8 @@ public final class EconomyState extends PersistentState {
             return new EnterpriseInternalSupplyResult(0, 0,
                     EnterpriseInternalSupplyStatus.DESTINATION_NOT_FOUND);
         }
-        if (!procurementSettings(ownerId, destinationEnterpriseId).enabled()) {
+        var supplySettings = procurementSettings(ownerId, destinationEnterpriseId);
+        if (!supplySettings.enabled()) {
             return new EnterpriseInternalSupplyResult(0, 0,
                     EnterpriseInternalSupplyStatus.DISABLED);
         }
@@ -794,7 +795,9 @@ public final class EconomyState extends PersistentState {
                     totalRequired = Math.addExact(totalRequired, required.quantity());
                 }
             }
-            int deficit = Math.max(0, totalRequired - destination.count(prototype));
+            long targetStock = (long) totalRequired * supplySettings.targetCycles();
+            int deficit = (int) Math.min(Integer.MAX_VALUE,
+                    Math.max(0L, targetStock - destination.count(prototype)));
             if (deficit == 0) continue;
             for (EnterpriseState.Snapshot sourceState : ownedEnterprises) {
                 if (sourceState.id().equals(destinationEnterpriseId)) continue;
