@@ -711,7 +711,7 @@ public final class EconomyState extends PersistentState {
 
         EnterpriseWarehouse warehouse = warehouseOptional.get();
         Money spent = Money.ZERO;
-        int purchasedGoods = 0;
+        long purchasedGoods = 0L;
         ProcurementStop stop = ProcurementStop.NONE;
         for (EnterpriseRecipe.Ingredient ingredient : recipe.inputs()) {
             ItemStack prototype = ingredient.prototype();
@@ -753,7 +753,7 @@ public final class EconomyState extends PersistentState {
                     ownerId, enterpriseId, good.id(), quantity, quote.unitPrice(), prototype);
             if (purchase.status() == EnterpriseMarketPurchaseStatus.PURCHASED) {
                 spent = spent.plus(purchase.total());
-                purchasedGoods = Math.addExact(purchasedGoods, Math.toIntExact(quantity));
+                purchasedGoods = Math.addExact(purchasedGoods, quantity);
             } else {
                 stop = switch (purchase.status()) {
                     case INSUFFICIENT_FUNDS -> ProcurementStop.INSUFFICIENT_FUNDS;
@@ -773,7 +773,7 @@ public final class EconomyState extends PersistentState {
         INSUFFICIENT_FUNDS, WAREHOUSE_FULL, ACCOUNT_NOT_READY, PURCHASE_REJECTED
     }
 
-    public record EnterpriseProcurementResult(int purchasedItems, Money spent, ProcurementStop stop) {
+    public record EnterpriseProcurementResult(long purchasedItems, Money spent, ProcurementStop stop) {
         public EnterpriseProcurementResult {
             if (purchasedItems < 0) throw new IllegalArgumentException("Purchased item count cannot be negative");
             java.util.Objects.requireNonNull(spent, "spent");
