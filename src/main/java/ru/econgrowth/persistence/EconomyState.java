@@ -322,6 +322,9 @@ public final class EconomyState extends PersistentState {
         java.util.Objects.requireNonNull(definitionId, "definitionId");
         if (worldTime < 0) return new EnterprisePurchaseResult(
                 EnterprisePurchaseStatus.INVALID_REQUEST, null);
+        if (enterprises.snapshotsForOwner(ownerId).size() >= 40) {
+            return new EnterprisePurchaseResult(EnterprisePurchaseStatus.LIMIT_REACHED, null);
+        }
 
         var definition = ru.econgrowth.economy.enterprise.EnterpriseDefinitionCatalog
                 .global().find(definitionId);
@@ -376,6 +379,7 @@ public final class EconomyState extends PersistentState {
         ACCOUNT_NOT_READY,
         INSUFFICIENT_FUNDS,
         INVALID_DEFINITION,
+        LIMIT_REACHED,
         INVALID_REQUEST
     }
 
