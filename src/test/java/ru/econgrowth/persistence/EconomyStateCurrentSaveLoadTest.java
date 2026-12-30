@@ -47,6 +47,39 @@ class EconomyStateCurrentSaveLoadTest {
     }
 
     @Test
+    void currentSaveRestoresEnterpriseProcurementSettings() {
+        RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
+        EconomyState original = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000209");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000210");
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        var settings = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
+                true, Money.of(375), 3);
+        assertTrue(original.setProcurementSettings(ownerId, enterpriseId, settings));
+
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        EconomyState restored = EconomyState.fromNbt(saved, registries);
+
+        assertEquals(settings, restored.procurementSettings(ownerId, enterpriseId));
+    }
+
+    @Test
+    void procurementSettingsCannotBeChangedByAnotherOwner() {
+        EconomyState economy = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000211");
+        UUID otherOwnerId = UUID.fromString("00000000-0000-0000-0000-000000000212");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000213");
+        economy.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        var settings = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
+                true, Money.of(100), 2);
+
+        assertFalse(economy.setProcurementSettings(otherOwnerId, enterpriseId, settings));
+        assertEquals(ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings.disabled(),
+                economy.procurementSettings(ownerId, enterpriseId));
+    }
+    @Test
     void currentSaveRestoresEnterpriseWarehouseSlotLayout() {
         RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
         EconomyState original = new EconomyState();
