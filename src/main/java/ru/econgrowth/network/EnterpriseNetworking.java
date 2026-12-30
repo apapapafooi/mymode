@@ -84,7 +84,8 @@ public final class EnterpriseNetworking {
                     var settings = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
                             payload.enabled(), payload.internalSupplyEnabled(),
                             ru.econgrowth.economy.money.Money.of(payload.maximumSpendUnits()),
-                            payload.targetCycles());
+                            payload.targetCycles(), payload.preferredSourceEnterpriseId().isBlank()
+                                    ? null : parseUuid(payload.preferredSourceEnterpriseId()));
                     if (!economy.setProcurementSettings(player.getUuid(), enterpriseId, settings)) {
                         player.sendMessage(net.minecraft.text.Text.literal(
                                 "Настройки снабжения не изменены: предприятие не найдено или принадлежит другому игроку."), false);
