@@ -415,8 +415,7 @@ public final class EconGrowthScreen extends Screen {
                     Text.literal("Переводы доступны игрокам, находящимся на сервере."),
                     left + 24, top + 174, 0xA8BAC5, false);
         } else if (section == Section.MARKET) {
-            String[] lines = MarketClientState.snapshot().split("
-");
+            String[] lines = MarketClientState.snapshot().split("\n");
             int lineY = top + 140;
             // Reserve a dedicated footer area for refresh, selling and navigation.
             // The number of visible rows shrinks with the panel on short screens.
@@ -463,8 +462,7 @@ public final class EconGrowthScreen extends Screen {
                             + " / " + EnterpriseClientState.ownedEnterpriseCount();
             context.drawText(this.textRenderer, Text.literal(selectionLabel),
                     left + width - 180, top + 119, 0xFFE0B96C, false);
-            String[] lines = EnterpriseClientState.selectedSnapshot().split("
-");
+            String[] lines = EnterpriseClientState.selectedSnapshot().split("\n");
             int lineY = top + 145;
             int displayedLines = 0;
             for (String rawLine : lines) {
