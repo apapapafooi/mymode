@@ -50,7 +50,7 @@ The persisted format stores account IDs and exact integer balances. Unknown vers
 ## 5. Beta requirements still to implement
 
 - Account ownership/authorization and safe player-to-player transfer requests.
-- A defined issuance/source-and-sink policy before any money is granted.
+- Approved first-beta player starter grant: 75 coins (7,500 smallest units at 100 units per coin), issued once per player per world. Additional issuance/source-and-sink policies remain to be defined.
 - Shared market demand and finite cash-budget rules.
 - Data-driven item catalog and market quotes/prices.
 - Real-item enterprise warehouses, recipes, scheduled production and upgrades.
