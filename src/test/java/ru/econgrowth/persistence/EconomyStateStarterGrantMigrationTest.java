@@ -27,16 +27,19 @@ class EconomyStateStarterGrantMigrationTest {
     }
 
     @Test
-    void migrationPreservesExistingGrantRecordsAndDoesNotInventPlayers() {
-        UUID existingPlayer = UUID.fromString("00000000-0000-0000-0000-000000000456");
+    void zeroBalanceLegacyPlayerRemainsEligibleForApprovedStarterGrant() {
+        UUID zeroBalancePlayer = UUID.fromString("00000000-0000-0000-0000-000000000456");
+        UUID fundedPlayer = UUID.fromString("00000000-0000-0000-0000-000000000457");
         UUID alreadyRecorded = UUID.fromString("00000000-0000-0000-0000-000000000789");
         Map<AccountId, Money> balances = Map.of(
-                new AccountId("player:" + existingPlayer), Money.of(0));
+                new AccountId("player:" + zeroBalancePlayer), Money.ZERO,
+                new AccountId("player:" + fundedPlayer), Money.of(1));
         Set<UUID> granted = new HashSet<>(Set.of(alreadyRecorded));
 
         EconomyState.migrateLegacyStarterGrants(balances, granted);
 
-        assertEquals(Set.of(existingPlayer, alreadyRecorded), granted);
+        assertEquals(Set.of(fundedPlayer, alreadyRecorded), granted);
+        assertFalse(granted.contains(zeroBalancePlayer));
     }
 
     @Test
