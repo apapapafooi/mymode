@@ -104,7 +104,7 @@ public final class BetaMarketService {
         recordBaselineSignals(economy);
         economy.setMarketPeriodIndex(periodIndex);
         if (event.active()) {
-            economy.server().getPlayerManager().broadcast(
+            world.getServer().getPlayerManager().broadcast(
                     Text.literal("§6[Рынок] §e" + event.name() + "§r — " + event.announcement()),
                     false);
         }
