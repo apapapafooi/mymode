@@ -51,6 +51,17 @@ class EnterprisePayloadsTest {
     }
 
     @Test
+    void saleTariffRequestRejectsInvalidIdentifiers() {
+        assertDoesNotThrow(() -> new EnterprisePayloads.SaleTariffRequest(
+                "00000000-0000-0000-0000-000000000001", "premium"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new EnterprisePayloads.SaleTariffRequest("", "premium"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new EnterprisePayloads.SaleTariffRequest(
+                        "00000000-0000-0000-0000-000000000001", "x".repeat(17)));
+    }
+
+    @Test
     void snapshotsEnforcePresentationSizeLimits() {
         assertDoesNotThrow(() -> new EnterprisePayloads.Snapshot("x".repeat(8192)));
         assertThrows(IllegalArgumentException.class,
