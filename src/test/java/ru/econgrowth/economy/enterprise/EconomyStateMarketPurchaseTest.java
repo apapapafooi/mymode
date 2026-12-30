@@ -29,7 +29,7 @@ class EconomyStateMarketPurchaseTest {
         EconomyState economy = new EconomyState();
         UUID playerId = UUID.randomUUID();
         economy.ensurePlayerAccount(playerId);
-        economy.recordMarketSupply("minecraft:wheat", 10);
+        economy.recordMarketSupply("econgrowth:wheat", 10);
 
         PlayerEntity player = mock(PlayerEntity.class);
         when(player.isInCreativeMode()).thenReturn(true);
@@ -41,15 +41,15 @@ class EconomyStateMarketPurchaseTest {
         }).when(inventory).insertStack(any(ItemStack.class));
 
         Money balanceBefore = economy.balanceOfPlayer(playerId);
-        long supplyBefore = economy.marketSignalsSnapshot().get("minecraft:wheat").supply();
+        long supplyBefore = economy.marketSignalsSnapshot().get("econgrowth:wheat").supply();
 
         EconomyState.MarketPurchaseResult result = economy.purchasePlayerGoods(
-                playerId, "minecraft:wheat", 1, Money.of(1),
+                playerId, "econgrowth:wheat", 1, Money.of(1),
                 new ItemStack(Items.WHEAT), inventory);
 
         assertEquals(EconomyState.MarketPurchaseStatus.INVENTORY_FULL, result.status());
         assertEquals(balanceBefore, economy.balanceOfPlayer(playerId));
-        assertEquals(supplyBefore, economy.marketSignalsSnapshot().get("minecraft:wheat").supply());
+        assertEquals(supplyBefore, economy.marketSignalsSnapshot().get("econgrowth:wheat").supply());
         assertTrue(inventory.main.stream().allMatch(ItemStack::isEmpty));
     }
 }
