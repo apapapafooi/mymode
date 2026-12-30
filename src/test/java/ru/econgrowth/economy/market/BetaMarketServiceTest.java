@@ -37,6 +37,24 @@ class BetaMarketServiceTest {
     }
 
     @Test
+    void olderWorldDemandBucketsAreBackfilledWithoutResettingCashOrConsumedDemand() {
+        var allowances = CoreGoodCatalog.catalog().all().stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        GoodDefinition::id, ignored -> 100L));
+        var oldPeriod = new MarketPeriod.Snapshot(
+                java.util.Map.of("econgrowth:wheat", 5L, "legacy:removed_good", 9L),
+                Money.of(777));
+
+        MarketPeriod migrated = BetaMarketService.migrateMarketPeriod(oldPeriod, allowances);
+
+        assertEquals(42, migrated.goodCount());
+        assertEquals(5L, migrated.remainingDemand("econgrowth:wheat"));
+        assertEquals(100L, migrated.remainingDemand("econgrowth:bricks"));
+        assertEquals(Money.of(777), migrated.remainingCashBudget());
+        assertEquals(0L, migrated.remainingDemand("legacy:removed_good"));
+    }
+
+    @Test
     void marketEventChangesOnlyAffectedGoodsPurchaseAllowances() {
         var base = java.util.Map.of(
                 "econgrowth:wheat", 1_000L,
