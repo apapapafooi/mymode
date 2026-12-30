@@ -189,3 +189,11 @@ For every issue, send:
 - Warehouse withdrawal now measures the actual item-count increase in the player's main inventory instead of assuming that an emptied offered stack means items were stored. This protects the warehouse/inventory transaction across inventory modes and partial insertion. Added a conservation assertion for the creative-mode path.
 - Verified Beta-1 artifact `18268150174`: JAR size 263,925 bytes, ZIP integrity clean, JAR SHA-256 `c6892320ef5cb40baf0649f2d9f7f8419363f48c143e206212ea2089951411ae`.
 - CI remains green; real Minecraft world, GUI and save/reload checks are still required.
+
+
+### CI checkpoint — 2026-12-30 (141-test clean run)
+
+- Verified successful GitHub Actions run `52814338690`, commit `144b76630f195a2f9315cfd8eb1a1a2dc064c8fb`.
+- JUnit XML report downloaded from artifact `18267328139`: 141 tests, 141 executed, 0 skipped, 0 failures, 0 errors. The test report ZIP passes integrity validation.
+- Beta-1 JAR downloaded from artifact `18266924040`: `econgrowth-0.1.0-beta.jar`, 263,925 bytes; JAR ZIP integrity passes. JAR SHA-256: `c6892320ef5cb40baf0649f2d9f7f8419363f48c143e206212ea2089951411ae`. Metadata confirms mod id `econgrowth`, version `0.1.0-beta`, Minecraft `~1.21.1`, Fabric Loader `>=0.16.9`, Java `>=21`.
+- This confirms CI test execution and package integrity only. Real Minecraft gameplay, GUI interaction, live datapack reload, and world save/reload checks in sections 1–8 remain outstanding.
