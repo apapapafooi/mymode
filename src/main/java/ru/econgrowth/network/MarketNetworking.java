@@ -162,9 +162,9 @@ public final class MarketNetworking {
         var contract = economy.dailyMarketContract(player.getUuid(), day).orElse(null);
         if (contract != null) {
             String state = economy.hasCompletedDailyMarketContract(player.getUuid(), day) ? "COMPLETED" : "OPEN";
-            String row = "\\n\\nDAILY_CONTRACT\\t" + contract.goodId() + "\\t"
-                    + contract.quantity() + "\\t" + contract.reward().units() + "\\t" + state;
-            snapshot = snapshot + row;
+            String row = "DAILY_CONTRACT\\t" + contract.goodId() + "\\t"
+                    + contract.quantity() + "\\t" + contract.reward().units() + "\\t" + state + "\\n\\n";
+            snapshot = row + snapshot;
         }
         ServerPlayNetworking.send(player, new MarketPayloads.Snapshot(snapshot));
     }
