@@ -24,7 +24,8 @@ final class EnterpriseSnapshotFormatter {
                 break;
             }
             text.append("\n").append(enterprise.definitionId())
-                    .append("  •  ур. ").append(enterprise.level())
+                    .append("  •  ур. ")
+                    .append("\nID: ").append(enterprise.id()).append(enterprise.level())
                     .append("\nСтатус: ").append(status(enterprise))
                     .append("\nЦикл: ");
             if (enterprise.status() == EnterpriseState.Status.RUNNING) {
