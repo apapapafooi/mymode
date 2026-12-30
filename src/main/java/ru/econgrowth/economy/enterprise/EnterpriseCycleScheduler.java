@@ -9,7 +9,7 @@ import java.util.PriorityQueue;
 import java.util.UUID;
 
 /**
- * Ephemeral due-time index rebuilt from persistent enterprise deadlines.
+ * Ephemeral due-time index rebuilt from persistent production, upgrade and recovery deadlines.
  * The world save remains authoritative; stale queue entries are discarded
  * using per-enterprise task deadlines.
  */
