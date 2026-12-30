@@ -152,4 +152,34 @@ class EconomyStateCurrentSaveLoadTest {
         assertEquals(23, restoredWarehouse.count(new ItemStack(Items.WHEAT)));
         assertEquals(7, restoredWarehouse.count(new ItemStack(Items.BREAD)));
     }
+
+    @Test
+    void currentSaveRestoresProcurementJournal() {
+        MinecraftTestBootstrap.initialize();
+        RegistryWrapper.WrapperLookup registries = BuiltinRegistries.createWrapperLookup();
+        EconomyState original = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000221");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000222");
+        original.ensurePlayerAccount(ownerId);
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        assertTrue(original.installEnterpriseWarehouse(ownerId, enterpriseId, 3));
+        assertTrue(original.setProcurementSettings(ownerId, enterpriseId,
+                new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
+                        true, Money.of(500), 2)));
+        original.procureEnterpriseInputs(ownerId, enterpriseId,
+                new ru.econgrowth.economy.enterprise.EnterpriseRecipe(
+                        "econgrowth:test_recipe",
+                        java.util.List.of(new ru.econgrowth.economy.enterprise.EnterpriseRecipe.Ingredient(
+                                new ItemStack(Items.WHEAT), 3)),
+                        java.util.List.of(new ItemStack(Items.BREAD))), 36_000L);
+
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        EconomyState restored = EconomyState.fromNbt(saved, registries);
+
+        var events = restored.procurementEvents(ownerId, enterpriseId, 3);
+        assertEquals(1, events.size());
+        assertEquals(36_000L, events.get(0).worldTime());
+        assertEquals(EconomyState.ProcurementStop.MARKET_UNAVAILABLE, events.get(0).stop());
+    }
 }
