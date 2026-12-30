@@ -24,10 +24,10 @@ Back up existing worlds before testing a beta build. The initial 75-coin grant i
 ## Current playable gameplay
 
 - Player accounts and a one-time 75-coin starter grant.
-- One shared world market with seventeen ordinary goods (including the new factories' inputs), scheduled prices, finite per-good demand, eleven deterministic market events and a finite cash budget.
+- One shared world market with 42 ordinary goods (including the new factories' inputs), scheduled prices, finite per-good demand, thirteen deterministic market events and a finite cash budget.
 - Manual player-inventory sales with server-side validation and commission.
 - Manual market purchases from recorded market supply.
-- Eight virtual enterprises: farm, sawmill, bakery, brickworks, glassworks, charcoal kiln, paper mill and stoneworks.
+- Seventeen virtual enterprises covering farming, forestry, baking, construction materials, textiles, food processing, paper, pottery, books and metal refining.
 - Real Minecraft item stacks in persistent enterprise warehouses.
 - Manual warehouse transfers, scheduled production and timed level-2/level-3 upgrades.
 - Server-authoritative ownership and economic transactions.
