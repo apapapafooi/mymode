@@ -123,6 +123,7 @@
 - Exact upgrade costs, required resources, level thresholds, progression curves, output multipliers, cycle-time reductions and caps remain to be designed and balanced.
 - Upgrades require a construction/modernization period after payment. The enterprise temporarily pauses production while the upgrade is being applied; the duration and exact pause rules remain to be balanced.
 - Enterprise upgrades are sequential: only one upgrade may be in progress per enterprise. The next level cannot begin until the current modernization is complete.
+- Modernization progress follows server game time: it continues while the server is running even if the player logs out, and pauses while the server is shut down. No offline wall-clock catch-up is applied.
 - Production growth must remain constrained by available inputs, warehouse capacity, market demand and operating costs to avoid runaway output or money creation.
 
 ## 4. Performance principles
@@ -233,6 +234,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - 2026-12-30 — Recorded that enterprise upgrades are purchased by the player with money and resources; production activity does not automatically grant enterprise levels or experience.
 - 2026-12-30 — Recorded that paid enterprise upgrades take time to complete and temporarily pause production during modernization; exact durations remain open.
 - 2026-12-30 — Recorded sequential enterprise upgrades: one modernization at a time; the next level can only begin after the current one finishes.
+- 2026-12-30 — Recorded modernization time behavior: progress continues on server game time while the server runs, including when the player is offline, and pauses during server shutdown.
 
 ## Maintenance and security
 
