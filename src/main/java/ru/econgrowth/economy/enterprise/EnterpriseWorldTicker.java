@@ -80,9 +80,24 @@ public final class EnterpriseWorldTicker {
                 }
                 continue;
             }
-            economy.completeDueEnterpriseCycle(
+            EnterpriseProductionService.Result production = economy.completeDueEnterpriseCycle(
                     enterprise.ownerId(), enterprise.id(),
                     profile.get().recipe(), profile.get().cycleCost(), worldTime);
+            if (!production.accepted()) {
+                var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
+                if (player != null) {
+                    String reasonKey = switch (production.rejection()) {
+                        case MISSING_INPUTS -> "message.econgrowth.enterprise_reason.missing_inputs";
+                        case OUTPUT_CAPACITY -> "message.econgrowth.enterprise_reason.output_full";
+                        case INSUFFICIENT_FUNDS -> "message.econgrowth.enterprise_reason.insufficient_funds";
+                        case WAREHOUSE_NOT_FOUND, CYCLE_NOT_DUE ->
+                                "message.econgrowth.enterprise_reason.unavailable";
+                    };
+                    player.sendMessage(Text.translatable(
+                            "message.econgrowth.enterprise_stopped",
+                            enterprise.definitionId(), Text.translatable(reasonKey)), false);
+                }
+            }
         }
 
         if (runtime.economyRevision != economy.enterpriseScheduleRevision()
