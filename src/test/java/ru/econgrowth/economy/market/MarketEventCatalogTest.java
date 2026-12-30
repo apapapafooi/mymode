@@ -32,6 +32,19 @@ class MarketEventCatalogTest {
     }
 
     @Test
+    void forecastListsUpcomingEventsWithoutChangingRotation() {
+        var forecast = MarketEventCatalog.forecastAfter(0, 3);
+
+        assertEquals(3, forecast.size());
+        assertEquals(1, forecast.get(0).periodIndex());
+        assertEquals(MarketEventCatalog.forPeriod(1), forecast.get(0).event());
+        assertEquals(MarketEventCatalog.forPeriod(3), forecast.get(2).event());
+        assertThrows(UnsupportedOperationException.class, () -> forecast.clear());
+        assertThrows(IllegalArgumentException.class,
+                () -> MarketEventCatalog.forecastAfter(0, 17));
+    }
+
+    @Test
     void negativePeriodIsRejected() {
         assertThrows(IllegalArgumentException.class, () -> MarketEventCatalog.forPeriod(-1));
     }
