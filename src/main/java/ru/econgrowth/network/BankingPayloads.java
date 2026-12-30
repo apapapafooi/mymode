@@ -23,7 +23,7 @@ public final class BankingPayloads {
         public static final Id<TransferRequest> ID = new Id<>(net.minecraft.util.Identifier.of("econgrowth", "transfer_request"));
         public static final PacketCodec<net.minecraft.network.PacketByteBuf, TransferRequest> CODEC =
                 PacketCodec.tuple(PacketCodecs.STRING, TransferRequest::recipientName,
-                        PacketCodecs.LONG, TransferRequest::amount, TransferRequest::new);
+                        PacketCodecs.VAR_LONG, TransferRequest::amount, TransferRequest::new);
 
         @Override
         public Id<? extends CustomPayload> getId() {
@@ -34,7 +34,7 @@ public final class BankingPayloads {
     public record BankUpdate(long balance, String message) implements CustomPayload {
         public static final Id<BankUpdate> ID = new Id<>(net.minecraft.util.Identifier.of("econgrowth", "bank_update"));
         public static final PacketCodec<net.minecraft.network.PacketByteBuf, BankUpdate> CODEC =
-                PacketCodec.tuple(PacketCodecs.LONG, BankUpdate::balance,
+                PacketCodec.tuple(PacketCodecs.VAR_LONG, BankUpdate::balance,
                         PacketCodecs.STRING, BankUpdate::message, BankUpdate::new);
 
         @Override
