@@ -127,4 +127,50 @@ public final class EnterprisePayloads {
         @Override
         public Id<? extends CustomPayload> getId() { return ID; }
     }
+
+    /** Requests a server-calculated, non-mutating sale quote for warehouse goods. */
+    public record WarehouseSalePreviewRequest(
+            String enterpriseId, String itemId, int quantity) implements CustomPayload {
+        public static final Id<WarehouseSalePreviewRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_sale_preview"));
+        public static final PacketCodec<PacketByteBuf, WarehouseSalePreviewRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, WarehouseSalePreviewRequest::enterpriseId,
+                        PacketCodecs.STRING, WarehouseSalePreviewRequest::itemId,
+                        PacketCodecs.VAR_INT, WarehouseSalePreviewRequest::quantity,
+                        WarehouseSalePreviewRequest::new);
+
+        public WarehouseSalePreviewRequest {
+            if (enterpriseId == null || enterpriseId.length() > 36
+                    || itemId == null || itemId.isBlank() || itemId.length() > 256
+                    || !itemId.contains(":") || quantity <= 0 || quantity > 1_000_000) {
+                throw new IllegalArgumentException("Invalid warehouse sale preview");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
+    /** Confirms a warehouse sale; the server repeats every validation before commit. */
+    public record WarehouseSaleRequest(
+            String enterpriseId, String itemId, int quantity) implements CustomPayload {
+        public static final Id<WarehouseSaleRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_sale_request"));
+        public static final PacketCodec<PacketByteBuf, WarehouseSaleRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, WarehouseSaleRequest::enterpriseId,
+                        PacketCodecs.STRING, WarehouseSaleRequest::itemId,
+                        PacketCodecs.VAR_INT, WarehouseSaleRequest::quantity,
+                        WarehouseSaleRequest::new);
+
+        public WarehouseSaleRequest {
+            if (enterpriseId == null || enterpriseId.length() > 36
+                    || itemId == null || itemId.isBlank() || itemId.length() > 256
+                    || !itemId.contains(":") || quantity <= 0 || quantity > 1_000_000) {
+                throw new IllegalArgumentException("Invalid warehouse sale request");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
 }
