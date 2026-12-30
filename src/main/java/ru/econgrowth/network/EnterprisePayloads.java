@@ -153,6 +153,31 @@ public final class EnterprisePayloads {
         public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    /** Owner-authorized automatic sale configuration with bounded stock and cycle limits. */
+    public record AutoSaleSettingsRequest(
+            String enterpriseId, boolean enabled, int reservePerGood, int maximumItemsPerCycle)
+            implements CustomPayload {
+        public static final Id<AutoSaleSettingsRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_auto_sale_settings"));
+        public static final PacketCodec<PacketByteBuf, AutoSaleSettingsRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, AutoSaleSettingsRequest::enterpriseId,
+                        PacketCodecs.BOOL, AutoSaleSettingsRequest::enabled,
+                        PacketCodecs.VAR_INT, AutoSaleSettingsRequest::reservePerGood,
+                        PacketCodecs.VAR_INT, AutoSaleSettingsRequest::maximumItemsPerCycle,
+                        AutoSaleSettingsRequest::new);
+
+        public AutoSaleSettingsRequest {
+            if (enterpriseId == null || enterpriseId.length() > 36
+                    || reservePerGood < 0 || reservePerGood > 1_000_000
+                    || maximumItemsPerCycle <= 0 || maximumItemsPerCycle > 1_000_000) {
+                throw new IllegalArgumentException("Invalid enterprise automatic sale settings");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     /** Requests a server-calculated, non-mutating sale quote for warehouse goods. */
     public record WarehouseSalePreviewRequest(
             String enterpriseId, String itemId, int quantity) implements CustomPayload {
