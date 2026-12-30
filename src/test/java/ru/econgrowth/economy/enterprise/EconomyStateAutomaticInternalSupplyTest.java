@@ -1,0 +1,89 @@
+package ru.econgrowth.economy.enterprise;
+
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import ru.econgrowth.persistence.EconomyState;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class EconomyStateAutomaticInternalSupplyTest {
+    @BeforeAll
+    static void bootstrapMinecraftRegistries() {
+        MinecraftTestBootstrap.initialize();
+    }
+
+    @Test
+    void suppliesOnlyOneCycleDeficitFromAnotherOwnedWarehouse() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID farmId = UUID.randomUUID();
+        UUID bakeryId = UUID.randomUUID();
+        economy.addEnterprise(new EnterpriseState(
+                farmId, owner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        economy.addEnterprise(new EnterpriseState(
+                bakeryId, owner, "econgrowth:bakery", 1, 12_000, 10_000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, farmId, 4));
+        assertTrue(economy.installEnterpriseWarehouse(owner, bakeryId, 4));
+        var farm = economy.enterpriseWarehouse(owner, farmId).orElseThrow();
+        var bakery = economy.enterpriseWarehouse(owner, bakeryId).orElseThrow();
+        farm.insert(new ItemStack(Items.WHEAT, 20));
+        bakery.insert(new ItemStack(Items.WHEAT, 1));
+
+        var result = economy.transferRecipeInputsFromOwnedEnterprises(owner, bakeryId,
+                new EnterpriseRecipe("econgrowth:test_bread",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(EconomyState.EnterpriseInternalSupplyStatus.TRANSFERRED, result.status());
+        assertEquals(2L, result.movedItems());
+        assertEquals(1, result.sourceEnterprises());
+        assertEquals(18, farm.count(new ItemStack(Items.WHEAT)));
+        assertEquals(3, bakery.count(new ItemStack(Items.WHEAT)));
+    }
+
+    @Test
+    void neverMovesGoodsFromAnotherPlayersWarehouse() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID otherOwner = UUID.randomUUID();
+        UUID bakeryId = UUID.randomUUID();
+        UUID foreignFarmId = UUID.randomUUID();
+        economy.addEnterprise(new EnterpriseState(
+                bakeryId, owner, "econgrowth:bakery", 1, 12_000, 10_000, 0));
+        economy.addEnterprise(new EnterpriseState(
+                foreignFarmId, otherOwner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, bakeryId, 4));
+        assertTrue(economy.installEnterpriseWarehouse(otherOwner, foreignFarmId, 4));
+        var foreignFarm = economy.enterpriseWarehouse(otherOwner, foreignFarmId).orElseThrow();
+        foreignFarm.insert(new ItemStack(Items.WHEAT, 12));
+
+        var result = economy.transferRecipeInputsFromOwnedEnterprises(owner, bakeryId,
+                new EnterpriseRecipe("econgrowth:test_bread",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(EconomyState.EnterpriseInternalSupplyStatus.NO_STOCK, result.status());
+        assertEquals(12, foreignFarm.count(new ItemStack(Items.WHEAT)));
+        assertEquals(0, economy.enterpriseWarehouse(owner, bakeryId).orElseThrow()
+                .count(new ItemStack(Items.WHEAT)));
+    }
+
+    @Test
+    void reportsMissingDestinationWithoutMutation() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+
+        var result = economy.transferRecipeInputsFromOwnedEnterprises(owner, UUID.randomUUID(),
+                new EnterpriseRecipe("econgrowth:test_bread",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(EconomyState.EnterpriseInternalSupplyStatus.DESTINATION_NOT_FOUND, result.status());
+        assertEquals(0L, result.movedItems());
+    }
+}
