@@ -217,9 +217,10 @@ public final class EconomyState extends PersistentState {
         java.util.Objects.requireNonNull(eventModifiersBasisPoints, "eventModifiersBasisPoints");
         if (marketPriceSnapshot == null) return false;
         MarketPriceBook current = MarketPriceBook.fromSnapshot(catalog, marketPriceSnapshot);
+        java.util.Map<String, MarketSignals.Signal> aggregateSnapshot = marketSignals.snapshot();
         java.util.List<MarketPriceUpdater.PriceSignal> signals = new java.util.ArrayList<>();
         for (MarketQuote quote : current.all()) {
-            MarketSignals.Signal aggregate = marketSignals.snapshot().getOrDefault(
+            MarketSignals.Signal aggregate = aggregateSnapshot.getOrDefault(
                     quote.goodId(), new MarketSignals.Signal(0, 0));
             int eventModifier = eventModifiersBasisPoints.getOrDefault(quote.goodId(), 0);
             signals.add(new MarketPriceUpdater.PriceSignal(
@@ -543,6 +544,12 @@ public final class EconomyState extends PersistentState {
                 ownerId, enterpriseId, progressedRecipe, cycleCost);
         if (result.accepted()) {
             state.onCycleCommitted(worldTime);
+            GoodCatalog coreGoods = ru.econgrowth.economy.market.CoreGoodCatalog.catalog();
+            for (ItemStack output : progressedRecipe.outputs()) {
+                String itemId = Registries.ITEM.getId(output.getItem()).toString();
+                coreGoods.findByItem(itemId).ifPresent(good ->
+                        marketSignals.recordSupply(good.id(), output.getCount()));
+            }
         } else {
             EnterpriseState.StopReason reason = switch (result.rejection()) {
                 case MISSING_INPUTS -> EnterpriseState.StopReason.MISSING_INPUTS;
