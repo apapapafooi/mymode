@@ -209,6 +209,11 @@ public final class EconGrowthScreen extends Screen {
                 addDrawableChild(themedButton(Text.literal(preferredSourceLabel),
                         button -> cyclePreferredSupplier())
                         .dimensions(panelLeft + 182, panelTop + 310, 142, 20).build());
+                addDrawableChild(themedButton(Text.literal(
+                                EnterpriseClientState.selectedFallbackSourcesEnabled()
+                                        ? "Резервные склады: ВКЛ" : "Только приоритет"),
+                        button -> toggleFallbackSources())
+                        .dimensions(panelLeft + 330, panelTop + 310, 126, 20).build());
                 var autoSale = EnterpriseClientState.selectedAutoSale();
                 int autoSaleY = panelTop + 334;
                 int autoSaleStart = panelLeft + 24;
@@ -484,6 +489,7 @@ public final class EconGrowthScreen extends Screen {
         ClientPlayNetworking.send(new EnterprisePayloads.ProcurementSettingsRequest(
                 enterpriseId.get().toString(), procurement.enabled(), enabled,
                 EnterpriseClientState.selectedPreferredSourceId().map(java.util.UUID::toString).orElse(""),
+                EnterpriseClientState.selectedFallbackSourcesEnabled(),
                 procurement.maximumSpendUnits(), procurement.targetCycles()));
     }
 
@@ -496,6 +502,20 @@ public final class EconGrowthScreen extends Screen {
                 enterpriseId.get().toString(), procurement.enabled(),
                 EnterpriseClientState.selectedInternalSupplyEnabled(),
                 EnterpriseClientState.nextPreferredSourceChoice(),
+                EnterpriseClientState.selectedFallbackSourcesEnabled(),
+                procurement.maximumSpendUnits(), procurement.targetCycles()));
+    }
+
+    private void toggleFallbackSources() {
+        if (this.client == null || this.client.getNetworkHandler() == null) return;
+        var enterpriseId = EnterpriseClientState.firstEnterpriseId();
+        if (enterpriseId.isEmpty()) return;
+        var procurement = EnterpriseClientState.selectedProcurement();
+        ClientPlayNetworking.send(new EnterprisePayloads.ProcurementSettingsRequest(
+                enterpriseId.get().toString(), procurement.enabled(),
+                EnterpriseClientState.selectedInternalSupplyEnabled(),
+                EnterpriseClientState.selectedPreferredSourceId().map(java.util.UUID::toString).orElse(""),
+                !EnterpriseClientState.selectedFallbackSourcesEnabled(),
                 procurement.maximumSpendUnits(), procurement.targetCycles()));
     }
 
@@ -512,6 +532,7 @@ public final class EconGrowthScreen extends Screen {
                 enterpriseId.get().toString(), enabled,
                 EnterpriseClientState.selectedInternalSupplyEnabled(),
                 EnterpriseClientState.selectedPreferredSourceId().map(java.util.UUID::toString).orElse(""),
+                EnterpriseClientState.selectedFallbackSourcesEnabled(),
                 maximumSpendUnits, targetCycles));
     }
 
