@@ -405,3 +405,12 @@ This section records code that exists in the repository; it does not imply full 
 - Delivery is split into legal Minecraft stack sizes. If insertion unexpectedly fails, the exact pre-purchase main-inventory slot snapshot is restored before the stock and money rollback, avoiding accidental removal of previously owned matching items.
 - The UI displays compact good/price/demand/stock rows. This needs in-game layout and interaction testing at multiple GUI scales and screen sizes.
 - CI compile/test success does not replace owner testing of real inventory delivery, world reload persistence, and UI selection.
+
+
+### Enterprise warehouse transfer hardening — 2026-12-30
+
+- Player-to-warehouse deposits now snapshot both sides before mutation and restore exact player inventory and warehouse slots if an unexpected transfer divergence occurs.
+- Warehouse-to-player withdrawals use the same two-sided rollback strategy. Partial insertion is measured before warehouse extraction; any failed extraction restores both locations.
+- Successful transfers explicitly mark the player inventory dirty.
+- This is defensive transaction handling, not a change to recipes, costs, production cadence, or Beta-1 balance.
+- ItemStack-dependent warehouse tests remain disabled until a safe Fabric-launched game-test bootstrap is available; verify deposit/withdraw behavior in a real client world.
