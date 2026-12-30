@@ -46,6 +46,16 @@ final class EnterpriseSnapshotFormatter {
                     .append("\nАвтопродажа: ").append(autoSale.enabled() ? "включена" : "выключена")
                     .append(" • резерв ").append(autoSale.reservePerGood())
                     .append(" • лимит ").append(autoSale.maximumItemsPerCycle()).append(" предметов за цикл");
+            var businessStats = economy.enterpriseBusinessStats(ownerId, enterprise.id());
+            block.append("\\nФинансы за всё время: циклов ").append(businessStats.completedCycles())
+                    .append(" • произведено ").append(businessStats.producedItems())
+                    .append(" • продано ").append(businessStats.soldItems())
+                    .append("\\nЗатраты: производство ")
+                    .append(formatMoney(businessStats.productionCostUnits()))
+                    .append(" + закупки ").append(formatMoney(businessStats.procurementCostUnits()))
+                    .append("\\nПродажи: ").append(formatMoney(businessStats.grossSalesUnits()))
+                    .append(" • комиссия ").append(formatMoney(businessStats.commissionUnits()))
+                    .append(" • результат ").append(formatSignedMoney(businessStats.netResultUnits()));
             var latestProcurement = economy.procurementEvents(ownerId, enterprise.id(), 1);
             if (!latestProcurement.isEmpty()) {
                 var event = latestProcurement.get(0);
@@ -141,6 +151,14 @@ final class EnterpriseSnapshotFormatter {
                     .append((char) 9).append(stack.getCount())
                     .append((char) 9).append(i);
         }
+    }
+
+    private static String formatMoney(long units) {
+        return String.format(java.util.Locale.ROOT, "%.2f", units / 100.0);
+    }
+
+    private static String formatSignedMoney(long units) {
+        return String.format(java.util.Locale.ROOT, "%+.2f", units / 100.0);
     }
 
     private static String procurementReason(EconomyState.ProcurementStop stop) {
