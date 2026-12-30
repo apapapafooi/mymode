@@ -23,7 +23,7 @@ final class EnterpriseSnapshotFormatter {
                 text.append("\n…список сокращён");
                 break;
             }
-            text.append("\n").append(enterprise.definitionId())
+            text.append("\n").append(displayName(enterprise.definitionId()))
                     .append("  •  ур. ").append(enterprise.level())
                     .append("\nID: ").append(enterprise.id())
                     .append("\nСтатус: ").append(status(enterprise))
@@ -58,6 +58,15 @@ final class EnterpriseSnapshotFormatter {
             text.append(stack.getName().getString()).append(" ×").append(stack.getCount()).append("; ");
         }
         if (shown == 0) text.append("пуст");
+    }
+
+    private static String displayName(String id) {
+        return switch (id) {
+            case "econgrowth:farm" -> "Ферма";
+            case "econgrowth:sawmill" -> "Лесопилка";
+            case "econgrowth:bakery" -> "Пекарня";
+            default -> id;
+        };
     }
 
     private static String status(EnterpriseState.Snapshot enterprise) {
