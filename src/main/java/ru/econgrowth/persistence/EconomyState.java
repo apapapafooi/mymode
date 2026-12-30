@@ -1059,7 +1059,7 @@ public final class EconomyState extends PersistentState {
         return nbt;
     }
 
-    private static EconomyState fromNbt(
+    static EconomyState fromNbt(
             NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
         int version = nbt.getInt("data_version");
         if (version < 1 || version > DATA_VERSION) {
