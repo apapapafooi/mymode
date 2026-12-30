@@ -33,7 +33,14 @@ public final class MarketEventCatalog {
                     Map.of("econgrowth:oak_log", -500)),
             event("Горнодобывающий заказ", "Крупный заказ на стройматериалы и металлы увеличил спрос.",
                     Map.of("econgrowth:stone", 250, "econgrowth:iron_ingot", 400,
-                            "econgrowth:copper_ingot", 350))
+                            "econgrowth:copper_ingot", 350)),
+            event("Строительство квартала", "Новый жилой район увеличил закупки кирпича, стекла и камня.",
+                    Map.of("econgrowth:bricks", 500, "econgrowth:glass", 350,
+                            "econgrowth:stone_bricks", 400)),
+            event("Издательский заказ", "Издательства и торговцы закупают больше бумаги.",
+                    Map.of("econgrowth:paper", 550)),
+            event("Топливный дефицит", "Ремесленные мастерские увеличили закупки древесного угля.",
+                    Map.of("econgrowth:charcoal", 500))
     };
 
     private MarketEventCatalog() {}
