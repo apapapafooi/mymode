@@ -51,6 +51,13 @@
 - Do not automatically adopt its currency rules, emerald policy, grants, tax rates, monetary controller, NPC model, singleplayer/multiplayer assumptions or other unapproved parameters.
 - Re-evaluate simulation conclusions if the economic model changes.
 
+### 3.5a Enterprise resource progression boundary — accepted
+
+- Enterprises produce ordinary economic resources and goods: food, agricultural products, wood, stone, common ores/metals, textiles and processed building materials.
+- Enterprises must not manufacture progression-skipping rewards such as diamonds, netherite, emeralds, rare exploration loot, boss rewards, or high-tier combat equipment.
+- Enterprises support the economy and market; they do not replace mining, exploration, combat, or normal Minecraft progression.
+- Recipe outputs are subject to a server-side safety policy. Modded-item outputs require deliberate content review before inclusion in official data packs.
+
 ### 3.5 Enterprise and goods model — accepted direction, details still open
 
 - For the first beta, enterprises are virtual economic entities managed through the mod UI; physical buildings, blocks and chunk-bound enterprise logic are out of scope.
