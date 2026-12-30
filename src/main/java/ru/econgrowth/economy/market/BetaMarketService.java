@@ -188,7 +188,7 @@ public final class BetaMarketService {
         add(values, "econgrowth:raw_gold", 850, 12, 8);
         add(values, "econgrowth:gold_ingot", 1_250, 12, 8);
         add(values, "econgrowth:cocoa_beans", 150, 60, 40);
-        add(values, "econgrowth:sugar", 120, 100, 70);
+        add(values, "econgrowth:sugar", 200, 100, 70);
         add(values, "econgrowth:cookie", 150, 90, 60);
         add(values, "econgrowth:beef", 350, 60, 40);
         add(values, "econgrowth:cooked_beef", 500, 50, 35);
