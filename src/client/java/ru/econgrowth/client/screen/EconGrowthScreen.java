@@ -63,7 +63,7 @@ public final class EconGrowthScreen extends Screen {
                     availableWidth - recipientWidth - amountWidth - bankGap * 2);
             int bankGroupWidth = recipientWidth + amountWidth + transferWidth + bankGap * 2;
             int bankStart = this.width / 2 - bankGroupWidth / 2;
-            int bankY = this.height / 2 + 64;
+            int bankY = this.height / 2 + 32;
 
             recipientField = new TextFieldWidget(this.textRenderer, bankStart,
                     bankY, recipientWidth, 20, Text.literal("Получатель"));
