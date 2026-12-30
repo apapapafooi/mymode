@@ -16,8 +16,8 @@ import java.util.UUID;
 public final class EnterpriseCycleScheduler {
     private final PriorityQueue<Task> queue = new PriorityQueue<>(
             Comparator.comparingLong(Task::dueAt)
-                    .thenComparing(task -> task.enterpriseId().toString())
-                    .thenComparingInt(task -> task.type() == TaskType.UPGRADE ? 0 : 1));
+                    .thenComparingInt(task -> task.type() == TaskType.UPGRADE ? 0 : 1)
+                    .thenComparing(task -> task.enterpriseId().toString()));
     private final Map<Key, Long> currentDeadlines = new HashMap<>();
 
     public void rebuild(List<EnterpriseState.Snapshot> snapshots) {
