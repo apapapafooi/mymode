@@ -50,6 +50,25 @@ public final class Ledger {
         return updated;
     }
 
+    /**
+     * Debits an account without introducing a destination account.
+     * Returns false and leaves the balance unchanged when funds are insufficient.
+     */
+    public boolean debit(AccountId accountId, Money amount) {
+        Objects.requireNonNull(accountId, "accountId");
+        Objects.requireNonNull(amount, "amount");
+        if (amount.isZero()) {
+            return true;
+        }
+        Money current = balanceOf(accountId);
+        if (current.compareTo(amount) < 0) {
+            return false;
+        }
+        Money updated = current.minus(amount);
+        balances.put(accountId, updated);
+        return true;
+    }
+
     public TransferResult transfer(AccountId from, AccountId to, Money amount) {
         Objects.requireNonNull(from, "from");
         Objects.requireNonNull(to, "to");
