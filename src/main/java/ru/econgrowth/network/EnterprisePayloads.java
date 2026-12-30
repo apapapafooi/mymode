@@ -128,6 +128,31 @@ public final class EnterprisePayloads {
         public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    /** Owner-authorized automatic procurement configuration; all limits are revalidated server-side. */
+    public record ProcurementSettingsRequest(
+            String enterpriseId, boolean enabled, long maximumSpendUnits, int targetCycles)
+            implements CustomPayload {
+        public static final Id<ProcurementSettingsRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_procurement_settings"));
+        public static final PacketCodec<PacketByteBuf, ProcurementSettingsRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, ProcurementSettingsRequest::enterpriseId,
+                        PacketCodecs.BOOL, ProcurementSettingsRequest::enabled,
+                        PacketCodecs.VAR_LONG, ProcurementSettingsRequest::maximumSpendUnits,
+                        PacketCodecs.VAR_INT, ProcurementSettingsRequest::targetCycles,
+                        ProcurementSettingsRequest::new);
+
+        public ProcurementSettingsRequest {
+            if (enterpriseId == null || enterpriseId.length() > 36
+                    || maximumSpendUnits < 0 || maximumSpendUnits > 1_000_000_000L
+                    || targetCycles < 1 || targetCycles > 4) {
+                throw new IllegalArgumentException("Invalid enterprise procurement settings request");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     /** Requests a server-calculated, non-mutating sale quote for warehouse goods. */
     public record WarehouseSalePreviewRequest(
             String enterpriseId, String itemId, int quantity) implements CustomPayload {
