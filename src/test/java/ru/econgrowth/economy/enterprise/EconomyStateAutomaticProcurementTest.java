@@ -127,11 +127,14 @@ class EconomyStateAutomaticProcurementTest {
                 new MarketQuote("econgrowth:wheat", Money.of(30), 100))));
         assertTrue(economy.setProcurementSettings(owner, enterpriseId,
                 new EnterpriseProcurementSettings(true, Money.of(100), 1)));
+        // Leave exactly enough for the gross item price, but not its positive fee.
+        assertTrue(economy.chargePlayer(owner, Money.of(
+                EconomyState.STARTER_GRANT_UNITS - 30L)));
         Money before = economy.balanceOfPlayer(owner);
 
         var result = economy.procureEnterpriseInputs(owner, enterpriseId,
                 new EnterpriseRecipe("econgrowth:test_recipe",
-                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 1)),
                         List.of(new ItemStack(Items.BREAD))));
 
         assertEquals(0L, result.purchasedItems());
