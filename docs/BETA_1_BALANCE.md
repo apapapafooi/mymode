@@ -19,7 +19,9 @@ Reconfiguring an already selected profile costs 18 coins. These multipliers affe
 
 ## Daily market delivery contract
 
-One personal delivery contract is generated per player per in-game day from the current market catalogue and quote book. The requested quantity is 16–64 items; successful delivery pays 135% of the quoted market value. The complete quantity must be present in the player's main inventory. The server removes the items, credits the reward and persists the daily completion marker. One completion per player per in-game day. Contract deliveries add to aggregate market demand.
+One personal delivery contract is generated per player per in-game day from the current market catalogue and quote book. The requested quantity is 16–64 items; the base reward is 135% of the quoted market value. The complete quantity must be present in the player's main inventory. The server removes the items, credits the reward and persists the daily completion marker. One completion per player per in-game day. Contract deliveries add to aggregate market demand.
+
+Successful deliveries also grant market reputation. Five ranks are earned through accumulated points; consecutive-day completion streaks provide a smaller bonus. Rank and streak bonuses increase future contract rewards by at most 20% above the base contract reward. Reputation, lifetime completions, streak and last completion day persist in world data.
 
 ## 1. Approved starting economy
 
