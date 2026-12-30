@@ -88,6 +88,20 @@ class EnterpriseCycleSchedulerTest {
     }
 
     @Test
+    void repeatedDeferralsKeepOnlyTheLatestDeadlineExecutable() {
+        EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
+        UUID id = UUID.fromString("00000000-0000-0000-0000-000000000098");
+        scheduler.schedule(id, EnterpriseCycleScheduler.TaskType.PRODUCTION, 1);
+        for (int i = 2; i < 500; i++) {
+            scheduler.defer(id, EnterpriseCycleScheduler.TaskType.PRODUCTION, i);
+        }
+        assertEquals(1, scheduler.queuedTaskCount());
+        assertTrue(scheduler.pollDue(498, 10).isEmpty());
+        assertEquals(499, scheduler.pollDue(499, 10).getFirst().dueAt());
+        assertEquals(0, scheduler.queuedTaskCount());
+    }
+
+    @Test
     void reschedulingMakesOldQueueEntriesStale() {
         EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
         UUID id = UUID.fromString("00000000-0000-0000-0000-000000000099");
