@@ -17,7 +17,7 @@ class EnterpriseCycleSchedulerTest {
     }
 
     @Test
-    void rebuildIndexesOnlyPersistedRunningAndUpgradingDeadlines() {
+    void rebuildIndexesPersistedProductionUpgradeAndRecoveryDeadlines() {
         UUID runningId = UUID.fromString("00000000-0000-0000-0000-000000000010");
         UUID upgradeId = UUID.fromString("00000000-0000-0000-0000-000000000020");
         EnterpriseState running = state(runningId, 100, 200);
