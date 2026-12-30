@@ -153,6 +153,10 @@ public final class EnterpriseRecipeDataLoader {
         if (!json.has(key) || !json.get(key).isJsonArray() || json.getAsJsonArray(key).isEmpty()) {
             throw new IllegalArgumentException("Missing or empty array field: " + key);
         }
-        return json.getAsJsonArray(key);
+        JsonArray values = json.getAsJsonArray(key);
+        if (values.size() > 256) {
+            throw new IllegalArgumentException("Array field exceeds the 256-entry warehouse limit: " + key);
+        }
+        return values;
     }
 }
