@@ -344,6 +344,11 @@ public final class EconGrowthScreen extends Screen {
         return Math.max(1, Math.min(preferredWidth, this.width - 32));
     }
 
+    private int marketVisibleRows() {
+        // Keep market rows above the fixed purchase/sale controls on short screens.
+        return Math.max(1, Math.min(10, (panelHeight() - 112 - 140 - 8) / 12));
+    }
+
     private int panelHeight() {
         if (section == Section.ENTERPRISES) {
             return Math.max(1, Math.min(520, this.height - 24));
@@ -463,7 +468,7 @@ public final class EconGrowthScreen extends Screen {
                 boolean budget = rawLine.startsWith("Бюджет рынка:");
                 String itemId = marketItemId(rawLine);
                 if (!heading && !budget && itemId.isEmpty()) continue;
-                if (row >= 10) break;
+                if (row >= marketVisibleRows()) break;
                 int y = lineY + row * 12;
                 boolean selected = !itemId.isEmpty()
                         && itemId.equals(MarketClientState.selectedGoodItemId());
@@ -708,6 +713,7 @@ public final class EconGrowthScreen extends Screen {
                 boolean budget = rawLine.startsWith("Бюджет рынка:");
                 String itemId = marketItemId(rawLine);
                 if (!heading && !budget && itemId.isEmpty()) continue;
+                if (row >= marketVisibleRows()) break;
                 int y = lineY + row * 12;
                 if (!itemId.isEmpty()
                         && mouseX >= left + 20 && mouseX <= left + panelWidth() - 20
