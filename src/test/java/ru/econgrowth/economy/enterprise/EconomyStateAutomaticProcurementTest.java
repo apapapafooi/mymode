@@ -114,6 +114,37 @@ class EconomyStateAutomaticProcurementTest {
     }
 
     @Test
+    void insufficientFundsForProcurementFeeRollsBackWholePurchase() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        economy.ensurePlayerAccount(owner);
+        economy.addEnterprise(new EnterpriseState(
+                enterpriseId, owner, "econgrowth:farm", 1, 12000L, 10000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 3));
+        economy.recordMarketSupply("econgrowth:wheat", 20);
+        economy.replaceMarketPriceBook(new MarketPriceBook(1, CoreGoodCatalog.catalog(), List.of(
+                new MarketQuote("econgrowth:wheat", Money.of(30), 100))));
+        assertTrue(economy.setProcurementSettings(owner, enterpriseId,
+                new EnterpriseProcurementSettings(true, Money.of(100), 1)));
+        Money before = economy.balanceOfPlayer(owner);
+
+        var result = economy.procureEnterpriseInputs(owner, enterpriseId,
+                new EnterpriseRecipe("econgrowth:test_recipe",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(0L, result.purchasedItems());
+        assertEquals(EconomyState.ProcurementStop.INSUFFICIENT_FUNDS, result.stop());
+        assertEquals(before, economy.balanceOfPlayer(owner));
+        assertEquals(0, economy.enterpriseWarehouse(owner, enterpriseId)
+                .orElseThrow().count(new ItemStack(Items.WHEAT)));
+        assertEquals(20, economy.marketSignalsSnapshot().get("econgrowth:wheat").supply());
+        assertEquals(Money.ZERO, economy.turnoverOf(
+                ru.econgrowth.economy.commission.RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE));
+    }
+
+    @Test
     void procurementFeeIsIncludedWhenFittingQuantityToSpendLimit() {
         EconomyState economy = new EconomyState();
         UUID owner = UUID.randomUUID();
