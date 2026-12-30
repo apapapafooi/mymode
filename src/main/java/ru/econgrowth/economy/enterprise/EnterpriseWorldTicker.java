@@ -12,6 +12,8 @@ import ru.econgrowth.economy.market.CoreGoodCatalog;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
@@ -92,7 +94,7 @@ public final class EnterpriseWorldTicker {
                                     enterprise.ownerId(), enterprise.id(), profile.get().recipe());
                     EconomyState.EnterpriseProcurementResult procurement = economy.procureEnterpriseInputs(
                             enterprise.ownerId(), enterprise.id(), profile.get().recipe(), worldTime);
-                    notifyProcurement(server, enterprise, procurement);
+                    notifyProcurement(server, enterprise, procurement, runtime);
                     EconomyState.EnterpriseResumeStatus status = economy.resumeEnterprise(
                             enterprise.ownerId(), enterprise.id(), profile.get().recipe(),
                             profile.get().cycleCost(), worldTime);
@@ -180,14 +182,17 @@ public final class EnterpriseWorldTicker {
 
     private static void notifyProcurement(
             MinecraftServer server, EnterpriseState enterprise,
-            EconomyState.EnterpriseProcurementResult procurement) {
-        // Successful routine restocks are reflected in enterprise statistics and the UI.
-        // Notify only when procurement is blocked or only partially completed.
+            EconomyState.EnterpriseProcurementResult procurement, RuntimeState runtime) {
+        // Successful restocks and cooldowns are routine. Remember the last blocking
+        // reason so a persistent shortage does not produce a message every retry.
         if (procurement.stop() == EconomyState.ProcurementStop.NONE
                 || procurement.stop() == EconomyState.ProcurementStop.DISABLED
                 || procurement.stop() == EconomyState.ProcurementStop.COOLDOWN) {
+            runtime.notifiedProcurementStops.remove(enterprise.id());
             return;
         }
+        if (runtime.notifiedProcurementStops.put(enterprise.id(), procurement.stop())
+                == procurement.stop()) return;
         var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
         if (player == null) return;
         String reason = switch (procurement.stop()) {
@@ -238,6 +243,7 @@ public final class EnterpriseWorldTicker {
     private static final class RuntimeState {
         private final EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
         private final Set<UUID> notifiedStoppedEnterprises = new HashSet<>();
+        private final Map<UUID, EconomyState.ProcurementStop> notifiedProcurementStops = new HashMap<>();
         private long economyRevision = -1;
         private long catalogRevision = -1;
     }
