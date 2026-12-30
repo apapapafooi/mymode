@@ -7,24 +7,24 @@ import java.util.Optional;
 
 /** Upgrade tuning for the complete 17-enterprise release catalogue. */
 public final class BetaUpgradePolicy {
-    private static final Map<String, long[]> COSTS = Map.of(
-            "econgrowth:farm", new long[]{7_200, 10_800},
-            "econgrowth:sawmill", new long[]{10_800, 16_200},
-            "econgrowth:bakery", new long[]{39_000, 58_500},
-            "econgrowth:brickworks", new long[]{13_200, 19_800},
-            "econgrowth:glassworks", new long[]{14_400, 21_600},
-            "econgrowth:charcoal_kiln", new long[]{9_600, 14_400},
-            "econgrowth:paper_mill", new long[]{11_400, 17_100},
-            "econgrowth:stoneworks", new long[]{12_600, 18_900},
-            "econgrowth:sugar_refinery", new long[]{12_600, 18_900},
-            "econgrowth:confectionery", new long[]{16_800, 25_200},
-            "econgrowth:smokehouse", new long[]{19_200, 28_800},
-            "econgrowth:fish_smokehouse", new long[]{15_600, 23_400},
-            "econgrowth:textile_mill", new long[]{14_400, 21_600},
-            "econgrowth:pottery", new long[]{10_800, 16_200},
-            "econgrowth:bookbindery", new long[]{18_000, 27_000},
-            "econgrowth:mushroom_kitchen", new long[]{10_200, 15_300},
-            "econgrowth:gold_smelter", new long[]{26_400, 39_600});
+    private static final Map<String, long[]> COSTS = Map.ofEntries(
+            Map.entry("econgrowth:farm", new long[]{7_200, 10_800}),
+            Map.entry("econgrowth:sawmill", new long[]{10_800, 16_200}),
+            Map.entry("econgrowth:bakery", new long[]{39_000, 58_500}),
+            Map.entry("econgrowth:brickworks", new long[]{13_200, 19_800}),
+            Map.entry("econgrowth:glassworks", new long[]{14_400, 21_600}),
+            Map.entry("econgrowth:charcoal_kiln", new long[]{9_600, 14_400}),
+            Map.entry("econgrowth:paper_mill", new long[]{11_400, 17_100}),
+            Map.entry("econgrowth:stoneworks", new long[]{12_600, 18_900}),
+            Map.entry("econgrowth:sugar_refinery", new long[]{12_600, 18_900}),
+            Map.entry("econgrowth:confectionery", new long[]{16_800, 25_200}),
+            Map.entry("econgrowth:smokehouse", new long[]{19_200, 28_800}),
+            Map.entry("econgrowth:fish_smokehouse", new long[]{15_600, 23_400}),
+            Map.entry("econgrowth:textile_mill", new long[]{14_400, 21_600}),
+            Map.entry("econgrowth:pottery", new long[]{10_800, 16_200}),
+            Map.entry("econgrowth:bookbindery", new long[]{18_000, 27_000}),
+            Map.entry("econgrowth:mushroom_kitchen", new long[]{10_200, 15_300}),
+            Map.entry("econgrowth:gold_smelter", new long[]{26_400, 39_600}));
 
     private static final Map<String, Long> L2_RESOURCES = Map.of(
             "minecraft:oak_log", 16L,
