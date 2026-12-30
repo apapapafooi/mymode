@@ -12,6 +12,18 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EnterpriseProductionServiceTest {
+    private static void assertWarehouseMatches(List<ItemStack> expected, EnterpriseWarehouse actual) {
+        assertEquals(expected.size(), actual.slotCount());
+        for (int slot = 0; slot < expected.size(); slot++) {
+            ItemStack expectedStack = expected.get(slot);
+            ItemStack actualStack = actual.getStack(slot);
+            assertTrue(ItemStack.areItemsAndComponentsEqual(expectedStack, actualStack),
+                    "Item/components differ at warehouse slot " + slot);
+            assertEquals(expectedStack.getCount(), actualStack.getCount(),
+                    "Count differs at warehouse slot " + slot);
+        }
+    }
+
     @BeforeAll
     static void bootstrapMinecraftRegistries() {
         MinecraftTestBootstrap.initialize();
@@ -58,7 +70,7 @@ class EnterpriseProductionServiceTest {
     @Test
     void fullOutputWarehouseDoesNotConsumeInputsOrCharge() {
         EnterpriseWarehouse warehouse = new EnterpriseWarehouse(2);
-        warehouse.insert(new ItemStack(Items.WHEAT, 3));
+        warehouse.insert(new ItemStack(Items.WHEAT, 4));
         warehouse.insert(new ItemStack(Items.APPLE, 64));
         AtomicLong charged = new AtomicLong();
 
@@ -67,7 +79,7 @@ class EnterpriseProductionServiceTest {
                 amount -> { charged.addAndGet(amount.units()); return true; });
 
         assertEquals(EnterpriseProductionService.Rejection.OUTPUT_CAPACITY, result.rejection());
-        assertEquals(3, warehouse.count(new ItemStack(Items.WHEAT)));
+        assertEquals(4, warehouse.count(new ItemStack(Items.WHEAT)));
         assertEquals(0, charged.get());
     }
 
@@ -81,7 +93,7 @@ class EnterpriseProductionServiceTest {
                 warehouse, breadRecipe(), Money.of(7), amount -> false);
 
         assertEquals(EnterpriseProductionService.Rejection.INSUFFICIENT_FUNDS, result.rejection());
-        assertEquals(before.get(0), warehouse.getStack(0));
+        assertWarehouseMatches(before, warehouse);
         assertEquals(3, warehouse.count(new ItemStack(Items.WHEAT)));
         assertEquals(0, warehouse.count(new ItemStack(Items.BREAD)));
     }
@@ -95,7 +107,7 @@ class EnterpriseProductionServiceTest {
         var result = EnterpriseProductionService.preview(warehouse, breadRecipe());
 
         assertTrue(result.accepted());
-        assertEquals(before, warehouse.snapshot());
+        assertWarehouseMatches(before, warehouse);
     }
 
     @Test
