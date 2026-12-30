@@ -79,6 +79,7 @@ All enterprises are virtual, world-persistent businesses. Warehouses contain rea
 | Bakery | 650 coins | 10 min | 18 wheat | 6 bread | 10 coins |
 
 All three definitions and recipes are bundled under `data/econgrowth/enterprises` and `data/econgrowth/enterprise_recipes`.
+- Per-player enterprise cap: 40.
 
 ### Beta production loop
 
