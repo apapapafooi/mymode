@@ -24,12 +24,7 @@ import net.minecraft.util.Identifier;
  * Economic values and operations are not fabricated or mutated on the client.
  */
 public final class EconGrowthScreen extends Screen {
-    private static final Identifier PANEL =
-            Identifier.of("econgrowth", "textures/gui/panel_frame.png");
-    private static final Identifier CARD =
-            Identifier.of("econgrowth", "textures/gui/card_frame.png");
-    private static final Identifier WINTER_BANNER =
-            Identifier.of("econgrowth", "textures/gui/winter_market_banner.png");
+    private static final String BUILD_TAG = "eg-ui-fix-1";
 
     private final Section section;
     private TextFieldWidget recipientField;
@@ -159,7 +154,7 @@ public final class EconGrowthScreen extends Screen {
                             if (this.client != null && this.client.player != null) {
                                 this.client.player.sendMessage(Text.literal(
                                         "Выбрано предприятие " + EnterpriseClientState.selectedEnterpriseNumber()
-                                                + " из " + EnterpriseClientState.ownedEnterpriseCount()), false);
+                                                + " из " + EnterpriseClientState.ownedEnterpriseCount()));
                             }
                         })
                          .dimensions(this.width / 2 - 70, panelTop + panelHeight() - 76,
@@ -221,13 +216,13 @@ public final class EconGrowthScreen extends Screen {
                     ? "0" : marketQuantityField.getText().trim());
         } catch (NumberFormatException exception) {
             if (this.client.player != null) {
-                this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."), false);
+                this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."));
             }
             return;
         }
         if (quantity <= 0 || quantity > 1_000_000) {
             if (this.client.player != null) {
-                this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."), false);
+                this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."));
             }
             return;
         }
@@ -243,13 +238,13 @@ public final class EconGrowthScreen extends Screen {
                     ? "0" : marketQuantityField.getText().trim());
         } catch (NumberFormatException exception) {
             if (this.client.player != null) {
-                this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."), false);
+                this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."));
             }
             return;
         }
         if (quantity <= 0 || quantity > 1_000_000) {
             if (this.client.player != null) {
-                this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."), false);
+                this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."));
             }
             return;
         }
@@ -281,7 +276,7 @@ public final class EconGrowthScreen extends Screen {
         var enterpriseId = EnterpriseClientState.firstEnterpriseId();
         if (enterpriseId.isEmpty()) {
             if (this.client.player != null) {
-                this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."), false);
+                this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."));
             }
             return;
         }
@@ -293,7 +288,7 @@ public final class EconGrowthScreen extends Screen {
         var enterpriseId = EnterpriseClientState.firstEnterpriseId();
         if (enterpriseId.isEmpty()) {
             if (this.client.player != null) {
-                this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."), false);
+                this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."));
             }
             return;
         }
@@ -305,12 +300,12 @@ public final class EconGrowthScreen extends Screen {
                 || this.client.player == null) return;
         var enterpriseId = EnterpriseClientState.firstEnterpriseId();
         if (enterpriseId.isEmpty()) {
-            this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."), false);
+            this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."));
             return;
         }
         var held = this.client.player.getMainHandStack();
         if (held.isEmpty()) {
-            this.client.player.sendMessage(Text.literal("Возьми предмет в основную руку."), false);
+            this.client.player.sendMessage(Text.literal("Возьми предмет в основную руку."));
             return;
         }
         int quantity;
@@ -318,11 +313,11 @@ public final class EconGrowthScreen extends Screen {
             quantity = Integer.parseInt(enterpriseQuantityField == null
                     ? "1" : enterpriseQuantityField.getText().trim());
         } catch (NumberFormatException exception) {
-            this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."), false);
+            this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."));
             return;
         }
         if (quantity <= 0 || quantity > 1_000_000) {
-            this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."), false);
+            this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."));
             return;
         }
         String itemId = net.minecraft.registry.Registries.ITEM.getId(held.getItem()).toString();
@@ -380,7 +375,7 @@ public final class EconGrowthScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Keep the 3D world crisp and bright; vanilla renderBackground applies a heavy blur/dim layer.
+        // Keep the 3D world crisp and bright; no blurred world background is rendered.
         context.fill(0, 0, this.width, this.height, 0x18000000);
 
         int panelWidth = panelWidth();
@@ -388,14 +383,17 @@ public final class EconGrowthScreen extends Screen {
         int left = (this.width - panelWidth) / 2;
         int top = (this.height - panelHeight) / 2;
 
-        drawNineSlice(context, PANEL, left, top, panelWidth, panelHeight, 8);
+        context.fill(left, top, left + panelWidth, top + panelHeight, 0xF20D1720);
+        context.drawBorder(left, top, panelWidth, panelHeight, 0xFF526B78);
+        context.fill(left + 1, top + 1, left + panelWidth - 1, top + 3, 0xFFE0B96C);
+        context.fill(left + 12, top + 64, left + panelWidth - 12, top + 65, 0x665B7480);
 
-        context.drawText(this.textRenderer, Text.literal("EconGrowth"),
-                left + 24, top + 22, 0xF0F5F7, false);
-        context.drawText(this.textRenderer, Text.literal("2.0"),
-                left + 174, top + 22, 0xE7C879, false);
-        context.drawText(this.textRenderer, Text.literal("Развивай экономику. Строй будущее."),
-                left + 24, top + 42, 0xB8C8D1, false);
+        context.drawTextWithShadow(this.textRenderer, Text.literal("EconGrowth"),
+                left + 24, top + 22, 0xF0F5F7);
+        context.drawTextWithShadow(this.textRenderer, Text.literal("2.0"),
+                left + 174, top + 22, 0xE7C879);
+        context.drawTextWithShadow(this.textRenderer, Text.literal("Развивай экономику. Строй будущее."),
+                left + 24, top + 42, 0xB8C8D1);
 
         if (section == Section.HOME) {
             drawHome(context, left, top, panelWidth);
@@ -403,11 +401,9 @@ public final class EconGrowthScreen extends Screen {
             drawSection(context, left, top, panelWidth, mouseX, mouseY);
         }
 
-        if (section == Section.HOME) {
-            context.drawText(this.textRenderer,
-                    Text.literal("ECONGROWTH 2.0  •  ЭКОНОМИКА РАСТЁТ ВМЕСТЕ С ТОБОЙ"),
-                    left + 24, top + panelHeight - 22, 0x879AA6, false);
-        }
+        context.drawTextWithShadow(this.textRenderer,
+                Text.literal("ECONGROWTH 2.0  •  build " + BUILD_TAG),
+                left + 24, top + panelHeight - 22, 0xFF879AA6);
 
         super.render(context, mouseX, mouseY, delta);
     }
@@ -422,28 +418,30 @@ public final class EconGrowthScreen extends Screen {
 
         for (int i = 0; i < 3; i++) {
             int x = left + 16 + i * (cardWidth + 8);
-            drawNineSlice(context, CARD, x, cardY, cardWidth, 78, 7);
-            context.drawText(this.textRenderer, Text.literal(numbers[i]),
-                    x + 14, cardY + 9, 0xE7C879, false);
+            context.fill(x, cardY, x + cardWidth, cardY + 78, 0xE51A2A35);
+            context.drawBorder(x, cardY, cardWidth, 78, 0xFF405966);
+            context.fill(x + 1, cardY + 1, x + cardWidth - 1, cardY + 3, 0xFF6D8792);
+            context.drawTextWithShadow(this.textRenderer, Text.literal(numbers[i]),
+                    x + 14, cardY + 9, 0xE7C879);
             ItemStack sectionIcon = switch (i) {
                 case 0 -> new ItemStack(Items.GOLD_INGOT);
                 case 1 -> new ItemStack(Items.EMERALD);
                 default -> new ItemStack(Items.BLAST_FURNACE);
             };
             context.drawItem(sectionIcon, x + cardWidth - 34, cardY + 7);
-            context.drawText(this.textRenderer, Text.literal(names[i]),
-                    x + 14, cardY + 34, 0xF0F5F7, false);
-            context.drawText(this.textRenderer,
+            context.drawTextWithShadow(this.textRenderer, Text.literal(names[i]),
+                    x + 14, cardY + 34, 0xF0F5F7);
+            context.drawTextWithShadow(this.textRenderer,
                     Text.literal(this.textRenderer.trimToWidth(descriptions[i], Math.max(24, cardWidth - 26))),
-                    x + 14, cardY + 54, 0xB8C8D1, false);
+                    x + 14, cardY + 54, 0xB8C8D1);
         }
 
-        context.drawText(this.textRenderer,
+        context.drawTextWithShadow(this.textRenderer,
                 Text.literal("Зимний сезон начинается с больших начинаний."),
-                left + 24, top + 238, 0xE6EEF2, false);
-        context.drawText(this.textRenderer,
+                left + 24, top + 238, 0xE6EEF2);
+        context.drawTextWithShadow(this.textRenderer,
                 Text.literal("Продавай ресурсы, чтобы открыть своё первое предприятие."),
-                left + 24, top + 256, 0xA8BAC5, false);
+                left + 24, top + 256, 0xA8BAC5);
     }
 
     /**
@@ -452,38 +450,46 @@ public final class EconGrowthScreen extends Screen {
      * at every GUI scale and does not depend on stretched low-resolution PNGs.
      */
     private void drawWinterTownBanner(DrawContext context, int x, int y, int width, int height) {
-        // A dedicated 384x65 voxel-art texture replaces the placeholder vector skyline.
-        context.drawTexture(WINTER_BANNER, x, y, 0.0F, 0.0F,
-                width, height, 384, 65);
-        context.fill(x, y, x + width, y + 3, 0x55303F4A);
-        context.fill(x, y + height - 10, x + width, y + height, 0x66202C35);
-        context.drawText(this.textRenderer, Text.literal("ЗИМНИЙ ГОРОД • НОВЫЕ ВОЗМОЖНОСТИ"),
+        // Native integer-aligned voxel skyline: no external texture or scaling.
+        context.fill(x, y, x + width, y + height, 0xFF101B24);
+        context.fill(x, y + height - 12, x + width, y + height, 0xFF263640);
+        int horizon = y + height - 16;
+        int buildingWidth = Math.max(12, width / 18);
+        for (int i = 0; i < 9; i++) {
+            int bx = x + 12 + i * Math.max(1, (width - 24) / 9);
+            int bh = 12 + (i * 7 % 25);
+            context.fill(bx, horizon - bh, bx + buildingWidth, horizon, 0xFF1B2A34);
+            context.fill(bx + 3, horizon - bh + 5, bx + 6, horizon - bh + 8, 0xFFE0B96C);
+            context.fill(bx + 9, horizon - bh + 5, bx + 12, horizon - bh + 8, 0xFF8FA7B2);
+        }
+        context.fill(x, y + 2, x + width, y + 4, 0xFF526B78);
+        context.drawTextWithShadow(this.textRenderer, Text.literal("ЗИМНИЙ ГОРОД • НОВЫЕ ВОЗМОЖНОСТИ"),
                 x + 10, y + 7, 0xFFFFFFFF, true);
     }
 
     private void drawSection(DrawContext context, int left, int top, int width, int mouseX, int mouseY) {
-        context.drawText(this.textRenderer, Text.literal(section.title),
-                left + 24, top + 92, 0xF0F5F7, false);
-        context.drawText(this.textRenderer, Text.literal(section.description),
-                left + 24, top + 116, 0xB8C8D1, false);
+        context.drawTextWithShadow(this.textRenderer, Text.literal(section.title),
+                left + 24, top + 92, 0xF0F5F7);
+        context.drawTextWithShadow(this.textRenderer, Text.literal(section.description),
+                left + 24, top + 116, 0xB8C8D1);
         if (section == Section.BANK) {
             context.fill(left + 18, top + 122, left + width - 18, top + 150, 0xD91A2A35);
             context.drawBorder(left + 18, top + 122, width - 36, 28, 0xFF526B78);
-            context.drawText(this.textRenderer,
+            context.drawTextWithShadow(this.textRenderer,
                     Text.literal("Баланс: " + formatMoney(BankClientState.balance())),
-                    left + 28, top + 132, 0xFFE7C879, false);
-            context.drawText(this.textRenderer, Text.literal(BankClientState.message()),
-                    left + 24, top + 154, 0xB8C8D1, false);
-            context.drawText(this.textRenderer,
+                    left + 28, top + 132, 0xFFE7C879);
+            context.drawTextWithShadow(this.textRenderer, Text.literal(BankClientState.message()),
+                    left + 24, top + 154, 0xB8C8D1);
+            context.drawTextWithShadow(this.textRenderer,
                     Text.literal("Переводы доступны игрокам, находящимся на сервере."),
-                    left + 24, top + 174, 0xA8BAC5, false);
+                    left + 24, top + 174, 0xA8BAC5);
         } else if (section == Section.MARKET) {
             String[] lines = MarketClientState.snapshot().split("\n");
             int lineY = top + 140;
             int row = 0;
             if (marketVisibleRows() == 0) {
-                context.drawText(this.textRenderer, Text.literal("Увеличьте высоту окна, чтобы увидеть товары."),
-                        left + 24, top + 140, 0xFFB8C8D1, false);
+                context.drawTextWithShadow(this.textRenderer, Text.literal("Увеличьте высоту окна, чтобы увидеть товары."),
+                        left + 24, top + 140, 0xFFB8C8D1);
             }
             for (String rawLine : lines) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
@@ -502,8 +508,8 @@ public final class EconGrowthScreen extends Screen {
                     context.drawBorder(left + 20, y - 2, width - 40, 13, 0xFFE0B96C);
                 }
                 if (heading) {
-                    context.drawText(this.textRenderer, Text.literal(rawLine),
-                            left + 28, y, 0xFFE7C879, false);
+                    context.drawTextWithShadow(this.textRenderer, Text.literal(rawLine),
+                            left + 28, y, 0xFFE7C879);
                 } else if (!itemId.isEmpty()) {
                     String[] columns = rawLine.split("  ·  ", 4);
                     ItemStack icon = marketIcon(rawLine);
@@ -516,21 +522,21 @@ public final class EconGrowthScreen extends Screen {
                     int demandX = left + width - 130;
                     int stockX = left + width - 65;
                     int nameWidth = Math.max(42, priceX - (left + 49) - 6);
-                    context.drawText(this.textRenderer,
+                    context.drawTextWithShadow(this.textRenderer,
                             Text.literal(this.textRenderer.trimToWidth(name, nameWidth)),
-                            left + 49, y, 0xFFE0E8EC, false);
-                    context.drawText(this.textRenderer,
+                            left + 49, y, 0xFFE0E8EC);
+                    context.drawTextWithShadow(this.textRenderer,
                             Text.literal(this.textRenderer.trimToWidth(price, 60)),
-                            priceX, y, 0xFFE7C879, false);
-                    context.drawText(this.textRenderer,
+                            priceX, y, 0xFFE7C879);
+                    context.drawTextWithShadow(this.textRenderer,
                             Text.literal(this.textRenderer.trimToWidth(demand, 60)),
-                            demandX, y, 0xFF8FD3A7, false);
-                    context.drawText(this.textRenderer,
+                            demandX, y, 0xFF8FD3A7);
+                    context.drawTextWithShadow(this.textRenderer,
                             Text.literal(this.textRenderer.trimToWidth(stock, 60)),
-                            stockX, y, 0xFFB8C8D1, false);
+                            stockX, y, 0xFFB8C8D1);
                 } else if (budget) {
-                    context.drawText(this.textRenderer, Text.literal(rawLine),
-                            left + 28, y, 0xFF8FD3A7, false);
+                    context.drawTextWithShadow(this.textRenderer, Text.literal(rawLine),
+                            left + 28, y, 0xFF8FD3A7);
                 }
                 row++;
             }
@@ -541,8 +547,8 @@ public final class EconGrowthScreen extends Screen {
                     ? "НЕТ ПРЕДПРИЯТИЙ"
                     : "ПРЕДПРИЯТИЕ " + EnterpriseClientState.selectedEnterpriseNumber()
                             + " / " + EnterpriseClientState.ownedEnterpriseCount();
-            context.drawText(this.textRenderer, Text.literal(selectionLabel),
-                    left + width - 180, top + 119, 0xFFE0B96C, false);
+            context.drawTextWithShadow(this.textRenderer, Text.literal(selectionLabel),
+                    left + width - 180, top + 119, 0xFFE0B96C);
             String[] lines = EnterpriseClientState.selectedSnapshot().split("\n");
             int lineY = top + 145;
             int displayedLines = 0;
@@ -553,8 +559,8 @@ public final class EconGrowthScreen extends Screen {
                 int color = displayedLines == 0 ? 0xFFE7C879
                         : rawLine.startsWith("Статус: работает") ? 0xFF8FD3A7
                         : rawLine.startsWith("Статус:") ? 0xFFE0B078 : 0xFFB8C8D1;
-                context.drawText(this.textRenderer, Text.literal(line),
-                        left + 25, lineY + displayedLines * 14, color, false);
+                context.drawTextWithShadow(this.textRenderer, Text.literal(line),
+                        left + 25, lineY + displayedLines * 14, color);
                 displayedLines++;
             }
             int progressPercent = -1;
@@ -581,8 +587,8 @@ public final class EconGrowthScreen extends Screen {
                     panelHeight() < (compactEnterpriseActions() ? 410 : 430) ? 0
                             : panelHeight() < 430 ? 6 : 12);
             int optionStart = enterpriseOptionStartOffset();
-            context.drawText(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
-                    left + 24, optionStart - 16, 0xE7C879, false);
+            context.drawTextWithShadow(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
+                    left + 24, optionStart - 16, 0xE7C879);
             var options = EnterpriseClientState.catalog();
             int visibleOptions = enterpriseVisibleOptions();
             int optionWidth = (width - 56) / 2;
@@ -605,23 +611,23 @@ public final class EconGrowthScreen extends Screen {
                         : option.id().endsWith(":bakery") ? new ItemStack(Items.BREAD)
                         : ItemStack.EMPTY;
                 if (!enterpriseIcon.isEmpty()) context.drawItem(enterpriseIcon, x + 5, y + 2);
-                context.drawText(this.textRenderer,
+                context.drawTextWithShadow(this.textRenderer,
                         Text.literal(label + " • " + EnterpriseClientState.displayCost(option.cost())),
-                        x + (enterpriseIcon.isEmpty() ? 6 : 25), y + 6, 0xF0F5F7, false);
+                        x + (enterpriseIcon.isEmpty() ? 6 : 25), y + 6, 0xF0F5F7);
             }
             if (options.isEmpty()) {
-                context.drawText(this.textRenderer,
+                context.drawTextWithShadow(this.textRenderer,
                         Text.literal("Нет доступных определений предприятий в datapack."),
-                        left + 24, top + optionStart + 2, 0xA8BAC5, false);
+                        left + 24, top + optionStart + 2, 0xA8BAC5);
             } else if (visibleOptions == 0 && panelHeight() >= 410) {
-                context.drawText(this.textRenderer,
+                context.drawTextWithShadow(this.textRenderer,
                         Text.literal("Увеличьте высоту окна для покупки предприятия."),
-                        left + 24, top + optionStart + 2, 0xA8BAC5, false);
+                        left + 24, top + optionStart + 2, 0xA8BAC5);
             } else if (options.size() > visibleOptions) {
-                context.drawText(this.textRenderer,
+                context.drawTextWithShadow(this.textRenderer,
                         Text.literal("Увеличьте высоту окна для остальных вариантов."),
                         left + 24, top + optionStart + 2 + Math.min(2, visibleOptions / 2) * 23 + 20,
-                        0xFF879AA6, false);
+                        0xFF879AA6);
             }
         }
     }
@@ -662,9 +668,9 @@ public final class EconGrowthScreen extends Screen {
             }
         }
 
-        context.drawText(this.textRenderer, Text.literal("СКЛАД • " + occupiedCount
+        context.drawTextWithShadow(this.textRenderer, Text.literal("СКЛАД • " + occupiedCount
                         + " ЗАНЯТО / " + slotCount + " СЛОТОВ"),
-                x, y, 0xFFB8C8D1, false);
+                x, y, 0xFFB8C8D1);
         int columns = 6;
         int cellWidth = Math.min(28, Math.max(22, (availableWidth - (columns - 1) * 4) / columns));
         int gridY = y + 13;
@@ -684,9 +690,9 @@ public final class EconGrowthScreen extends Screen {
             }
         }
         if (slotCount > visibleSlots) {
-            context.drawText(this.textRenderer,
+            context.drawTextWithShadow(this.textRenderer,
                     Text.literal("+" + (slotCount - visibleSlots) + " слотов"),
-                    x + columns * (cellWidth + 4), gridY + 19, 0xFF879AA6, false);
+                    x + columns * (cellWidth + 4), gridY + 19, 0xFF879AA6);
         }
     }
 
@@ -712,24 +718,6 @@ public final class EconGrowthScreen extends Screen {
         if (line.startsWith("Железный слиток")) return new ItemStack(Items.IRON_INGOT);
         if (line.startsWith("Медный слиток")) return new ItemStack(Items.COPPER_INGOT);
         return ItemStack.EMPTY;
-    }
-
-    private static void drawNineSlice(DrawContext context, Identifier texture,
-                                      int x, int y, int width, int height, int border) {
-        // Deliberately render the base surfaces with Minecraft's native fill API.
-        // This avoids missing-texture checkerboards on systems where custom GUI
-        // textures fail to enter the resource atlas or are overridden by packs.
-        boolean mainPanel = texture.equals(PANEL);
-        int surface = mainPanel ? 0xF20D1720 : 0xE51A2A35;
-        int outline = mainPanel ? 0xFF526B78 : 0xFF405966;
-        context.fill(x, y, x + width, y + height, surface);
-        context.drawBorder(x, y, width, height, outline);
-        if (mainPanel) {
-            context.fill(x + 1, y + 1, x + width - 1, y + 3, 0xFFE0B96C);
-            context.fill(x + 12, y + 64, x + width - 12, y + 65, 0x665B7480);
-        } else {
-            context.fill(x + 1, y + 1, x + width - 1, y + 3, 0xFF6D8792);
-        }
     }
 
     @Override
