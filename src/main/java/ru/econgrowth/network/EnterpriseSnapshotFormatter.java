@@ -12,7 +12,7 @@ import java.util.UUID;
 final class EnterpriseSnapshotFormatter {
     private EnterpriseSnapshotFormatter() {}
 
-    static String format(EconomyState economy, UUID ownerId) {
+    static String format(EconomyState economy, UUID ownerId, long worldTime) {
         List<EnterpriseState.Snapshot> enterprises = economy.enterprisesOf(ownerId);
         if (enterprises.isEmpty()) {
             return "Пока нет предприятий.\nПриобретённые предприятия появятся здесь.";
@@ -29,7 +29,7 @@ final class EnterpriseSnapshotFormatter {
                     .append("\nЦикл: ");
             if (enterprise.status() == EnterpriseState.Status.RUNNING) {
                 text.append("следующий через ")
-                        .append(Math.max(0, enterprise.nextCycleTick()))
+                        .append(Math.max(0, enterprise.nextCycleTick() - worldTime))
                         .append(" тиков мира");
             } else if (enterprise.status() == EnterpriseState.Status.UPGRADING) {
                 text.append("модернизация до ")
