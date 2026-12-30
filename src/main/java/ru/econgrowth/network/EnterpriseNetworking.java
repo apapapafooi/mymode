@@ -69,6 +69,7 @@ public final class EnterpriseNetworking {
                         case NOT_AVAILABLE -> "message.econgrowth.enterprise_purchase.unavailable";
                         case ACCOUNT_NOT_READY -> "message.econgrowth.enterprise_purchase.account";
                         case INSUFFICIENT_FUNDS -> "message.econgrowth.enterprise_purchase.funds";
+                        case LIMIT_REACHED -> "message.econgrowth.enterprise_purchase.limit";
                         case INVALID_DEFINITION, INVALID_REQUEST ->
                                 "message.econgrowth.enterprise_purchase.invalid";
                     };
