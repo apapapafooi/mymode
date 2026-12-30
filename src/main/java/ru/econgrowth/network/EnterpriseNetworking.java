@@ -32,6 +32,9 @@ public final class EnterpriseNetworking {
         PayloadTypeRegistry.playC2S().register(
                 EnterprisePayloads.WarehouseTransferRequest.ID, EnterprisePayloads.WarehouseTransferRequest.CODEC);
         PayloadTypeRegistry.playC2S().register(
+                EnterprisePayloads.InterEnterpriseTransferRequest.ID,
+                EnterprisePayloads.InterEnterpriseTransferRequest.CODEC);
+        PayloadTypeRegistry.playC2S().register(
                 EnterprisePayloads.StartRequest.ID, EnterprisePayloads.StartRequest.CODEC);
         PayloadTypeRegistry.playC2S().register(
                 EnterprisePayloads.WarehouseSalePreviewRequest.ID, EnterprisePayloads.WarehouseSalePreviewRequest.CODEC);
@@ -143,6 +146,40 @@ public final class EnterpriseNetworking {
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
                             EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getServer().getOverworld().getTime())));
                 });
+        ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.InterEnterpriseTransferRequest.ID,
+                (payload, context) -> {
+                    var player = context.player();
+                    var sourceId = parseUuid(payload.sourceEnterpriseId());
+                    var destinationId = parseUuid(payload.destinationEnterpriseId());
+                    var itemId = net.minecraft.util.Identifier.tryParse(payload.itemId());
+                    if (sourceId == null || destinationId == null || itemId == null) {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                "Не удалось выполнить перемещение: неверные данные."), false);
+                        return;
+                    }
+                    var item = net.minecraft.registry.Registries.ITEM.getOrEmpty(itemId).orElse(null);
+                    if (item == null) {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                "Не удалось выполнить перемещение: предмет не найден."), false);
+                        return;
+                    }
+                    EconomyState economy = EconomyState.get(player.getServer());
+                    var result = economy.transferBetweenEnterpriseWarehouses(
+                            player.getUuid(), sourceId, destinationId,
+                            new net.minecraft.item.ItemStack(item), payload.quantity());
+                    String message = switch (result.status()) {
+                        case TRANSFERRED -> "Перемещено " + result.quantity() + " предметов между складами.";
+                        case INVALID_REQUEST -> "Перемещение невозможно: неверный запрос.";
+                        case ENTERPRISE_NOT_FOUND -> "Перемещение невозможно: предприятие не найдено или не принадлежит вам.";
+                        case INSUFFICIENT_STOCK -> "На исходном складе недостаточно предметов.";
+                        case DESTINATION_FULL -> "На целевом складе недостаточно места.";
+                    };
+                    player.sendMessage(net.minecraft.text.Text.literal(message), false);
+                    ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(),
+                                    player.getServer().getOverworld().getTime())));
+                });
+
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.StartRequest.ID,
                 (payload, context) -> {
                     var player = context.player();
