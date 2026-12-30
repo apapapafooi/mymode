@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import ru.econgrowth.economy.money.Money;
 
 import java.io.Reader;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Map;
 
@@ -46,9 +47,15 @@ public final class EnterpriseRecipeDataLoader {
             try (Reader reader = entry.getValue().getReader()) {
                 JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
                 String enterpriseId = requiredString(json, "enterprise");
-                String recipeId = json.has("id")
-                        ? requiredString(json, "id")
-                        : entry.getKey().toString().replace("/enterprise_recipes/", ":");
+                String recipeId;
+                if (json.has("id")) {
+                    recipeId = requiredString(json, "id");
+                } else {
+                    String resourcePath = entry.getKey().getPath()
+                            .substring("enterprise_recipes/".length());
+                    resourcePath = resourcePath.substring(0, resourcePath.length() - ".json".length());
+                    recipeId = Identifier.of(entry.getKey().getNamespace(), resourcePath).toString();
+                }
                 long cycleCost = requiredLong(json, "cycle_cost");
                 if (cycleCost < 0) throw new IllegalArgumentException("cycle_cost cannot be negative");
 
@@ -104,7 +111,7 @@ public final class EnterpriseRecipeDataLoader {
                 || !json.getAsJsonPrimitive(key).isNumber()) {
             throw new IllegalArgumentException("Missing numeric field: " + key);
         }
-        return json.get(key).getAsLong();
+        return new BigDecimal(json.get(key).getAsString()).longValueExact();
     }
 
     private static int requiredPositiveInt(JsonObject json, String key) {
