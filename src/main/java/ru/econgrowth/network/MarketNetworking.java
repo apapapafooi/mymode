@@ -2,24 +2,92 @@ package ru.econgrowth.network;
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.server.network.ServerPlayerEntity;
+import ru.econgrowth.economy.market.BetaMarketService;
+import ru.econgrowth.economy.market.CoreGoodCatalog;
+import ru.econgrowth.economy.market.InventoryMarketSaleService;
 import ru.econgrowth.economy.market.MarketPeriod;
+import ru.econgrowth.economy.market.MinecraftGoodAdapter;
 import ru.econgrowth.persistence.EconomyState;
 
-/** Server-authoritative read-only market snapshot synchronization. */
+/** Server-authoritative market snapshots and manual inventory sales. */
 public final class MarketNetworking {
     private MarketNetworking() {}
 
     public static void register() {
         PayloadTypeRegistry.playC2S().register(
                 MarketPayloads.RequestSnapshot.ID, MarketPayloads.RequestSnapshot.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                MarketPayloads.SellRequest.ID, MarketPayloads.SellRequest.CODEC);
         PayloadTypeRegistry.playS2C().register(
                 MarketPayloads.Snapshot.ID, MarketPayloads.Snapshot.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(MarketPayloads.RequestSnapshot.ID,
                 (payload, context) -> sendSnapshot(context.player()));
+
+        ServerPlayNetworking.registerGlobalReceiver(MarketPayloads.SellRequest.ID,
+                (payload, context) -> handleSale(context.player(), payload.quantity()));
     }
 
-    private static void sendSnapshot(net.minecraft.server.network.ServerPlayerEntity player) {
+    private static void handleSale(ServerPlayerEntity player, int quantity) {
+        EconomyState economy = EconomyState.get(player.getServer());
+        MarketPeriod period = economy.marketPeriod();
+        var prices = economy.marketPriceBook(CoreGoodCatalog.catalog()).orElse(null);
+        if (period == null || prices == null) {
+            sendResult(player, "Рынок ещё запускается. Попробуй через секунду.");
+            return;
+        }
+
+        InventoryMarketSaleService.Result result = InventoryMarketSaleService.sell(
+                player,
+                economy,
+                new MinecraftGoodAdapter(CoreGoodCatalog.catalog()),
+                prices,
+                period,
+                BetaMarketService.manualSaleCommission(),
+                quantity,
+                player.getServer().getOverworld().getTime() / 24_000L);
+
+        if (result.accepted()) {
+            var sale = result.sale();
+            sendResult(player, "Продано: " + sale.quantity()
+                    + " шт. Выручка " + money(sale.gross())
+                    + ", комиссия " + money(sale.commission())
+                    + ", получено " + money(sale.netProceeds()) + ".");
+        } else {
+            sendResult(player, rejectionMessage(result.rejection()));
+        }
+        sendSnapshot(player);
+    }
+
+    private static String rejectionMessage(InventoryMarketSaleService.Rejection rejection) {
+        return switch (rejection) {
+            case INVALID_QUANTITY -> "Укажи корректное количество.";
+            case UNSUPPORTED_ITEM -> "Этот предмет не торгуется на рынке.";
+            case NO_QUOTE -> "Для этого товара нет котировки.";
+            case QUOTE_DEMAND_LIMIT, DEMAND_LIMIT -> "На этот товар временно исчерпан спрос.";
+            case INSUFFICIENT_ITEMS -> "В инвентаре недостаточно таких предметов.";
+            case INVENTORY_CHANGED -> "Инвентарь изменился. Повтори операцию.";
+            case ACCOUNT_NOT_READY -> "Банковский счёт не готов.";
+            case NO_DEMAND -> "На рынке сейчас нет спроса на этот товар.";
+            case MARKET_CASH_LIMIT -> "У рынка закончился денежный бюджет на этот период.";
+            case AMOUNT_OVERFLOW -> "Сумма сделки слишком велика.";
+            case INVALID_REQUEST -> "Сделка отклонена.";
+        };
+    }
+
+    private static String money(ru.econgrowth.economy.money.Money amount) {
+        long units = amount.units();
+        return (units / 100) + "." + String.format(java.util.Locale.ROOT, "%02d", units % 100)
+                + " мон.";
+    }
+
+    private static void sendResult(ServerPlayerEntity player, String message) {
+        long balance = EconomyState.get(player.getServer()).balanceOfPlayer(player.getUuid()).units();
+        ServerPlayNetworking.send(player, new BankingPayloads.BankUpdate(balance, message));
+    }
+
+    private static void sendSnapshot(ServerPlayerEntity player) {
         EconomyState economy = EconomyState.get(player.getServer());
         MarketPeriod period = economy.marketPeriod();
         String snapshot = MarketSnapshotFormatter.format(
