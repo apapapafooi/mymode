@@ -15,6 +15,8 @@ import ru.econgrowth.economy.ledger.TransferResult;
 import ru.econgrowth.economy.money.Money;
 import ru.econgrowth.economy.market.MarketPeriod;
 import ru.econgrowth.economy.market.MarketTradeService;
+import ru.econgrowth.economy.market.MarketPriceBook;
+import ru.econgrowth.economy.market.GoodCatalog;
 import ru.econgrowth.economy.commission.CommissionPolicy;
 
 import java.util.HashMap;
@@ -28,7 +30,7 @@ import java.util.UUID;
  * implement a money-issuance policy; that remains a gameplay decision.
  */
 public final class EconomyState extends PersistentState {
-    private static final int DATA_VERSION = 3;
+    private static final int DATA_VERSION = 4;
     private static final String STORAGE_ID = "econgrowth_economy";
     private static final Type<EconomyState> TYPE =
             new Type<>(EconomyState::new, EconomyState::fromNbt, DataFixTypes.LEVEL);
@@ -36,6 +38,7 @@ public final class EconomyState extends PersistentState {
     private Ledger ledger = new Ledger();
     private RollingTurnover turnover = new RollingTurnover(0);
     private MarketPeriod marketPeriod;
+    private MarketPriceBook.Snapshot marketPriceSnapshot;
 
     public static EconomyState get(MinecraftServer server) {
         return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE, STORAGE_ID);
@@ -141,6 +144,21 @@ public final class EconomyState extends PersistentState {
         markDirty();
     }
 
+    /** Stores the immutable quote revision with the world save. */
+    public void replaceMarketPriceBook(MarketPriceBook priceBook) {
+        java.util.Objects.requireNonNull(priceBook, "priceBook");
+        this.marketPriceSnapshot = priceBook.snapshot();
+        markDirty();
+    }
+
+    /** Rebuilds the validated price book using the currently registered goods catalog. */
+    public java.util.Optional<MarketPriceBook> marketPriceBook(GoodCatalog catalog) {
+        if (marketPriceSnapshot == null) {
+            return java.util.Optional.empty();
+        }
+        return java.util.Optional.of(MarketPriceBook.fromSnapshot(catalog, marketPriceSnapshot));
+    }
+
     public Money turnoverOf(RollingTurnover.Category category) {
         return turnover.turnover(category);
     }
@@ -176,7 +194,7 @@ public final class EconomyState extends PersistentState {
                 }));
         nbt.put("turnover", turnoverEntries);
 
-        if (marketPeriod != null) {
+        if (marketPriceSnapshot != null) {\n            nbt.putLong("market_price_revision", marketPriceSnapshot.revision());\n            NbtList quotes = new NbtList();\n            for (ru.econgrowth.economy.market.MarketQuote quote : marketPriceSnapshot.quotes()) {\n                NbtCompound entry = new NbtCompound();\n                entry.putString("good_id", quote.goodId());\n                entry.putLong("unit_price", quote.unitPrice().units());\n                entry.putLong("available_demand", quote.availableDemand());\n                quotes.add(entry);\n            }\n            nbt.put("market_price_quotes", quotes);\n            nbt.putBoolean("market_price_book_present", true);\n        }\n\n        if (marketPeriod != null) {
             MarketPeriod.Snapshot marketSnapshot = marketPeriod.snapshot();
             nbt.putLong("market_cash_remaining", marketSnapshot.remainingCashBudget().units());
             NbtList marketDemand = new NbtList();
@@ -251,7 +269,7 @@ public final class EconomyState extends PersistentState {
             }
         }
 
-        if (version >= 3 && nbt.getBoolean("market_period_present")) {
+        if (version >= 4 && nbt.getBoolean("market_price_book_present")) {\n            long revision = nbt.getLong("market_price_revision");\n            NbtList quoteEntries = nbt.getList("market_price_quotes", NbtElement.COMPOUND_TYPE);\n            java.util.List<ru.econgrowth.economy.market.MarketQuote> quotes = new java.util.ArrayList<>();\n            java.util.Set<String> seenGoods = new java.util.HashSet<>();\n            for (int i = 0; i < quoteEntries.size(); i++) {\n                NbtCompound entry = quoteEntries.getCompound(i);\n                String goodId = entry.getString("good_id");\n                long unitPrice = entry.getLong("unit_price");\n                long demand = entry.getLong("available_demand");\n                if (goodId.isBlank() || !goodId.contains(":") || unitPrice <= 0 || demand < 0\n                        || !seenGoods.add(goodId)) {\n                    throw new IllegalStateException("Invalid persisted market quote");\n                }\n                quotes.add(new ru.econgrowth.economy.market.MarketQuote(\n                        goodId, Money.of(unitPrice), demand));\n            }\n            try {\n                state.marketPriceSnapshot = new MarketPriceBook.Snapshot(revision, quotes);\n            } catch (IllegalArgumentException exception) {\n                throw new IllegalStateException("Invalid persisted market price book", exception);\n            }\n        }\n\n        if (version >= 3 && nbt.getBoolean("market_period_present")) {
             long cashRemaining = nbt.getLong("market_cash_remaining");
             if (cashRemaining < 0) {
                 throw new IllegalStateException("Negative persisted market cash budget");
