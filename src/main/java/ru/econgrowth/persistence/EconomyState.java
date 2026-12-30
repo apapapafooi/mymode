@@ -270,6 +270,57 @@ public final class EconomyState extends PersistentState {
         return result;
     }
 
+    /**
+     * Directly sells real warehouse items through the global market. The
+     * warehouse is restored exactly if market demand, cash or payment rejects.
+     */
+    public MarketTradeService.SaleResult sellEnterpriseWarehouseGoods(
+            UUID ownerId, UUID enterpriseId, ItemStack prototype, String goodId,
+            long quantity, MarketPriceBook priceBook, CommissionPolicy commissionPolicy,
+            long inGameDay) {
+        java.util.Optional<EnterpriseWarehouse> found = enterpriseWarehouse(ownerId, enterpriseId);
+        if (found.isEmpty()) {
+            return MarketTradeService.SaleResult.rejected(
+                    MarketTradeService.Rejection.WAREHOUSE_NOT_FOUND);
+        }
+        if (marketPeriod == null) {
+            return MarketTradeService.SaleResult.rejected(
+                    MarketTradeService.Rejection.MARKET_UNAVAILABLE);
+        }
+        java.util.Optional<ru.econgrowth.economy.market.MarketQuote> quote =
+                priceBook == null ? java.util.Optional.empty() : priceBook.quote(goodId);
+        if (quote.isEmpty() || quantity <= 0) {
+            return MarketTradeService.SaleResult.rejected(
+                    MarketTradeService.Rejection.INVALID_REQUEST);
+        }
+        if (quantity > quote.get().availableDemand()) {
+            return MarketTradeService.SaleResult.rejected(
+                    MarketTradeService.Rejection.DEMAND_LIMIT);
+        }
+
+        EnterpriseWarehouse warehouse = found.get();
+        if (!warehouse.contains(prototype, Math.toIntExact(quantity))) {
+            return MarketTradeService.SaleResult.rejected(
+                    MarketTradeService.Rejection.INSUFFICIENT_STOCK);
+        }
+        java.util.List<ItemStack> before = warehouse.snapshot();
+        ItemStack removed = warehouse.extract(prototype, Math.toIntExact(quantity));
+        if (removed.isEmpty()) {
+            return MarketTradeService.SaleResult.rejected(
+                    MarketTradeService.Rejection.INSUFFICIENT_STOCK);
+        }
+
+        MarketTradeService.SaleResult result = MarketTradeService.sellEnterpriseGoods(
+                ledger, turnover, accountId(ownerId), marketPeriod, goodId, quantity,
+                quote.get().unitPrice(), commissionPolicy, inGameDay);
+        if (!result.accepted()) {
+            warehouse.restore(before);
+            return result;
+        }
+        markDirty();
+        return result;
+    }
+
     /** Owner-scoped lookup; access is restricted to the enterprise owner. */
     public java.util.Optional<EnterpriseState> enterprise(UUID ownerId, UUID enterpriseId) {
         return enterprises.findOwned(ownerId, enterpriseId);
