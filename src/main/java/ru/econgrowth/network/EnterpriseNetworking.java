@@ -51,6 +51,9 @@ public final class EnterpriseNetworking {
         PayloadTypeRegistry.playC2S().register(
                 EnterprisePayloads.SaleTariffRequest.ID,
                 EnterprisePayloads.SaleTariffRequest.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                EnterprisePayloads.SpecializationRequest.ID,
+                EnterprisePayloads.SpecializationRequest.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.SaleTariffRequest.ID,
                 (payload, context) -> {
                     var player = context.player();
@@ -71,6 +74,34 @@ public final class EnterpriseNetworking {
                                 "Тариф прямой продажи: " + tariff.displayName()
                                         + " (" + (tariff.feeBasisPoints() / 100.0) + "%)."), false);
                     }
+                    ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(),
+                                    player.getServer().getOverworld().getTime())));
+                });
+        ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.SpecializationRequest.ID,
+                (payload, context) -> {
+                    var player = context.player();
+                    var enterpriseId = parseUuid(payload.enterpriseId());
+                    var specialization = ru.econgrowth.economy.enterprise.EnterpriseSpecialization
+                            .fromId(payload.specializationId()).orElse(null);
+                    EconomyState economy = EconomyState.get(player.getServer());
+                    String message;
+                    if (enterpriseId == null || specialization == null) {
+                        message = "Специализация не изменена: некорректный запрос.";
+                    } else {
+                        var result = economy.setEnterpriseSpecialization(
+                                player.getUuid(), enterpriseId, specialization);
+                        message = switch (result) {
+                            case CHANGED -> "Новая специализация: " + specialization.displayName()
+                                    + ". Она применяется к следующим производственным циклам.";
+                            case UNCHANGED -> "Эта специализация уже выбрана.";
+                            case ENTERPRISE_NOT_FOUND -> "Предприятие не найдено или принадлежит другому игроку.";
+                            case MODERNIZATION_REQUIRED -> "Специализации открываются после модернизации до 2 уровня.";
+                            case ACCOUNT_NOT_READY -> "Счёт игрока недоступен.";
+                            case INSUFFICIENT_FUNDS -> "Недостаточно средств для смены специализации.";
+                        };
+                    }
+                    player.sendMessage(net.minecraft.text.Text.literal(message), false);
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
                             EnterpriseSnapshotFormatter.format(economy, player.getUuid(),
                                     player.getServer().getOverworld().getTime())));
