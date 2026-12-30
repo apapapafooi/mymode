@@ -82,6 +82,8 @@ public final class EnterpriseWorldTicker {
                 }
 
                 if (task.type() == EnterpriseCycleScheduler.TaskType.RESUME_RETRY) {
+                    economy.procureEnterpriseInputs(
+                            enterprise.ownerId(), enterprise.id(), profile.get().recipe());
                     EconomyState.EnterpriseResumeStatus status = economy.resumeEnterprise(
                             enterprise.ownerId(), enterprise.id(), profile.get().recipe(),
                             profile.get().cycleCost(), worldTime);
@@ -101,6 +103,8 @@ public final class EnterpriseWorldTicker {
                     continue;
                 }
 
+                economy.procureEnterpriseInputs(
+                        enterprise.ownerId(), enterprise.id(), profile.get().recipe());
                 EnterpriseProductionService.Result production = economy.completeDueEnterpriseCycle(
                         enterprise.ownerId(), enterprise.id(),
                         profile.get().recipe(), profile.get().cycleCost(), worldTime);
