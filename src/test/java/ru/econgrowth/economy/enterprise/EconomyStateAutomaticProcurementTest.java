@@ -124,7 +124,7 @@ class EconomyStateAutomaticProcurementTest {
         assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 3));
         economy.recordMarketSupply("econgrowth:wheat", 20);
         economy.replaceMarketPriceBook(new MarketPriceBook(1, CoreGoodCatalog.catalog(), List.of(
-                new MarketQuote("econgrowth:wheat", Money.of(30), 100))));
+                new MarketQuote("econgrowth:wheat", Money.of(10), 100))));
         assertTrue(economy.setProcurementSettings(owner, enterpriseId,
                 new EnterpriseProcurementSettings(true, Money.of(100), 1)));
         // Leave exactly enough for the gross item price, but not its positive fee.
@@ -134,7 +134,7 @@ class EconomyStateAutomaticProcurementTest {
 
         var result = economy.procureEnterpriseInputs(owner, enterpriseId,
                 new EnterpriseRecipe("econgrowth:test_recipe",
-                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 1)),
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
                         List.of(new ItemStack(Items.BREAD))));
 
         assertEquals(0L, result.purchasedItems());
