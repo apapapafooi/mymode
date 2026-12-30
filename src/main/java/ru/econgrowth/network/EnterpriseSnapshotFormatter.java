@@ -70,7 +70,7 @@ final class EnterpriseSnapshotFormatter {
                     .append("\nПродажи: ").append(formatMoney(businessStats.grossSalesUnits()))
                     .append(" • комиссия ").append(formatMoney(businessStats.commissionUnits()))
                     .append(" • результат ").append(formatSignedMoney(businessStats.netResultUnits()));
-            block.append("\\nЭффективность: средний результат за цикл ")
+            block.append("\nЭффективность: средний результат за цикл ")
                     .append(formatSignedMoney(businessStats.averageNetResultPerCycleUnits()))
                     .append(" • маржа ")
                     .append(String.format(java.util.Locale.ROOT, "%+.2f%%",
@@ -206,7 +206,7 @@ final class EnterpriseSnapshotFormatter {
         }
         return "сохраняйте текущий режим и следите за спросом рынка";
     }
-\n    private static String formatMoney(long units) {
+    private static String formatMoney(long units) {
         return String.format(java.util.Locale.ROOT, "%.2f", units / 100.0);
     }
 
