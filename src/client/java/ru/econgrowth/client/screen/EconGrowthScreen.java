@@ -386,9 +386,15 @@ public final class EconGrowthScreen extends Screen {
                 context.fill(x, y, x + optionWidth, y + 20, 0xE51A2A35);
                 context.drawBorder(x, y, optionWidth, 20, 0xFF718A96);
                 String label = EnterpriseClientState.displayName(option.id());
+                ItemStack enterpriseIcon = option.id().endsWith(":farm")
+                        ? new ItemStack(Items.WHEAT)
+                        : option.id().endsWith(":sawmill") ? new ItemStack(Items.OAK_LOG)
+                        : option.id().endsWith(":bakery") ? new ItemStack(Items.BREAD)
+                        : ItemStack.EMPTY;
+                if (!enterpriseIcon.isEmpty()) context.drawItem(enterpriseIcon, x + 5, y + 2);
                 context.drawText(this.textRenderer,
                         Text.literal(label + " • " + EnterpriseClientState.displayCost(option.cost())),
-                        x + 6, y + 6, 0xF0F5F7, false);
+                        x + (enterpriseIcon.isEmpty() ? 6 : 25), y + 6, 0xF0F5F7, false);
             }
             if (options.isEmpty()) {
                 context.drawText(this.textRenderer,
