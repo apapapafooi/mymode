@@ -340,21 +340,38 @@ public final class EconGrowthScreen extends Screen {
                     Text.literal("Переводы доступны игрокам, находящимся на сервере."),
                     left + 24, top + 198, 0xA8BAC5, false);
         } else if (section == Section.MARKET) {
-            String[] lines = MarketClientState.snapshot().split("\\n");
+            String[] lines = MarketClientState.snapshot().split("\\\\n");
             int lineY = top + 140;
             int row = 0;
             for (String rawLine : lines) {
                 if (rawLine.isBlank() || row >= 11) continue;
                 int y = lineY + row * 16;
-                int rowColor = row == 0 ? 0xE83A4B52
+                boolean heading = rawLine.startsWith("ТОВАРЫ И ЦЕНЫ");
+                int rowColor = heading ? 0xE83A4B52
                         : (row % 2 == 0 ? 0xA91A2A35 : 0x8F13212B);
                 context.fill(left + 20, y - 2, left + width - 20, y + 13, rowColor);
-                ItemStack icon = marketIcon(rawLine);
-                if (!icon.isEmpty()) context.drawItem(icon, left + 27, y - 2);
-                int textX = icon.isEmpty() ? left + 28 : left + 49;
-                int color = row == 0 ? 0xFFE7C879
-                        : rawLine.startsWith("Бюджет") ? 0xFF8FD3A7 : 0xFFE0E8EC;
-                context.drawText(this.textRenderer, Text.literal(rawLine), textX, y, color, false);
+                if (heading) {
+                    context.drawText(this.textRenderer, Text.literal(rawLine),
+                            left + 28, y, 0xFFE7C879, false);
+                } else if (rawLine.contains("  ·  ") && rawLine.contains("спрос:")) {
+                    String[] columns = rawLine.split("  ·  ", 3);
+                    ItemStack icon = marketIcon(rawLine);
+                    if (!icon.isEmpty()) context.drawItem(icon, left + 27, y - 2);
+                    String name = columns[0];
+                    String price = columns.length > 1 ? columns[1] : "";
+                    String demand = columns.length > 2 ? columns[2] : "";
+                    String shortName = this.textRenderer.trimToWidth(name, 150);
+                    context.drawText(this.textRenderer, Text.literal(shortName),
+                            left + 49, y, 0xFFE0E8EC, false);
+                    context.drawText(this.textRenderer, Text.literal(price),
+                            left + width - 205, y, 0xFFE7C879, false);
+                    context.drawText(this.textRenderer, Text.literal(demand),
+                            left + width - 105, y, 0xFF8FD3A7, false);
+                } else {
+                    context.drawText(this.textRenderer, Text.literal(rawLine),
+                            left + 28, y, rawLine.startsWith("Бюджет")
+                                    ? 0xFF8FD3A7 : 0xFFE0E8EC, false);
+                }
                 row++;
             }
         } else if (section == Section.ENTERPRISES) {
