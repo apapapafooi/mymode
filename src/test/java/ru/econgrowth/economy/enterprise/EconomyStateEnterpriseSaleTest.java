@@ -72,6 +72,30 @@ class EconomyStateEnterpriseSaleTest {
     }
 
     @Test
+    void ownerSelectedTariffControlsManualEnterpriseSaleCommission() {
+        EnterpriseSaleTariff[] tariffs = {
+                EnterpriseSaleTariff.ECONOMY,
+                EnterpriseSaleTariff.STANDARD,
+                EnterpriseSaleTariff.PREMIUM
+        };
+        long[] expectedFees = {20, 30, 40};
+        for (int i = 0; i < tariffs.length; i++) {
+            TestFixture fixture = fixture(1_000);
+            assertTrue(fixture.economy.setEnterpriseSaleTariff(
+                    fixture.owner, fixture.enterpriseId, tariffs[i]));
+
+            MarketTradeService.SaleResult result = fixture.economy.sellEnterpriseWarehouseGoods(
+                    fixture.owner, fixture.enterpriseId, new ItemStack(Items.WHEAT),
+                    "econgrowth:wheat", 5, CoreGoodCatalog.catalog(),
+                    fixture.economy.marketPriceBook(CoreGoodCatalog.catalog()).orElseThrow(),
+                    fixture.economy.enterpriseDirectSaleCommission(fixture.owner, fixture.enterpriseId), 0);
+
+            assertTrue(result.accepted());
+            assertEquals(Money.of(expectedFees[i]), result.commission(), tariffs[i].id());
+        }
+    }
+
+    @Test
     void rejectedSaleRestoresWarehouseAndDoesNotCreditOrRecordSupply() {
         TestFixture fixture = fixture(100);
         Money balanceBefore = fixture.economy.balanceOfPlayer(fixture.owner);
