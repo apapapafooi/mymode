@@ -131,7 +131,7 @@ public final class MarketNetworking {
         EconomyState economy = EconomyState.get(player.getServer());
         MarketPeriod period = economy.marketPeriod();
         String snapshot = MarketSnapshotFormatter.format(
-                economy.marketPriceSnapshot().orElse(null), period);
+                economy.marketPriceSnapshot().orElse(null), period, economy.marketSignalsSnapshot());
         ServerPlayNetworking.send(player, new MarketPayloads.Snapshot(snapshot));
     }
 }
