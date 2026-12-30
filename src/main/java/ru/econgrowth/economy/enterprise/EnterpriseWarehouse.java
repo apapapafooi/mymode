@@ -124,25 +124,38 @@ public final class EnterpriseWarehouse {
             return 0;
         }
 
-        int remaining = quantity;
-        for (int i = 0; i < inventory.main.size() && remaining > 0; i++) {
-            ItemStack stack = inventory.main.get(i);
-            if (!ItemStack.areItemsAndComponentsEqual(stack, prototype)) {
-                continue;
+        List<ItemStack> warehouseBefore = snapshot();
+        List<ItemStack> inventoryBefore = new ArrayList<>(inventory.main.size());
+        for (ItemStack stack : inventory.main) inventoryBefore.add(stack.copy());
+        try {
+            int remaining = quantity;
+            for (int i = 0; i < inventory.main.size() && remaining > 0; i++) {
+                ItemStack stack = inventory.main.get(i);
+                if (!ItemStack.areItemsAndComponentsEqual(stack, prototype)) {
+                    continue;
+                }
+                int moved = Math.min(stack.getCount(), remaining);
+                stack.decrement(moved);
+                remaining -= moved;
+                if (stack.isEmpty()) {
+                    inventory.main.set(i, ItemStack.EMPTY);
+                }
             }
-            int moved = Math.min(stack.getCount(), remaining);
-            stack.decrement(moved);
-            remaining -= moved;
-            if (stack.isEmpty()) {
-                inventory.main.set(i, ItemStack.EMPTY);
+            if (remaining != 0) {
+                throw new IllegalStateException("Player inventory changed during server-thread deposit");
             }
-        }
 
-        ItemStack remainder = insert(prototype.copyWithCount(quantity));
-        if (!remainder.isEmpty()) {
-            throw new IllegalStateException("Warehouse capacity changed during server-thread transfer");
+            ItemStack remainder = insert(prototype.copyWithCount(quantity));
+            if (!remainder.isEmpty()) {
+                throw new IllegalStateException("Warehouse capacity changed during server-thread transfer");
+            }
+            inventory.markDirty();
+            return quantity;
+        } catch (RuntimeException exception) {
+            restore(warehouseBefore);
+            restorePlayerInventory(inventory, inventoryBefore);
+            throw exception;
         }
-        return quantity;
     }
 
     /** Transfers warehouse goods into player inventory, respecting inventory capacity. */
