@@ -145,7 +145,7 @@ For every issue, send:
 - `latest.log` after reproducing the issue.
 - Whether the issue survives a full game restart.
 
-**Important:** a successful CI build confirms compilation and automated test execution only. The Minecraft-registry-dependent `EnterpriseWarehouseTest` and `EnterpriseProductionServiceTest` classes are disabled in the current unit-test environment and are not counted as passing. The scheduler suite does run in CI and covers bounded processing, stale-task invalidation, recovery retries after rebuilding from persisted snapshots, and zero-budget polling. The inventory, NBT registry codec, live datapack reload, GUI layout and real world-save/reload paths still need this in-game pass.
+**Important:** a successful CI build confirms compilation and automated test execution only; it does not replace the in-game checks above. The Minecraft-registry-dependent `EnterpriseWarehouseTest` and `EnterpriseProductionServiceTest` now run in CI through the Fabric Loader JUnit test runtime and Loom's mapped main/client classpaths. The inventory, NBT registry codec, live datapack reload, GUI layout and real world-save/reload paths still need this in-game pass.
 
 
 ### CI checkpoint — 2026-12-30
@@ -162,3 +162,12 @@ For every issue, send:
 - The scheduler suite now includes recovery of `WAITING_FOR_RESUME` enterprises after rebuilding its transient queue following a server restart.
 - Verified Beta-1 artifact `18266215411` contains `econgrowth-0.1.0-beta.jar` (263,779 bytes; SHA-256 `e7934edf5affa0e117f093b7bdb3496e9826b4828dccf103c47630b8b9ac66dc`). The archive digest is `a5ffa2b98e6e190a835fe8085f912235ccd61eca83e23b99766109cf3193cc8f`.
 - These checks confirm CI and package integrity only. Complete sections 1–8 in a real Minecraft 1.21.1 Fabric world before calling the beta release-ready.
+
+
+### CI checkpoint — 2026-12-30 (Fabric-backed enterprise tests enabled)
+
+- Verified successful GitHub Actions run `52812080424`, commit `881134c8d0dd17f536ffe8969824f0726d8f488c`.
+- JUnit XML report: 137 tests, 137 executed, 0 skipped, 0 failures, 0 errors. This includes all six `EnterpriseWarehouseTest` cases and all six `EnterpriseProductionServiceTest` cases.
+- Fabric Loader JUnit plus the Loom-mapped main/client test classpaths allow Minecraft item registries to initialize in the unit-test runtime. The production test assertions were corrected to compare ItemStack item/components/count rather than object identity; the output-capacity fixture now correctly fills all available slots.
+- Downloaded Beta-1 artifact `18267440061`; verified `econgrowth-0.1.0-beta.jar` is 263,779 bytes, passes ZIP integrity, has mod id `econgrowth`, version `0.1.0-beta`, Minecraft `~1.21.1`, Fabric Loader `>=0.16.9`, and Java `>=21`. JAR SHA-256: `e7934edf5affa0e117f093b7bdb3496e9826b4828dccf103c47630b8b9ac66dc`; downloaded artifact ZIP SHA-256: `e7d2657dbf07aa4d7491507c136abe23e0f3424a1453f115d85d7a6ac0d26194`.
+- Automated tests and package integrity are verified. Real Minecraft 1.21.1 gameplay, GUI and world-save/reload checks in sections 1–8 remain mandatory before calling Beta-1 release-ready.
