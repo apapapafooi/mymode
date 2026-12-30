@@ -26,6 +26,7 @@ import ru.econgrowth.economy.market.MarketSignals;
 import ru.econgrowth.economy.market.MarketPriceUpdater;
 import ru.econgrowth.economy.market.MarketQuote;
 import ru.econgrowth.economy.market.GoodCatalog;
+import ru.econgrowth.economy.market.GoodDefinition;
 import ru.econgrowth.economy.commission.CommissionPolicy;
 import ru.econgrowth.economy.enterprise.EnterpriseRegistry;
 import ru.econgrowth.economy.enterprise.EnterpriseState;
@@ -33,6 +34,7 @@ import ru.econgrowth.economy.enterprise.EnterpriseUpgradePlan;
 import ru.econgrowth.economy.enterprise.EnterpriseWarehouse;
 import ru.econgrowth.economy.enterprise.EnterpriseRecipe;
 import ru.econgrowth.economy.enterprise.EnterpriseRecipeCatalog;
+import ru.econgrowth.economy.enterprise.EnterpriseAutoSaleSettings;
 import ru.econgrowth.economy.enterprise.EnterpriseProductionService;
 
 import java.util.HashMap;
@@ -51,7 +53,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 12;
+    private static final int DATA_VERSION = 13;
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
     public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
@@ -66,6 +68,7 @@ public final class EconomyState extends PersistentState {
     private EnterpriseRegistry enterprises = new EnterpriseRegistry();
     private final Map<UUID, EnterpriseWarehouse> enterpriseWarehouses = new HashMap<>();
     private final Map<UUID, ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings> procurementSettings = new HashMap<>();
+    private final Map<UUID, EnterpriseAutoSaleSettings> autoSaleSettings = new HashMap<>();
     private static final int MAX_PROCUREMENT_EVENTS = 128;
     private final java.util.ArrayDeque<ProcurementEvent> procurementEvents = new java.util.ArrayDeque<>();
     private final Map<UUID, Long> procurementNextAllowedTick = new HashMap<>();
@@ -650,6 +653,24 @@ public final class EconomyState extends PersistentState {
         markDirty();
         return true;
     }
+    /** Returns owner-scoped automatic sale limits, disabled by default. */
+    public EnterpriseAutoSaleSettings autoSaleSettings(UUID ownerId, UUID enterpriseId) {
+        if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) {
+            return EnterpriseAutoSaleSettings.disabled();
+        }
+        return autoSaleSettings.getOrDefault(enterpriseId, EnterpriseAutoSaleSettings.disabled());
+    }
+
+    /** Updates automatic sale limits only for the enterprise owner. */
+    public boolean setAutoSaleSettings(
+            UUID ownerId, UUID enterpriseId, EnterpriseAutoSaleSettings settings) {
+        java.util.Objects.requireNonNull(settings, "settings");
+        if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) return false;
+        autoSaleSettings.put(enterpriseId, settings);
+        markDirty();
+        return true;
+    }
+
     /** Returns the owner's real warehouse; never exposes another player's storage. */
     public java.util.Optional<EnterpriseWarehouse> enterpriseWarehouse(UUID ownerId, UUID enterpriseId) {
         if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) {
@@ -1108,6 +1129,80 @@ public final class EconomyState extends PersistentState {
         return result;
     }
 
+    /**
+     * Sells only supported market goods above the configured warehouse reserve.
+     * The per-cycle item cap, remaining demand and global market cash budget are
+     * all applied before each existing atomic sale transaction.
+     */
+    public EnterpriseAutoSaleResult autoSellEnterpriseSurplus(
+            UUID ownerId, UUID enterpriseId, GoodCatalog catalog,
+            MarketPriceBook priceBook, CommissionPolicy commissionPolicy, long inGameDay) {
+        EnterpriseAutoSaleSettings settings = autoSaleSettings(ownerId, enterpriseId);
+        if (!settings.enabled()) {
+            return new EnterpriseAutoSaleResult(0L, Money.ZERO, 0,
+                    EnterpriseAutoSaleStatus.DISABLED);
+        }
+        var warehouseOptional = enterpriseWarehouse(ownerId, enterpriseId);
+        if (warehouseOptional.isEmpty()) {
+            return new EnterpriseAutoSaleResult(0L, Money.ZERO, 0,
+                    EnterpriseAutoSaleStatus.ENTERPRISE_NOT_FOUND);
+        }
+        if (marketPeriod == null || catalog == null || priceBook == null || commissionPolicy == null) {
+            return new EnterpriseAutoSaleResult(0L, Money.ZERO, 0,
+                    EnterpriseAutoSaleStatus.MARKET_UNAVAILABLE);
+        }
+
+        EnterpriseWarehouse warehouse = warehouseOptional.get();
+        long remainingLimit = settings.maximumItemsPerCycle();
+        long soldItems = 0L;
+        Money netProceeds = Money.ZERO;
+        int goodsSold = 0;
+        List<GoodDefinition> orderedGoods = catalog.all().stream()
+                .sorted(java.util.Comparator.comparing(GoodDefinition::id)).toList();
+        for (GoodDefinition good : orderedGoods) {
+            if (remainingLimit <= 0) break;
+            var itemId = Identifier.tryParse(good.itemId());
+            if (itemId == null) continue;
+            var item = Registries.ITEM.getOrEmpty(itemId).orElse(null);
+            if (item == null) continue;
+
+            ItemStack prototype = new ItemStack(item);
+            long surplus = Math.max(0L, (long) warehouse.count(prototype) - settings.reservePerGood());
+            if (surplus <= 0) continue;
+            var quote = priceBook.quote(good.id());
+            if (quote.isEmpty() || quote.get().unitPrice().units() <= 0) continue;
+            long demand = Math.min(quote.get().availableDemand(), marketPeriod.remainingDemand(good.id()));
+            long cashCapacity = marketPeriod.remainingCashBudget().units()
+                    / quote.get().unitPrice().units();
+            long quantity = Math.min(surplus,
+                    Math.min(remainingLimit, Math.min(demand, cashCapacity)));
+            if (quantity <= 0) continue;
+
+            MarketTradeService.SaleResult sale = sellEnterpriseWarehouseGoods(
+                    ownerId, enterpriseId, prototype, good.id(), quantity,
+                    catalog, priceBook, commissionPolicy, inGameDay);
+            if (!sale.accepted()) continue;
+            soldItems = Math.addExact(soldItems, sale.quantity());
+            remainingLimit -= sale.quantity();
+            netProceeds = netProceeds.plus(sale.netProceeds());
+            goodsSold++;
+        }
+        return new EnterpriseAutoSaleResult(soldItems, netProceeds, goodsSold,
+                soldItems > 0 ? EnterpriseAutoSaleStatus.SOLD : EnterpriseAutoSaleStatus.NO_SURPLUS);
+    }
+
+    public enum EnterpriseAutoSaleStatus {
+        SOLD, NO_SURPLUS, DISABLED, ENTERPRISE_NOT_FOUND, MARKET_UNAVAILABLE
+    }
+
+    public record EnterpriseAutoSaleResult(
+            long soldItems, Money netProceeds, int goodsSold, EnterpriseAutoSaleStatus status) {
+        public EnterpriseAutoSaleResult {
+            java.util.Objects.requireNonNull(netProceeds, "netProceeds");
+            java.util.Objects.requireNonNull(status, "status");
+        }
+    }
+
     /** Owner-scoped lookup; access is restricted to the enterprise owner. */
     public java.util.Optional<EnterpriseState> enterprise(UUID ownerId, UUID enterpriseId) {
         return enterprises.findOwned(ownerId, enterpriseId);
@@ -1462,6 +1557,16 @@ public final class EconomyState extends PersistentState {
             procurementEntries.add(setting);
         });
         nbt.put("enterprise_procurement", procurementEntries);
+        NbtList autoSaleEntries = new NbtList();
+        autoSaleSettings.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+            NbtCompound setting = new NbtCompound();
+            setting.putString("enterprise_id", entry.getKey().toString());
+            setting.putBoolean("enabled", entry.getValue().enabled());
+            setting.putInt("reserve_per_good", entry.getValue().reservePerGood());
+            setting.putInt("maximum_items_per_cycle", entry.getValue().maximumItemsPerCycle());
+            autoSaleEntries.add(setting);
+        });
+        nbt.put("enterprise_auto_sale", autoSaleEntries);
         NbtList enterpriseEntries = new NbtList();
         for (EnterpriseState.Snapshot enterprise : enterprises.snapshot()) {
             NbtCompound entry = new NbtCompound();
@@ -1766,6 +1871,24 @@ public final class EconomyState extends PersistentState {
                     }
                 } catch (IllegalArgumentException | NullPointerException exception) {
                     throw new IllegalStateException("Invalid persisted enterprise procurement setting", exception);
+                }
+            }
+        }
+        if (version >= 13) {
+            NbtList settings = nbt.getList("enterprise_auto_sale", NbtElement.COMPOUND_TYPE);
+            for (int i = 0; i < settings.size(); i++) {
+                NbtCompound entry = settings.getCompound(i);
+                try {
+                    UUID enterpriseId = UUID.fromString(entry.getString("enterprise_id"));
+                    EnterpriseAutoSaleSettings setting = new EnterpriseAutoSaleSettings(
+                            entry.getBoolean("enabled"), entry.getInt("reserve_per_good"),
+                            entry.getInt("maximum_items_per_cycle"));
+                    if (state.enterprises.find(enterpriseId).isEmpty()
+                            || state.autoSaleSettings.putIfAbsent(enterpriseId, setting) != null) {
+                        throw new IllegalStateException("Invalid or duplicate enterprise auto-sale setting");
+                    }
+                } catch (IllegalArgumentException | NullPointerException exception) {
+                    throw new IllegalStateException("Invalid persisted enterprise auto-sale setting", exception);
                 }
             }
         }
