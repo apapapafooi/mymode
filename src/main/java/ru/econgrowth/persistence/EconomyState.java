@@ -18,6 +18,9 @@ import ru.econgrowth.economy.market.MarketTradeService;
 import ru.econgrowth.economy.market.MarketPriceBook;
 import ru.econgrowth.economy.market.GoodCatalog;
 import ru.econgrowth.economy.commission.CommissionPolicy;
+import ru.econgrowth.economy.enterprise.EnterpriseRegistry;
+import ru.econgrowth.economy.enterprise.EnterpriseState;
+import ru.econgrowth.economy.enterprise.EnterpriseUpgradePlan;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -30,7 +33,7 @@ import java.util.UUID;
  * implement a money-issuance policy; that remains a gameplay decision.
  */
 public final class EconomyState extends PersistentState {
-    private static final int DATA_VERSION = 4;
+    private static final int DATA_VERSION = 5;
     private static final String STORAGE_ID = "econgrowth_economy";
     private static final Type<EconomyState> TYPE =
             new Type<>(EconomyState::new, EconomyState::fromNbt, DataFixTypes.LEVEL);
@@ -39,6 +42,7 @@ public final class EconomyState extends PersistentState {
     private RollingTurnover turnover = new RollingTurnover(0);
     private MarketPeriod marketPeriod;
     private MarketPriceBook.Snapshot marketPriceSnapshot;
+    private EnterpriseRegistry enterprises = new EnterpriseRegistry();
 
     public static EconomyState get(MinecraftServer server) {
         return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE, STORAGE_ID);
@@ -164,6 +168,37 @@ public final class EconomyState extends PersistentState {
         return java.util.Optional.of(MarketPriceBook.fromSnapshot(catalog, marketPriceSnapshot));
     }
 
+    /** Adds a newly purchased virtual enterprise to this world save. */
+    public void addEnterprise(EnterpriseState enterprise) {
+        enterprises.add(enterprise);
+        markDirty();
+    }
+
+    /** Owner-scoped lookup; a client cannot inspect another player's enterprise. */
+    public java.util.Optional<EnterpriseState> enterprise(UUID ownerId, UUID enterpriseId) {
+        return enterprises.findOwned(ownerId, enterpriseId);
+    }
+
+    public java.util.List<EnterpriseState.Snapshot> enterprisesOf(UUID ownerId) {
+        return enterprises.snapshotsForOwner(ownerId);
+    }
+
+    public boolean removeEnterprise(UUID ownerId, UUID enterpriseId) {
+        boolean removed = enterprises.removeOwned(ownerId, enterpriseId);
+        if (removed) {
+            markDirty();
+        }
+        return removed;
+    }
+
+    /**
+     * Must be called after mutating an EnterpriseState obtained through
+     * enterprise(); this keeps PersistentState dirty tracking explicit.
+     */
+    public void markEnterpriseChanges() {
+        markDirty();
+    }
+
     public Money turnoverOf(RollingTurnover.Category category) {
         return turnover.turnover(category);
     }
@@ -212,6 +247,41 @@ public final class EconomyState extends PersistentState {
             nbt.put("market_price_quotes", quotes);
             nbt.putBoolean("market_price_book_present", true);
         }
+
+        NbtList enterpriseEntries = new NbtList();
+        for (EnterpriseState.Snapshot enterprise : enterprises.snapshot()) {
+            NbtCompound entry = new NbtCompound();
+            entry.putString("id", enterprise.id().toString());
+            entry.putString("owner_id", enterprise.ownerId().toString());
+            entry.putString("definition_id", enterprise.definitionId());
+            entry.putInt("level", enterprise.level());
+            entry.putString("status", enterprise.status().name());
+            if (enterprise.stopReason() != null) {
+                entry.putString("stop_reason", enterprise.stopReason().name());
+            }
+            entry.putLong("next_cycle_tick", enterprise.nextCycleTick());
+            EnterpriseState.Upgrade upgrade = enterprise.upgrade();
+            if (upgrade != null) {
+                EnterpriseUpgradePlan plan = upgrade.plan();
+                entry.putBoolean("upgrade_present", true);
+                entry.putInt("upgrade_target_level", plan.targetLevel());
+                entry.putLong("upgrade_duration_ticks", plan.durationTicks());
+                entry.putLong("upgrade_cycle_duration_ticks", plan.nextCycleDurationTicks());
+                entry.putInt("upgrade_output_multiplier_bps", plan.outputMultiplierBasisPoints());
+                entry.putLong("upgrade_money_cost", plan.moneyCost().units());
+                entry.putLong("upgrade_completes_at", upgrade.completesAtServerTick());
+                NbtList resourceCosts = new NbtList();
+                plan.resourceCosts().forEach((resourceId, quantity) -> {
+                    NbtCompound resource = new NbtCompound();
+                    resource.putString("id", resourceId);
+                    resource.putLong("quantity", quantity);
+                    resourceCosts.add(resource);
+                });
+                entry.put("upgrade_resources", resourceCosts);
+            }
+            enterpriseEntries.add(entry);
+        }
+        nbt.put("enterprises", enterpriseEntries);
 
         if (marketPeriod != null) {
             MarketPeriod.Snapshot marketSnapshot = marketPeriod.snapshot();
@@ -285,6 +355,60 @@ public final class EconomyState extends PersistentState {
                         new RollingTurnover.Snapshot(currentDay, windowDays, daily));
             } catch (IllegalArgumentException exception) {
                 throw new IllegalStateException("Invalid persisted turnover data", exception);
+            }
+        }
+
+        if (version >= 5) {
+            NbtList enterpriseEntries = nbt.getList("enterprises", NbtElement.COMPOUND_TYPE);
+            java.util.List<EnterpriseState.Snapshot> enterpriseSnapshots = new java.util.ArrayList<>();
+            java.util.Set<UUID> enterpriseIds = new java.util.HashSet<>();
+            for (int i = 0; i < enterpriseEntries.size(); i++) {
+                NbtCompound entry = enterpriseEntries.getCompound(i);
+                try {
+                    UUID id = UUID.fromString(entry.getString("id"));
+                    UUID ownerId = UUID.fromString(entry.getString("owner_id"));
+                    String definitionId = entry.getString("definition_id");
+                    int level = entry.getInt("level");
+                    EnterpriseState.Status status = EnterpriseState.Status.valueOf(entry.getString("status"));
+                    String reasonValue = entry.getString("stop_reason");
+                    EnterpriseState.StopReason reason = reasonValue.isBlank()
+                            ? null : EnterpriseState.StopReason.valueOf(reasonValue);
+                    long nextCycleTick = entry.getLong("next_cycle_tick");
+                    EnterpriseState.Upgrade upgrade = null;
+                    if (entry.getBoolean("upgrade_present")) {
+                        NbtList resourceEntries = entry.getList("upgrade_resources", NbtElement.COMPOUND_TYPE);
+                        Map<String, Long> resourceCosts = new HashMap<>();
+                        for (int j = 0; j < resourceEntries.size(); j++) {
+                            NbtCompound resource = resourceEntries.getCompound(j);
+                            String resourceId = resource.getString("id");
+                            long quantity = resource.getLong("quantity");
+                            if (resourceCosts.putIfAbsent(resourceId, quantity) != null) {
+                                throw new IllegalStateException("Duplicate enterprise upgrade resource");
+                            }
+                        }
+                        EnterpriseUpgradePlan plan = new EnterpriseUpgradePlan(
+                                entry.getInt("upgrade_target_level"),
+                                entry.getLong("upgrade_duration_ticks"),
+                                entry.getLong("upgrade_cycle_duration_ticks"),
+                                entry.getInt("upgrade_output_multiplier_bps"),
+                                Money.of(entry.getLong("upgrade_money_cost")),
+                                resourceCosts);
+                        upgrade = new EnterpriseState.Upgrade(
+                                plan, entry.getLong("upgrade_completes_at"));
+                    }
+                    if (!enterpriseIds.add(id)) {
+                        throw new IllegalStateException("Duplicate persisted enterprise id: " + id);
+                    }
+                    enterpriseSnapshots.add(new EnterpriseState.Snapshot(
+                            id, ownerId, definitionId, level, status, reason, nextCycleTick, upgrade));
+                } catch (IllegalArgumentException | NullPointerException exception) {
+                    throw new IllegalStateException("Invalid persisted enterprise state", exception);
+                }
+            }
+            try {
+                state.enterprises = EnterpriseRegistry.fromSnapshot(enterpriseSnapshots);
+            } catch (IllegalArgumentException exception) {
+                throw new IllegalStateException("Invalid persisted enterprise registry", exception);
             }
         }
 
