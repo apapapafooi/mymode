@@ -1045,6 +1045,18 @@ public final class EconomyState extends PersistentState {
                 stop = available <= 0 ? ProcurementStop.MARKET_OUT_OF_STOCK : ProcurementStop.SPEND_LIMIT;
                 continue;
             }
+
+            // Keep each ingredient purchase atomic: do not buy a smaller batch
+            // merely because the player's wallet cannot cover the planned batch.
+            long remainingFunds = balanceOfPlayer(ownerId).units() - spent.units();
+            long walletAffordable = maximumAffordableProcurementQuantity(
+                    quantity, quote.unitPrice(), Money.of(Math.max(0L, remainingFunds)),
+                    procurementCommission,
+                    turnover.turnover(RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE));
+            if (walletAffordable < quantity) {
+                stop = ProcurementStop.INSUFFICIENT_FUNDS;
+                continue;
+            }
             var purchase = purchaseEnterpriseGoods(
                     ownerId, enterpriseId, good.id(), quantity, quote.unitPrice(), prototype,
                     procurementCommission, Math.max(0L, worldTime) / 24_000L);
