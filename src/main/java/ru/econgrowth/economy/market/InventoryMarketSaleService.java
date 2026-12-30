@@ -115,7 +115,15 @@ public final class InventoryMarketSaleService {
     private static void restore(ServerPlayerEntity player, List<RemovedStack> removedStacks) {
         for (int i = removedStacks.size() - 1; i >= 0; i--) {
             RemovedStack removed = removedStacks.get(i);
-            player.getInventory().setStack(removed.slot(), removed.stack());
+            ItemStack current = player.getInventory().getStack(removed.slot());
+            if (current.isEmpty()) {
+                player.getInventory().setStack(removed.slot(), removed.stack());
+            } else if (ItemStack.areItemsAndComponentsEqual(current, removed.stack())
+                    && current.getCount() + removed.stack().getCount() <= current.getMaxCount()) {
+                current.increment(removed.stack().getCount());
+            } else {
+                throw new IllegalStateException("Cannot restore inventory after rejected market sale");
+            }
         }
         player.getInventory().markDirty();
     }
