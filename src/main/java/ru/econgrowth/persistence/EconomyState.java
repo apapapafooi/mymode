@@ -10,6 +10,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.world.PersistentState;
 import ru.econgrowth.economy.ledger.AccountId;
 import ru.econgrowth.economy.ledger.Ledger;
+import ru.econgrowth.economy.ledger.TransferResult;
 import ru.econgrowth.economy.money.Money;
 
 import java.util.HashMap;
@@ -52,8 +53,13 @@ public final class EconomyState extends PersistentState {
         return ledger.balanceOf(id);
     }
 
-    public Ledger ledger() {
-        return ledger;
+    /** Server-side transfer boundary. Successful mutations are marked for world saving. */
+    public TransferResult transfer(AccountId from, AccountId to, Money amount) {
+        TransferResult result = ledger.transfer(from, to, amount);
+        if (result.succeeded()) {
+            markDirty();
+        }
+        return result;
     }
 
     @Override
