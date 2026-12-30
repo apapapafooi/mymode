@@ -1,0 +1,125 @@
+# EconGrowth Beta-1 — owner test checklist
+
+Target: Minecraft 1.21.1 · Fabric · Java 21  
+Build: `econgrowth-0.1.0-beta.jar`  
+Primary target: a fresh singleplayer world. Use a copy of any existing world before testing persistence.
+
+This checklist is for the first playable beta. Automated tests and CI do not replace these in-game checks.
+
+## 1. Install and launch
+
+- [ ] Back up the world you intend to use.
+- [ ] Install the JAR in the Fabric 1.21.1 instance with Fabric API installed.
+- [ ] Launch the game and create a **new** world for the first test.
+- [ ] Confirm there is no startup crash and no EconGrowth error in the log.
+- [ ] Press **O**. The EconGrowth menu should open.
+- [ ] Close and reopen the menu; confirm it remains responsive.
+
+Expected: the mod initializes on both client and integrated server. The menu key is O.
+
+## 2. First account and starter grant
+
+- [ ] Open the menu after joining the new world.
+- [ ] Confirm the starting balance is **75.00 coins**.
+- [ ] Leave and rejoin the same world.
+- [ ] Confirm the balance did not receive another starter grant.
+- [ ] Restart Minecraft and re-open the world.
+- [ ] Confirm the balance is still unchanged.
+
+Expected: the 75-coin grant is issued once per player UUID per world and persisted. Do not use a world that already received an older development grant to judge the fresh-world starting balance.
+
+## 3. Market and inventory sale
+
+The Beta-1 market supports wheat, bread, carrots, potatoes, oak logs, stone, iron ingots and copper ingots.
+
+- [ ] Open the market section and inspect all listed goods, prices and demand.
+- [ ] Put a supported good in the selected hotbar slot / hand as required by the UI.
+- [ ] Enter a small sale quantity and sell.
+- [ ] Confirm the inventory count decreases by exactly the accepted quantity.
+- [ ] Confirm the balance increases by the displayed net proceeds.
+- [ ] Try selling more than the available inventory; the request must not create items or money.
+- [ ] Try selling a good with exhausted demand or after the market cash budget is depleted (if reachable); rejected quantity must remain in inventory.
+- [ ] Wait for a market period boundary (12,000 world ticks; about 10 minutes at normal tick rate) and confirm demand/budget refresh.
+- [ ] Confirm prices remain stable between scheduled updates and do not jump on every trade.
+
+Expected: server validation is authoritative; commission is applied once; rejected sales do not consume items. Market demand and cash are finite per period.
+
+## 4. Enterprise purchase and ownership
+
+- [ ] Earn enough money for the first enterprise (the cheapest costs 120 coins; the initial grant is intentionally only 75).
+- [ ] Open Enterprises and inspect the catalogue.
+- [ ] Purchase a farm or sawmill; confirm the correct amount is charged exactly once.
+- [ ] Confirm the enterprise appears in the owned-enterprise list.
+- [ ] Attempt an unaffordable purchase; balance and ownership must remain unchanged.
+- [ ] Reopen the menu and confirm the enterprise remains listed.
+
+Expected: the player must earn the difference through ordinary gameplay and market sales. No enterprise may be purchased on credit.
+
+## 5. Warehouse transfers and production
+
+Use a farm for the first production check.
+
+- [ ] Deposit the required input (farm: 4 wheat seeds) from player inventory.
+- [ ] Confirm the player inventory decreases by the deposited amount.
+- [ ] Confirm the warehouse displays the deposited items and count.
+- [ ] Try depositing more than warehouse capacity; no items may disappear.
+- [ ] Withdraw part of the stored input; confirm the warehouse decreases and inventory increases by the same amount.
+- [ ] Deposit the full required input again and start production.
+- [ ] Confirm the enterprise reports a running state and cycle progress.
+- [ ] Wait for the cycle to complete (level 1: 12,000 world ticks).
+- [ ] Confirm inputs and the 9-coin cycle cost are consumed once, and outputs are stored (farm: 8 wheat + 4 carrots).
+- [ ] Withdraw the output and verify the exact item counts.
+- [ ] Empty the required inputs or make funding insufficient; verify production stops without debt and stored goods remain intact.
+
+Expected: production is scheduled by server world time, does not catch up missed cycles after shutdown, and never creates output without consuming the recipe inputs and cycle cost.
+
+## 6. Upgrade flow
+
+- [ ] With an owned enterprise, inspect the level and upgrade requirements.
+- [ ] Attempt an upgrade without sufficient money/resources; nothing should be consumed.
+- [ ] Start a valid level-2 upgrade; confirm required money/resources are deducted once.
+- [ ] Confirm production pauses during modernization.
+- [ ] Leave the world and rejoin while the server is running only if practical; verify the timer continues with world time.
+- [ ] Complete modernization and confirm the new level/stats.
+- [ ] Confirm the enterprise requires manual resume after modernization.
+- [ ] Repeat level 3 only if you have the required resources and funds.
+
+Expected: upgrades are sequential, timed, and paid from real inventory resources plus the player's balance. No automatic level gain occurs.
+
+## 7. Persistence and recovery
+
+- [ ] Deposit items into a warehouse, keep some finished goods there, and note the exact counts.
+- [ ] Note the player's balance, enterprise level/status and market state.
+- [ ] Save and quit to title; fully close Minecraft.
+- [ ] Relaunch and load the same world.
+- [ ] Verify balances, enterprise ownership, warehouse contents, upgrade state and market state.
+- [ ] Repeat one deposit/withdrawal and one market sale after reload.
+- [ ] Confirm no duplicate starter grant or duplicated warehouse items.
+
+Expected: economy state is stored in the overworld persistent state. No offline production catch-up is expected.
+
+## 8. UI and stability
+
+- [ ] Check Home, Market, Bank and Enterprises sections.
+- [ ] Check the interface at the normal game resolution.
+- [ ] Resize the game window to a narrow and a short layout; check that labels, fields and buttons do not overlap.
+- [ ] Check that buttons remain clickable and text is not clipped.
+- [ ] Open/close sections repeatedly and verify no stale values or frozen screen.
+- [ ] If possible, test with another player on a LAN server: confirm each player sees their own balance and only their own enterprises.
+
+## 9. What is intentionally not in Beta-1
+
+Do not report these as bugs in this beta unless they unexpectedly appear in the UI: automatic input purchasing, automatic sales plans, direct enterprise-sale tariffs, manual market purchases, random market events/seasons, T3/T4 maintenance, the full enterprise catalogue and the 42-good Release 2.0 market.
+
+## 10. Bug report template
+
+For every issue, send:
+- Minecraft version and Fabric Loader version.
+- Whether the world is new or an older development world.
+- Exact steps immediately before the issue.
+- Expected result and actual result.
+- Screenshot/video if visual.
+- `latest.log` after reproducing the issue.
+- Whether the issue survives a full game restart.
+
+**Important:** a successful CI build confirms compilation and automated test execution only. The disabled Minecraft-registry-dependent warehouse tests are not counted as passing. The inventory, NBT registry codec, live datapack reload, GUI layout and real world-save/reload paths still need this in-game pass.
