@@ -7,6 +7,7 @@ import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.registry.RegistryOps;
 import net.minecraft.item.ItemStack;
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -218,6 +219,36 @@ public final class EconomyState extends PersistentState {
             return java.util.Optional.empty();
         }
         return java.util.Optional.ofNullable(enterpriseWarehouses.get(enterpriseId));
+    }
+
+    /** Moves matching real item stacks from the owner's main inventory into storage. */
+    public int depositToEnterprise(
+            UUID ownerId, UUID enterpriseId, PlayerInventory inventory,
+            ItemStack prototype, int requested) {
+        java.util.Optional<EnterpriseWarehouse> warehouse = enterpriseWarehouse(ownerId, enterpriseId);
+        if (warehouse.isEmpty()) {
+            return 0;
+        }
+        int moved = warehouse.get().depositFromPlayer(inventory, prototype, requested);
+        if (moved > 0) {
+            markDirty();
+        }
+        return moved;
+    }
+
+    /** Retrieves real item stacks from storage into the owner's inventory. */
+    public int withdrawFromEnterprise(
+            UUID ownerId, UUID enterpriseId, PlayerInventory inventory,
+            ItemStack prototype, int requested) {
+        java.util.Optional<EnterpriseWarehouse> warehouse = enterpriseWarehouse(ownerId, enterpriseId);
+        if (warehouse.isEmpty()) {
+            return 0;
+        }
+        int moved = warehouse.get().withdrawToPlayer(inventory, prototype, requested);
+        if (moved > 0) {
+            markDirty();
+        }
+        return moved;
     }
 
     /** Runs one validated production transaction against the persistent world warehouse. */
