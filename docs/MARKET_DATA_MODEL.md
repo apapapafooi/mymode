@@ -15,7 +15,7 @@ This document describes the implemented market foundations and explicitly separa
 - `econgrowth:iron_ingot` → `minecraft:iron_ingot`
 - `econgrowth:copper_ingot` → `minecraft:copper_ingot`
 
-These are identities only. They do not assign initial prices, demand allowances or market cash budgets.
+These are identities only. `BetaMarketService` supplies the active Beta-1 prices, demand allowances, baseline market stock and cash budget for these goods.
 
 ## Aggregate market signals
 
@@ -40,14 +40,12 @@ The updater preserves each quote's available-demand field. It does not replenish
 ## Intentionally not hardcoded
 
 The repository does not yet choose:
-- opening prices or relative price ratios;
-- the price-update interval;
-- demand and cash-budget replenishment;
-- baseline demand weights or population scaling;
+- opening prices or relative price ratios beyond the current Beta-1 profile;
+- balance values beyond the current Beta-1 market profile, including later population scaling and additional autonomous supply/demand sources;
 - event catalogue, durations, probabilities or modifiers;
 - a money-issuance/source-and-sink model.
 
-These require approved gameplay balance. The APIs are ready to accept those values without rewriting the market core.
+The Beta-1 profile currently uses a 10× market-depth scale for per-good demand allowances, baseline demand/supply signals and the period cash budget. The demand allowances still receive the existing enterprise-level multiplier. These values are tuning choices, not limits of the market engine. Further changes require gameplay balance review; the APIs accept them without rewriting the market core.
 
 ## Performance properties
 
