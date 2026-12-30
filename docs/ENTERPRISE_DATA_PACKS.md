@@ -106,3 +106,13 @@ not replace mining, exploration, boss progression or rare loot acquisition.
 - Each enterprise also keeps lifetime business statistics: completed production cycles, total output items, production operating costs, market procurement costs, sold items, gross sales, commissions and net recorded result. The result is gross sales minus commissions, production costs and market procurement costs; internal warehouse transfers are not costs and upgrades are not included in this operating result.
 - Statistics are updated only after the corresponding production, purchase or sale transaction commits, saved with world data, and removed with the enterprise. Older worlds start with zeroed statistics. Values use integer minor currency units; lifetime counters saturate at the maximum representable value rather than interrupting a committed transaction.
 - These controls do not imply that additional official enterprise content or a starting-money policy is bundled. Definitions, recipes, purchase prices and money issuance still require approved balance data.
+
+### Независимые режимы снабжения (data version 15)
+
+Настройки снабжения предприятия разделяют два независимых переключателя:
+
+- **Закупка на рынке** (`enabled`) приобретает недостающие входы за деньги игрока и соблюдает лимит расходов за производственный цикл.
+- **Внутренняя логистика** (`internal_supply_enabled`) переносит реальные предметы со складов других предприятий того же владельца. Она не тратит деньги и не меняет рыночные спрос, предложение или бюджет.
+- Целевой запас по-прежнему задаётся в производственных циклах (1–4) и применяется к обоим режимам.
+- Можно включить внутреннюю логистику и оставить рыночную закупку выключенной: предприятие будет получать только доступный излишек со своих складов.
+- Старые сохранения (до data version 15) мигрируют прежний общий переключатель в оба новых режима, сохраняя прежнее поведение. Новые сохранения хранят их независимо.
