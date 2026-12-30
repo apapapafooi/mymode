@@ -309,6 +309,12 @@ public final class EconGrowthScreen extends Screen {
             drawNineSlice(context, CARD, x, cardY, cardWidth, 100, 7);
             context.drawText(this.textRenderer, Text.literal(numbers[i]),
                     x + 14, cardY + 13, 0xE7C879, false);
+            ItemStack sectionIcon = switch (i) {
+                case 0 -> new ItemStack(Items.GOLD_INGOT);
+                case 1 -> new ItemStack(Items.EMERALD);
+                default -> new ItemStack(Items.BLAST_FURNACE);
+            };
+            context.drawItem(sectionIcon, x + cardWidth - 34, cardY + 10);
             context.drawText(this.textRenderer, Text.literal(names[i]),
                     x + 14, cardY + 43, 0xF0F5F7, false);
             context.drawText(this.textRenderer, Text.literal(descriptions[i]),
