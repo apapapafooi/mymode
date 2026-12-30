@@ -1,0 +1,143 @@
+# EconGrowth 2.0 — Project Context
+
+> Durable handoff document and source of truth for explicitly accepted project decisions. Proposals and unresolved questions are marked separately. Updated 2026-12-30.
+
+## 1. Project overview
+
+- Minecraft 1.21.1; Fabric; Java 21.
+- Goal: an engaging economic mod with currency, player progression, shops, markets, enterprises, production, stock, supply/demand and periodically updated prices.
+- Design priority: coherent, enjoyable gameplay. Do not add simulation complexity without meaningful player benefit.
+- Performance priority: avoid per-tick economic simulation and unnecessary world entities or repeated full scans.
+
+## 2. Roles and workflow
+
+- User: project owner and tester.
+- Main ChatGPT project conversation: lead programmer/technical coordinator for architecture, code, integration, reviews, tests and build verification.
+- Separate conversations may handle game design and art.
+- AI-generated documents and outside opinions are reference material, not automatically approved decisions.
+- Never claim code, builds, tests, GitHub changes or in-game behavior are complete unless actually performed and verified.
+- Do not change JDK, javac, Gradle, Loom or build tooling without the user's explicit agreement.
+
+## 3. Current gameplay and economy decisions
+
+### 3.1 NPC model — accepted
+
+- NPCs do not have individual wallets or personal bank accounts. This is intentional simplification for performance and implementation scope.
+- NPCs are abstract economic participants representing demand, supply, customers, workers or business activity.
+- No full NPC life simulation, complex daily schedules, constant pathfinding or heavy AI.
+- Economic behavior is calculated abstractly, periodically and/or in response to relevant events.
+- Physical Minecraft NPCs, if used for presentation, are a separate visual layer. An economic participant must not require a permanently ticking world entity.
+- Abstract NPCs must still have meaningful economic effects: demand, sales, production inputs/outputs and stock changes. They must not be purely decorative.
+
+### 3.2 Player as the main growth driver — partially accepted
+
+- The player should be the main participant and driver of economic growth.
+- The surrounding economy should not progress so far beyond the player that progression becomes frustrating or unfair.
+- The world may still have baseline autonomous economic activity; not every business or transaction must depend on the player.
+- The balance between autonomous world growth and player-driven growth remains to be designed.
+
+### 3.3 Dynamic prices — partially accepted
+
+- No continuously simulated market or constant price recalculation is required.
+- Prices should update infrequently, in scheduled batches, using relevant indicators such as stock, demand, supply, production and sales.
+- Prices generally remain stable between scheduled updates.
+- One update per in-game day is only an initial hypothesis for testing, not a finalized rule.
+- Trades update the relevant transaction and stock/market indicators; they do not trigger a full price recalculation.
+
+### 3.4 Other AI's economic document — reference material only
+
+- The earlier document from another AI is a methodical/reference collection of ideas, formulas, calculations and experiments, not the foundation or authoritative specification.
+- Reuse only ideas that withstand independent review and fit the agreed design.
+- Do not automatically adopt its currency rules, emerald policy, grants, tax rates, monetary controller, NPC model, singleplayer/multiplayer assumptions or other unapproved parameters.
+- Re-evaluate simulation conclusions if the economic model changes.
+
+## 4. Performance principles
+
+These are design constraints and recommendations. Exact algorithms, limits and intervals must be validated by profiling.
+
+1. No expensive economy-wide calculations every Minecraft tick.
+2. Prefer a hybrid model:
+   - immediate, atomic event handling for player trades, balance changes and stock mutations;
+   - scheduled/periodic processing for production, aggregate demand/supply, price updates and statistics.
+3. Production should be scheduled, not implemented as repeated per-tick polling of every enterprise.
+4. Do not create a physical Minecraft entity for every abstract NPC or economic participant.
+5. Avoid repeated full scans of all enterprises, shops, goods or regions when only a subset changed or became due.
+6. Use dirty flags, change tracking, indexed collections or queues where they provide measurable benefit.
+7. Critical transactions must remain correct and atomic. Never defer validation in a way that permits stale balances, overselling or duplicate trades.
+8. Bound non-critical work per tick or processing window, while preventing unbounded queues and task starvation.
+9. Keep client synchronization minimal: send only data needed by the relevant player/UI and only when changed or requested.
+10. Avoid disk I/O in hot gameplay paths. Define safe persistence intervals and durability rules for important transactions.
+11. Unloaded chunks must not require ticking world entities for abstract economic processes.
+12. Offline/catch-up simulation must be bounded and deterministic enough to avoid huge catch-up spikes or unlimited offline profits.
+13. Do not invent precise millisecond performance estimates without benchmarks.
+
+## 5. Candidate logical subsystems
+
+Conceptual separation, not a mandate for specific Java class names:
+
+- Economy core: currency representation, balances, validation and atomic transactions.
+- Trading: shops, offers, purchases, sales and stock mutation.
+- Market: aggregate supply/demand indicators and periodic price calculation.
+- Enterprises: recipes, inputs, outputs, production state and due times.
+- NPC economic model: abstract demand/supply/worker/customer roles without personal wallets.
+- Scheduler: due tasks, priorities, bounded processing and catch-up rules.
+- Persistence: versioned saving/loading and corruption handling.
+- Networking/UI: server-authoritative state and minimal client updates.
+
+Keep implementation as simple as possible while preserving clear responsibilities.
+
+## 6. Architecture to investigate
+
+Leading candidate: a hybrid event-driven + periodic architecture.
+
+- Events handle operations that must be correct immediately: player purchases, sales, transfers and stock mutations.
+- Periodic jobs handle slower processes: production cycles, aggregate demand/supply updates, price recalculation and statistics.
+- Scheduled tasks should run only when due; do not poll every object every tick.
+- A bounded scheduler may spread non-critical work across ticks to avoid spikes.
+
+This is a candidate to validate, not a finalized implementation specification. Compare fully periodic, fully event-driven and hybrid approaches.
+
+## 7. Open questions — do not decide without the user
+
+- Currency name, denomination and display format.
+- Whether emeralds retain a monetary role or are demonetized.
+- Initial player grant and all sources/sinks of money.
+- Tax types, rates, thresholds, rounding and collection frequency.
+- Banks, deposits, interest, loans and investments.
+- Exact price formula, price bounds, update cadence and market aggregation levels.
+- NPC demand/supply model and how demand is funded without personal NPC wallets.
+- How enterprises obtain inputs, account for labor and dispose of outputs.
+- Balance between autonomous world growth and player-driven growth.
+- Singleplayer and multiplayer scope.
+- Offline production, catch-up caps and unloaded-region behavior.
+- Limits for businesses, markets, products, enterprises and scheduled tasks.
+
+## 8. Required validation and load testing
+
+- Simulate economy flows and verify accounting consistency.
+- Test transactions, rounding, overflow, duplicate operations and invalid states.
+- Test production with missing inputs, full output storage, paused enterprises and long elapsed periods.
+- Test price stability, oscillation, extreme shortages/surpluses and no-trade periods.
+- Test scheduler backlog, bounded work, fairness and mass tasks becoming due simultaneously.
+- Where feasible, test representative loads of 100 / 500 / 1,000 / 10,000 abstract enterprises or trading points.
+- Measure server-thread time, allocations/GC, memory, save time and network traffic.
+- Clearly distinguish theoretical estimates from measured Minecraft runtime results.
+
+## 9. Development workflow
+
+1. Finalize the core gameplay loop and economy rules.
+2. Write a clean, implementation-ready design specification.
+3. Review it for contradictions, exploits and performance risks.
+4. Build a small vertical slice.
+5. Test and profile the slice.
+6. Expand one subsystem at a time.
+7. Update this document when the user explicitly approves or changes a decision.
+
+## 10. Change log
+
+- 2026-12-30 — Initial project handoff document created.
+- 2026-12-30 — Recorded simplified NPC model (no individual NPC wallets), player as the main but not necessarily exclusive growth driver, infrequent periodic price updates, and the other AI document as reference material only.
+
+## Maintenance and security
+
+When a decision is approved, update the relevant section and this change log. Keep accepted decisions separate from proposals and unresolved questions. Never store passwords, access tokens, private keys, personal data or Minecraft world saves in this repository.
