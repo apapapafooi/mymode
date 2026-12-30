@@ -148,6 +148,44 @@ class EconomyStateAutomaticInternalSupplyTest {
         assertEquals(3, bakery.count(new ItemStack(Items.WHEAT)));
     }
 
+    @Test
+    void strictPreferredSupplierNeverFallsBackToOtherWarehouses() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID fallbackFarmId = UUID.fromString("00000000-0000-0000-0000-000000000111");
+        UUID preferredFarmId = UUID.fromString("00000000-0000-0000-0000-000000000112");
+        UUID bakeryId = UUID.fromString("00000000-0000-0000-0000-000000000113");
+        economy.addEnterprise(new EnterpriseState(
+                fallbackFarmId, owner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        economy.addEnterprise(new EnterpriseState(
+                preferredFarmId, owner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        economy.addEnterprise(new EnterpriseState(
+                bakeryId, owner, "econgrowth:bakery", 1, 12_000, 10_000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, fallbackFarmId, 4));
+        assertTrue(economy.installEnterpriseWarehouse(owner, preferredFarmId, 4));
+        assertTrue(economy.installEnterpriseWarehouse(owner, bakeryId, 4));
+        assertTrue(economy.setProcurementSettings(owner, bakeryId,
+                new EnterpriseProcurementSettings(false, true, Money.ZERO, 1, preferredFarmId, false)));
+        var fallback = economy.enterpriseWarehouse(owner, fallbackFarmId).orElseThrow();
+        var preferred = economy.enterpriseWarehouse(owner, preferredFarmId).orElseThrow();
+        var bakery = economy.enterpriseWarehouse(owner, bakeryId).orElseThrow();
+        fallback.insert(new ItemStack(Items.WHEAT, 8));
+        preferred.insert(new ItemStack(Items.WHEAT, 2));
+
+        var result = economy.transferRecipeInputsFromOwnedEnterprises(owner, bakeryId,
+                new EnterpriseRecipe("econgrowth:test_bread",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(EconomyState.EnterpriseInternalSupplyStatus.TRANSFERRED, result.status());
+        assertEquals(2L, result.movedItems());
+        assertEquals(1, result.sourceEnterprises());
+        assertEquals(0, preferred.count(new ItemStack(Items.WHEAT)));
+        assertEquals(8, fallback.count(new ItemStack(Items.WHEAT)),
+                "Strict routing must never consume fallback stock");
+        assertEquals(2, bakery.count(new ItemStack(Items.WHEAT)));
+    }
+
     @AfterEach
     void clearRecipeCatalog() {
         EnterpriseRecipeCatalog.global().clear();
