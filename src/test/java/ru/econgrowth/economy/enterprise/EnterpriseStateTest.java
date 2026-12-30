@@ -64,7 +64,7 @@ class EnterpriseStateTest {
         assertTrue(state.isCycleDue(200));
         assertThrows(IllegalArgumentException.class, () -> state.onCycleCommitted(199));
 
-        state.onCycleCommitted(145);
+        state.onCycleCommitted(245);
         assertEquals(445, state.nextCycleTick());
         assertFalse(state.isCycleDue(444));
     }
