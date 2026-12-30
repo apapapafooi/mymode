@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class EnterpriseRegistryTest {
     private static EnterpriseState enterprise(UUID id, UUID owner) {
-        return new EnterpriseState(id, owner, "econgrowth:small_farm", 1, 0);
+        return new EnterpriseState(id, owner, "econgrowth:small_farm", 1, 200, 10_000, 0);
     }
 
     @Test
