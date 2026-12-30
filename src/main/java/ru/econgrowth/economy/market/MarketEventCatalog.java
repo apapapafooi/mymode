@@ -7,7 +7,7 @@ import java.util.Map;
  *
  * <p>One event overlays the next scheduled pricing batch. Events affect only
  * aggregate price calculation; they do not create stock, money, or per-tick
- * simulation. The eleven-period rotation is stable across reloads.</p>
+ * simulation. The thirteen-period rotation is stable across reloads.</p>
  */
 public final class MarketEventCatalog {
     private static final MarketEvent CALM = new MarketEvent(
