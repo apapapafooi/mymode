@@ -37,25 +37,26 @@ Use immediate server-thread operations for player requests and invariants, sched
 ## 4. Implemented primitives
 
 ### Money
-Exact non-negative `long` units with checked arithmetic. Currency denomination, display, starting balances, issuance, sinks, and percentage rounding remain undecided.
+Exact non-negative `long` units with checked arithmetic. Beta-1 uses 100 smallest units per coin, displays balances in coins, starts new players with 75 coins, and rounds commissions upward. Additional money sources/sinks beyond the approved Beta-1 loop remain open.
 
 ### Ledger
 In-memory server-thread-confined accounts and atomic transfers. Immutable snapshots can now be exported and restored at the persistence boundary. Opening balances remain trusted initialization only.
 
 ### World persistence
-`EconomyState` is stored in the overworld `PersistentStateManager`, versioned with data version 1. Player accounts use stable UUID-based IDs and are created with zero balance on join. This is intentionally not a money source and does not grant starter funds. The server thread owns all mutations; changes mark the state dirty for normal world saving.
+`EconomyState` is stored in the overworld `PersistentStateManager`, currently data version 9. Player accounts use stable UUID-based IDs and receive one persisted 75-coin starter grant per player per world. The server thread owns all mutations; changes mark the state dirty for normal world saving.
 
 The persisted format stores account IDs and exact integer balances. Unknown versions, duplicate IDs, invalid IDs, and negative balances fail loading rather than silently corrupting money.
 
-## 5. Beta requirements still to implement
+## 5. Beta-1 implementation status
 
-- Account ownership/authorization and safe player-to-player transfer requests.
-- Approved first-beta player starter grant: 75 coins (7,500 smallest units at 100 units per coin), issued once per player per world. Additional issuance/source-and-sink policies remain to be defined.
-- Shared market demand and finite cash-budget rules.
-- Data-driven item catalog and market quotes/prices.
-- Real-item enterprise warehouses, recipes, scheduled production and upgrades.
-- Market events and selective notifications.
-- Client/server request-response screens for bank, market and enterprises.
+- Account ownership, server-authoritative transfers, and the persisted 75-coin starter grant are implemented.
+- The eight-good shared market has initial prices, bounded dynamic pricing, finite per-good demand, a finite period cash budget, 12,000-tick periods, and persisted period state.
+- Manual player inventory sales are exposed through the market UI and use rolling 30-day commissions.
+- Beta-1 bundles three virtual enterprises (farm, sawmill, bakery), real-item warehouses, production recipes, scheduled production, and level-2/level-3 timed upgrades.
+- The Enterprises UI supports purchasing, selecting, starting, depositing, withdrawing and upgrading owned enterprises.
+- The Bank UI displays coin denominations and supports player-to-player transfers.
+- Post-beta: automatic input purchasing, standing sales plans, direct-sale tariff UI, manual market purchases, random events/seasons, T3/T4 maintenance taxes, larger catalogues, and broader progression gates.
+- Full Minecraft in-game validation remains outstanding; CI compilation and unit tests are not a substitute for owner testing.
 
 ## 6. Testing policy
 
