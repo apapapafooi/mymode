@@ -243,7 +243,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 
 - Currency name, denomination and display format.
 - Whether emeralds retain a monetary role or are demonetized.
-- Initial player grant and all sources/sinks of money.
+- Additional money sources/sinks beyond the approved 75-coin first-beta starter grant.
 - Tax types, rates, thresholds, rounding and collection frequency.
 - Banks, deposits, interest, loans and investments.
 - Exact price formula, price bounds, update cadence and market aggregation levels.
@@ -344,7 +344,7 @@ This section records code that exists in the repository; it does not imply full 
 - Owners currently online receive localized chat notices for production stoppage, automatic resumption and upgrade completion. Offline missed-event journal/delivery and richer notification controls are not yet implemented.
 - Persisted output multipliers now affect actual recipe output quantities. Fractional item quantities round down; output is bounded to the maximum warehouse slot capacity.
 - ItemStack warehouse serialization and inventory adapters compile, but their behavior still needs a Fabric-launched integration/game test and in-game reload/duplication testing. ItemStack-dependent JUnit tests remain disabled pending a safe Fabric game-test bootstrap. The current plain JUnit suite cannot safely initialize Minecraft registries; ItemStack-dependent test classes are temporarily disabled rather than counted as passing.
-- Money issuance/source-and-sink rules, initial enterprise prices and concrete production recipes remain unresolved; do not invent them in code.
+- The first-beta starter grant is approved at 75 coins (7,500 smallest units at 100 units per coin), issued once per player per world. Existing worlds that already received the earlier development grant are not retroactively debited, because spent/granted funds cannot be reliably distinguished from later legitimate transactions. Money issuance beyond this starter grant, initial enterprise prices and concrete production recipes remain unresolved; do not invent them in code.
 
 ### Verification notes
 
@@ -374,3 +374,12 @@ This section records code that exists in the repository; it does not imply full 
 - These controls make the existing purchase/warehouse/production APIs reachable from the UI, but do not complete the entire enterprise management UX: selection among multiple owned enterprises, direct-sale preview/confirmation, automatic input purchasing and upgrades UI remain outstanding.
 - The latest intermediate test failure in EnterpriseRecipeCatalogTest was caused by the earlier Map.of test setup and was corrected in the subsequent commit. The corrected latest baseline build passed; the new enterprise UI commits are undergoing CI and must be verified before release claims.
 - First-beta blocker: the repository still has no bundled approved enterprise definitions or production recipes, no initial player money issuance policy, and no configured market quotes/demand/cash budget. Do not invent these values. The code can load approved datapack content, but a fresh world is not yet a complete playable economic loop until these balance inputs are supplied.
+
+
+### Starter balance decision — 2026-12-30
+
+- Approved first-beta starting balance: **75 coins**.
+- Internal denomination for this balance: 100 smallest units per coin; the account receives **7,500 units**.
+- The grant is issued once per player per world and persisted to prevent reconnect/restart duplication.
+- This supersedes the erroneous 50,000-unit development value.
+- Existing worlds that already received 50,000 units are not automatically debited: current balances may include legitimate later earnings or spending, so subtracting the difference would risk removing earned money. The corrected grant applies to new grants/new worlds.
