@@ -112,6 +112,9 @@ public final class EconGrowthScreen extends Screen {
                         .dimensions(marketStart + quantityWidth + 8, marketControlY, sellWidth, 20).build());
                 addDrawableChild(themedButton(Text.literal("Купить выбранный товар"), button -> buySelectedMarketGood())
                         .dimensions(marketStart, marketControlY + 24, marketGroupWidth, 20).build());
+                addDrawableChild(themedButton(Text.literal("Выполнить ежедневный контракт"),
+                                button -> fulfillDailyContract())
+                        .dimensions(marketStart, marketControlY + 48, marketGroupWidth, 20).build());
             } else if (section == Section.ENTERPRISES && this.client != null
                     && this.client.getNetworkHandler() != null) {
                 EnterpriseClientState.reset();
@@ -332,6 +335,11 @@ public final class EconGrowthScreen extends Screen {
     private static String formatMoney(long units) {
         return (units / 100) + "." + String.format(java.util.Locale.ROOT, "%02d", units % 100)
                 + " мон.";
+    }
+
+    private void fulfillDailyContract() {
+        if (this.client == null || this.client.getNetworkHandler() == null) return;
+        ClientPlayNetworking.send(new MarketPayloads.ContractFulfillRequest());
     }
 
     private void buySelectedMarketGood() {
@@ -815,10 +823,11 @@ public final class EconGrowthScreen extends Screen {
             }
             for (String rawLine : lines) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
+                boolean contract = rawLine.startsWith("DAILY_CONTRACT");
                 boolean heading = rawLine.startsWith("ТОВАРЫ И ЦЕНЫ");
                 boolean budget = rawLine.startsWith("Бюджет рынка:");
                 String itemId = marketItemId(rawLine);
-                if (!heading && !budget && itemId.isEmpty()) continue;
+                if (!contract && !heading && !budget && itemId.isEmpty()) continue;
                 if (row >= marketVisibleRows()) break;
                 int y = lineY + row * 12;
                 boolean selected = !itemId.isEmpty()
@@ -829,7 +838,17 @@ public final class EconGrowthScreen extends Screen {
                 if (selected) {
                     context.drawBorder(left + 20, y - 2, width - 40, 13, 0xFFE0B96C);
                 }
-                if (heading) {
+                if (contract) {
+                    String[] fields = rawLine.split("\\t");
+                    String text = fields.length >= 5
+                            ? "Ежедневный заказ: " + fields[1] + " × " + fields[2]
+                                + " · награда " + formatMoney(Long.parseLong(fields[3]))
+                                + (fields[4].equals("COMPLETED") ? " · ВЫПОЛНЕНО" : " · ДОСТУПЕН")
+                            : "Ежедневный заказ";
+                    context.drawTextWithShadow(this.textRenderer,
+                            Text.literal(this.textRenderer.trimToWidth(text, width - 56)),
+                            left + 28, y, 0xFFE7C879);
+                } else if (heading) {
                     context.drawTextWithShadow(this.textRenderer, Text.literal(rawLine),
                             left + 28, y, 0xFFE7C879);
                 } else if (!itemId.isEmpty()) {
