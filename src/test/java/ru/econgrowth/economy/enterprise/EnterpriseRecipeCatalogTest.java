@@ -2,6 +2,7 @@ package ru.econgrowth.economy.enterprise;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -23,8 +24,9 @@ class EnterpriseRecipeCatalogTest {
         EnterpriseRecipeCatalog catalog = new EnterpriseRecipeCatalog();
         long before = catalog.revision();
 
-        assertThrows(IllegalArgumentException.class, () ->
-                catalog.replaceAll(Map.of("not_namespaced", null)));
+        Map<String, EnterpriseRecipeCatalog.Profile> invalid = new HashMap<>();
+        invalid.put("not_namespaced", null);
+        assertThrows(IllegalArgumentException.class, () -> catalog.replaceAll(invalid));
 
         assertTrue(catalog.find("econgrowth:missing").isEmpty());
         assertEquals(before, catalog.revision());
