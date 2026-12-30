@@ -81,7 +81,7 @@ public final class EnterprisePayloads {
                 PacketCodec.tuple(PacketCodecs.STRING, WarehouseTransferRequest::enterpriseId,
                         PacketCodecs.STRING, WarehouseTransferRequest::itemId,
                         PacketCodecs.VAR_INT, WarehouseTransferRequest::quantity,
-                        PacketCodecs.BOOLEAN, WarehouseTransferRequest::deposit,
+                        PacketCodecs.BOOL, WarehouseTransferRequest::deposit,
                         WarehouseTransferRequest::new);
 
         public WarehouseTransferRequest {
