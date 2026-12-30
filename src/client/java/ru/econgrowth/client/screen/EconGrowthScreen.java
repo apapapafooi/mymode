@@ -3,6 +3,10 @@ package ru.econgrowth.client.screen;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import ru.econgrowth.client.BankClientState;
+import ru.econgrowth.network.BankingPayloads;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -19,6 +23,8 @@ public final class EconGrowthScreen extends Screen {
             Identifier.of("econgrowth", "textures/gui/card_frame.png");
 
     private final Section section;
+    private TextFieldWidget recipientField;
+    private TextFieldWidget amountField;
 
     public EconGrowthScreen() {
         this(Section.HOME);
@@ -39,7 +45,23 @@ public final class EconGrowthScreen extends Screen {
         int startX = this.width / 2 - total / 2;
         int buttonY = this.height / 2 + 28;
 
-        if (section == Section.HOME) {
+        if (section == Section.BANK) {
+            recipientField = new TextFieldWidget(this.textRenderer, this.width / 2 - 150,
+                    this.height / 2 - 10, 140, 20, Text.literal("Получатель"));
+            recipientField.setMaxLength(16);
+            recipientField.setPlaceholder(Text.literal("Ник игрока"));
+            amountField = new TextFieldWidget(this.textRenderer, this.width / 2 + 5,
+                    this.height / 2 - 10, 90, 20, Text.literal("Сумма"));
+            amountField.setMaxLength(19);
+            amountField.setPlaceholder(Text.literal("Сумма"));
+            addDrawableChild(recipientField);
+            addDrawableChild(amountField);
+            addDrawableChild(ButtonWidget.builder(Text.literal("Перевести"), button -> submitTransfer())
+                    .dimensions(this.width / 2 + 102, this.height / 2 - 10, 86, 20).build());
+            if (this.client != null && this.client.getNetworkHandler() != null) {
+                ClientPlayNetworking.send(new BankingPayloads.RequestBalance());
+            }
+        } else if (section == Section.HOME) {
             addDrawableChild(ButtonWidget.builder(Text.literal("Банк"),
                     button -> open(Section.BANK))
                     .dimensions(startX, buttonY, buttonWidth, 28).build());
@@ -58,6 +80,24 @@ public final class EconGrowthScreen extends Screen {
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"),
                 button -> close())
                 .dimensions(this.width / 2 - 42, this.height / 2 + 112, 84, 20).build());
+    }
+
+    private void submitTransfer() {
+        if (recipientField == null || amountField == null || this.client == null
+                || this.client.getNetworkHandler() == null) {
+            return;
+        }
+        try {
+            long amount = Long.parseLong(amountField.getText().trim());
+            if (amount <= 0 || recipientField.getText().isBlank()) {
+                BankClientState.update(BankClientState.balance(), "Укажи ник и сумму больше нуля.");
+                return;
+            }
+            ClientPlayNetworking.send(new BankingPayloads.TransferRequest(
+                    recipientField.getText().trim(), amount));
+        } catch (NumberFormatException exception) {
+            BankClientState.update(BankClientState.balance(), "Сумма должна быть целым числом.");
+        }
     }
 
     private void open(Section target) {
@@ -136,12 +176,23 @@ public final class EconGrowthScreen extends Screen {
                 left + 24, top + 92, 0xF0F5F7, false);
         context.drawText(this.textRenderer, Text.literal(section.description),
                 left + 24, top + 116, 0xB8C8D1, false);
-        context.drawText(this.textRenderer,
-                Text.literal("Экономическая логика и серверные данные ещё не подключены."),
-                left + 24, top + 154, 0xE7C879, false);
-        context.drawText(this.textRenderer,
-                Text.literal("Этот экран пока является каркасом интерфейса, а не работающей операцией."),
-                left + 24, top + 174, 0xA8BAC5, false);
+        if (section == Section.BANK) {
+            context.drawText(this.textRenderer,
+                    Text.literal("Баланс: " + BankClientState.balance()),
+                    left + 24, top + 150, 0xE7C879, false);
+            context.drawText(this.textRenderer, Text.literal(BankClientState.message()),
+                    left + 24, top + 174, 0xB8C8D1, false);
+            context.drawText(this.textRenderer,
+                    Text.literal("Переводы доступны игрокам, находящимся на сервере."),
+                    left + 24, top + 198, 0xA8BAC5, false);
+        } else {
+            context.drawText(this.textRenderer,
+                    Text.literal("Экономическая логика и серверные данные ещё не подключены."),
+                    left + 24, top + 154, 0xE7C879, false);
+            context.drawText(this.textRenderer,
+                    Text.literal("Этот экран пока является каркасом интерфейса, а не работающей операцией."),
+                    left + 24, top + 174, 0xA8BAC5, false);
+        }
     }
 
     private static void drawNineSlice(DrawContext context, Identifier texture,
