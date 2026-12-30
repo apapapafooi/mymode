@@ -112,17 +112,23 @@ public final class BetaMarketService {
         }
 
         if (missingDemand) {
-            Map<String, Long> demand = new LinkedHashMap<>();
-            savedDemand.forEach((goodId, remaining) -> {
-                if (GOODS.findGood(goodId).isPresent()) {
-                    demand.put(goodId, remaining);
-                }
-            });
-            for (GoodBalance good : BALANCE.values()) {
-                demand.putIfAbsent(good.id(), currentAllowances.get(good.id()));
-            }
-            economy.replaceMarketPeriod(new MarketPeriod(demand, activePeriod.remainingCashBudget()));
+            economy.replaceMarketPeriod(migrateMarketPeriod(
+                    activePeriod.snapshot(), currentAllowances));
         }
+    }
+
+    static MarketPeriod migrateMarketPeriod(
+            MarketPeriod.Snapshot snapshot, Map<String, Long> currentAllowances) {
+        Map<String, Long> demand = new LinkedHashMap<>();
+        snapshot.remainingDemand().forEach((goodId, remaining) -> {
+            if (GOODS.findGood(goodId).isPresent()) {
+                demand.put(goodId, remaining);
+            }
+        });
+        for (GoodBalance good : BALANCE.values()) {
+            demand.putIfAbsent(good.id(), currentAllowances.get(good.id()));
+        }
+        return new MarketPeriod(demand, snapshot.remainingCashBudget());
     }
 
     static MarketPriceBook migratePriceBook(
