@@ -23,17 +23,17 @@ class MarketSnapshotFormatterTest {
         String result = MarketSnapshotFormatter.format(prices, period);
 
         assertTrue(result.contains("ревизия 3"));
-        assertTrue(result.contains("econgrowth:wheat"));
-        assertTrue(result.contains("цена: 12"));
+        assertTrue(result.contains("Пшеница"));
+        assertTrue(result.contains("0.12 мон."));
         assertTrue(result.contains("спрос: 120"));
-        assertTrue(result.contains("900"));
+        assertTrue(result.contains("9.00 мон."));
     }
 
     @Test
     void formatsMissingMarketConfiguration() {
         String result = MarketSnapshotFormatter.format(null, null);
-        assertTrue(result.contains("Котировки ещё не настроены"));
-        assertTrue(result.contains("лимиты пока не настроены"));
+        assertTrue(result.contains("Рынок загружается"));
+        assertTrue(result.contains("бюджет пока не настроен"));
     }
 
     @Test
@@ -52,6 +52,6 @@ class MarketSnapshotFormatterTest {
 
         assertTrue(result.length() <= MarketSnapshotFormatter.MAX_TEXT_LENGTH);
         assertTrue(result.contains("показаны первые"));
-        assertTrue(result.contains("список сокращён"));
+        assertTrue(result.contains("ревизия 8"));
     }
 }
