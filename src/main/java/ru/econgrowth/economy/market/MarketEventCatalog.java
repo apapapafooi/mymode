@@ -44,6 +44,31 @@ public final class MarketEventCatalog {
         return ROTATION[(int) Math.floorMod(periodIndex, ROTATION.length)];
     }
 
+    /**
+     * Produces a small deterministic forecast for the next market periods.
+     * The current period is excluded; callers can safely display this in a
+     * market bulletin without persisting duplicate forecast state.
+     */
+    public static java.util.List<EventForecast> forecastAfter(long currentPeriod, int periodsAhead) {
+        if (currentPeriod < 0) throw new IllegalArgumentException("Market period cannot be negative");
+        if (periodsAhead < 0 || periodsAhead > 16) {
+            throw new IllegalArgumentException("Forecast horizon must be between 0 and 16 periods");
+        }
+        java.util.List<EventForecast> forecast = new java.util.ArrayList<>(periodsAhead);
+        for (int offset = 1; offset <= periodsAhead; offset++) {
+            long period = Math.addExact(currentPeriod, offset);
+            forecast.add(new EventForecast(period, forPeriod(period)));
+        }
+        return java.util.List.copyOf(forecast);
+    }
+
+    public record EventForecast(long periodIndex, MarketEvent event) {
+        public EventForecast {
+            if (periodIndex < 0) throw new IllegalArgumentException("Forecast period cannot be negative");
+            java.util.Objects.requireNonNull(event, "event");
+        }
+    }
+
     private static MarketEvent event(String name, String announcement, Map<String, Integer> modifiers) {
         return new MarketEvent(name, announcement, modifiers, true);
     }
