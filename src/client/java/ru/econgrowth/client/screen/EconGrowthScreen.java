@@ -112,12 +112,8 @@ public final class EconGrowthScreen extends Screen {
                 addDrawableChild(marketQuantityField);
                 addDrawableChild(themedButton(Text.literal("Продать из руки"), button -> sellHeldItem())
                         .dimensions(marketStart + quantityWidth + 8, marketControlY, sellWidth, 20).build());
-                addDrawableChild(themedButton(Text.literal("Купить предмет в руке"), button -> buyHeldItem())
+                addDrawableChild(themedButton(Text.literal("Купить выбранный товар"), button -> buySelectedMarketGood())
                         .dimensions(marketStart, marketControlY + 24, marketGroupWidth, 20).build());
-                // Keep refresh above the navigation row to avoid overlapping Back.
-                addDrawableChild(themedButton(Text.literal("Обновить рынок"), button ->
-                                ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot()))
-                        .dimensions(this.width / 2 - 70, marketPanelTop + panelHeight() - 154, 140, 22).build());
             } else if (section == Section.ENTERPRISES && this.client != null
                     && this.client.getNetworkHandler() != null) {
                 EnterpriseClientState.reset();
@@ -217,28 +213,26 @@ public final class EconGrowthScreen extends Screen {
                 + " мон.";
     }
 
-    private void buyHeldItem() {
-        if (this.client == null || this.client.getNetworkHandler() == null
-                || this.client.player == null) return;
-        ItemStack held = this.client.player.getMainHandStack();
-        if (held.isEmpty()) {
-            this.client.player.sendMessage(Text.literal("Возьми в руку предмет, который хочешь купить."), false);
-            return;
-        }
+    private void buySelectedMarketGood() {
+        if (this.client == null || this.client.getNetworkHandler() == null) return;
         int quantity;
         try {
             quantity = Integer.parseInt(marketQuantityField == null
                     ? "0" : marketQuantityField.getText().trim());
         } catch (NumberFormatException exception) {
-            this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."), false);
+            if (this.client.player != null) {
+                this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."), false);
+            }
             return;
         }
         if (quantity <= 0 || quantity > 1_000_000) {
-            this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."), false);
+            if (this.client.player != null) {
+                this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."), false);
+            }
             return;
         }
-        String itemId = Registries.ITEM.getId(held.getItem()).toString();
-        ClientPlayNetworking.send(new MarketPayloads.BuyRequest(itemId, quantity));
+        ClientPlayNetworking.send(new MarketPayloads.BuyRequest(
+                MarketClientState.selectedGoodItemId(), quantity));
     }
 
     private void sellHeldItem() {
@@ -458,43 +452,53 @@ public final class EconGrowthScreen extends Screen {
         } else if (section == Section.MARKET) {
             String[] lines = MarketClientState.snapshot().split("\n");
             int lineY = top + 140;
-            // Reserve a dedicated footer area for refresh, selling and navigation.
-            // The number of visible rows shrinks with the panel on short screens.
-            int maxVisibleRows = Math.max(1, Math.min(11, (panelHeight() - 154 - 140) / 16));
             int row = 0;
             for (String rawLine : lines) {
-                if (rawLine.isBlank() || row >= maxVisibleRows) continue;
-                int y = lineY + row * 16;
+                if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
                 boolean heading = rawLine.startsWith("ТОВАРЫ И ЦЕНЫ");
+                boolean budget = rawLine.startsWith("Бюджет рынка:");
+                String itemId = marketItemId(rawLine);
+                if (!heading && !budget && itemId.isEmpty()) continue;
+                if (row >= 10) break;
+                int y = lineY + row * 12;
+                boolean selected = !itemId.isEmpty()
+                        && itemId.equals(MarketClientState.selectedGoodItemId());
                 int rowColor = heading ? 0xE83A4B52
-                        : (row % 2 == 0 ? 0xA91A2A35 : 0x8F13212B);
-                context.fill(left + 20, y - 2, left + width - 20, y + 13, rowColor);
+                        : selected ? 0xD94A5960 : (row % 2 == 0 ? 0xA91A2A35 : 0x8F13212B);
+                context.fill(left + 20, y - 2, left + width - 20, y + 11, rowColor);
+                if (selected) {
+                    context.drawBorder(left + 20, y - 2, width - 40, 13, 0xFFE0B96C);
+                }
                 if (heading) {
                     context.drawText(this.textRenderer, Text.literal(rawLine),
                             left + 28, y, 0xFFE7C879, false);
-                } else if (rawLine.contains("  ·  ") && rawLine.contains("спрос:")) {
-                    String[] columns = rawLine.split("  ·  ", 3);
+                } else if (!itemId.isEmpty()) {
+                    String[] columns = rawLine.split("  ·  ", 4);
                     ItemStack icon = marketIcon(rawLine);
-                    if (!icon.isEmpty()) context.drawItem(icon, left + 27, y - 2);
+                    if (!icon.isEmpty()) context.drawItem(icon, left + 27, y - 3);
                     String name = columns[0];
                     String price = columns.length > 1 ? columns[1] : "";
                     String demand = columns.length > 2 ? columns[2] : "";
-                    int nameColumnWidth = Math.max(40, width - 262);
-                    String shortName = this.textRenderer.trimToWidth(name, nameColumnWidth);
-                    context.drawText(this.textRenderer, Text.literal(shortName),
+                    String stock = columns.length > 3 ? columns[3] : "";
+                    context.drawText(this.textRenderer,
+                            Text.literal(this.textRenderer.trimToWidth(name, Math.max(50, width - 300))),
                             left + 49, y, 0xFFE0E8EC, false);
-                    context.drawText(this.textRenderer, Text.literal(price),
-                            left + width - 205, y, 0xFFE7C879, false);
-                    context.drawText(this.textRenderer, Text.literal(demand),
-                            left + width - 105, y, 0xFF8FD3A7, false);
-                } else {
+                    context.drawText(this.textRenderer,
+                            Text.literal(this.textRenderer.trimToWidth(price, 74)),
+                            left + width - 242, y, 0xFFE7C879, false);
+                    context.drawText(this.textRenderer,
+                            Text.literal(this.textRenderer.trimToWidth(demand, 82)),
+                            left + width - 158, y, 0xFF8FD3A7, false);
+                    context.drawText(this.textRenderer,
+                            Text.literal(this.textRenderer.trimToWidth(stock, 76)),
+                            left + width - 82, y, 0xFFB8C8D1, false);
+                } else if (budget) {
                     context.drawText(this.textRenderer, Text.literal(rawLine),
-                            left + 28, y, rawLine.startsWith("Бюджет")
-                                    ? 0xFF8FD3A7 : 0xFFE0E8EC, false);
+                            left + 28, y, 0xFF8FD3A7, false);
                 }
                 row++;
             }
-        } else if (section == Section.ENTERPRISES) {
+        }        } else if (section == Section.ENTERPRISES) {
             context.fill(left + 18, top + 134, left + width - 18, top + 226, 0xC914222B);
             context.drawBorder(left + 18, top + 134, width - 36, 92, 0xFF526B78);
             String selectionLabel = EnterpriseClientState.ownedEnterpriseCount() == 0
@@ -634,6 +638,18 @@ public final class EconGrowthScreen extends Screen {
         }
     }
 
+    private static String marketItemId(String line) {
+        if (line.startsWith("Пшеница")) return "minecraft:wheat";
+        if (line.startsWith("Хлеб")) return "minecraft:bread";
+        if (line.startsWith("Морковь")) return "minecraft:carrot";
+        if (line.startsWith("Картофель")) return "minecraft:potato";
+        if (line.startsWith("Дубовое бревно")) return "minecraft:oak_log";
+        if (line.startsWith("Камень")) return "minecraft:stone";
+        if (line.startsWith("Железный слиток")) return "minecraft:iron_ingot";
+        if (line.startsWith("Медный слиток")) return "minecraft:copper_ingot";
+        return "";
+    }
+
     private static ItemStack marketIcon(String line) {
         if (line.startsWith("Пшеница")) return new ItemStack(Items.WHEAT);
         if (line.startsWith("Хлеб")) return new ItemStack(Items.BREAD);
@@ -666,6 +682,23 @@ public final class EconGrowthScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && section == Section.MARKET) {
+            int left = (this.width - panelWidth()) / 2;
+            int top = (this.height - panelHeight()) / 2;
+            int lineY = top + 140;
+            int row = 0;
+            for (String rawLine : MarketClientState.snapshot().split("\n")) {
+                String itemId = marketItemId(rawLine);
+                if (itemId.isEmpty()) continue;
+                int y = lineY + row * 12;
+                if (mouseX >= left + 20 && mouseX <= left + panelWidth() - 20
+                        && mouseY >= y - 2 && mouseY <= y + 11) {
+                    MarketClientState.selectGoodItemId(itemId);
+                    return true;
+                }
+                row++;
+            }
+        }
         if (button == 0 && section == Section.ENTERPRISES
                 && this.client != null && this.client.getNetworkHandler() != null) {
             int panelWidth = panelWidth();
