@@ -56,6 +56,11 @@ final class EnterpriseSnapshotFormatter {
                     .append("\nПродажи: ").append(formatMoney(businessStats.grossSalesUnits()))
                     .append(" • комиссия ").append(formatMoney(businessStats.commissionUnits()))
                     .append(" • результат ").append(formatSignedMoney(businessStats.netResultUnits()));
+            block.append("\nBUSINESS_SUMMARY").append((char) 9)
+                    .append(businessStats.completedCycles()).append((char) 9)
+                    .append(businessStats.producedItems()).append((char) 9)
+                    .append(businessStats.soldItems()).append((char) 9)
+                    .append(businessStats.netResultUnits());
             var latestProcurement = economy.procurementEvents(ownerId, enterprise.id(), 1);
             if (!latestProcurement.isEmpty()) {
                 var event = latestProcurement.get(0);
