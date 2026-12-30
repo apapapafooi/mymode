@@ -17,6 +17,10 @@ Modernized enterprises (level 2+) may choose one operating profile. The profile 
 
 Reconfiguring an already selected profile costs 18 coins. These multipliers affect actual item output and the cycle charge, not market prices. Standard is the default for existing saves.
 
+## Daily market delivery contract
+
+One personal delivery contract is generated per player per in-game day from the current market catalogue and quote book. The requested quantity is 16–64 items; successful delivery pays 135% of the quoted market value. The complete quantity must be present in the player's main inventory. The server removes the items, credits the reward and persists the daily completion marker. One completion per player per in-game day. Contract deliveries add to aggregate market demand.
+
 ## 1. Approved starting economy
 
 - Starting grant: **75.00 coins = 7,500 smallest units**.
