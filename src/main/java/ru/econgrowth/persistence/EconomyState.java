@@ -2041,8 +2041,8 @@ public final class EconomyState extends PersistentState {
                 try {
                     UUID enterpriseId = UUID.fromString(entry.getString("enterprise_id"));
                     var tariff = ru.econgrowth.economy.enterprise.EnterpriseSaleTariff
-                            .fromId(entry.getString("tariff")).orElseThrow();
-                    if (state.enterprises.find(enterpriseId).isEmpty()
+                            .fromId(entry.getString("tariff")).orElse(null);
+                    if (tariff == null || state.enterprises.find(enterpriseId).isEmpty()
                             || state.enterpriseSaleTariffs.putIfAbsent(enterpriseId, tariff) != null) {
                         throw new IllegalStateException("Invalid or duplicate enterprise direct-sale tariff");
                     }
