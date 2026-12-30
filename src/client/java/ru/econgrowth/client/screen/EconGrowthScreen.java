@@ -824,10 +824,11 @@ public final class EconGrowthScreen extends Screen {
             for (String rawLine : lines) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
                 boolean contract = rawLine.startsWith("DAILY_CONTRACT");
+                boolean reputation = rawLine.startsWith("MARKET_REPUTATION");
                 boolean heading = rawLine.startsWith("ТОВАРЫ И ЦЕНЫ");
                 boolean budget = rawLine.startsWith("Бюджет рынка:");
                 String itemId = marketItemId(rawLine);
-                if (!contract && !heading && !budget && itemId.isEmpty()) continue;
+                if (!contract && !reputation && !heading && !budget && itemId.isEmpty()) continue;
                 if (row >= marketVisibleRows()) break;
                 int y = lineY + row * 12;
                 boolean selected = !itemId.isEmpty()
@@ -840,14 +841,31 @@ public final class EconGrowthScreen extends Screen {
                 }
                 if (contract) {
                     String[] fields = rawLine.split("\\t");
-                    String text = fields.length >= 5
-                            ? "Ежедневный заказ: " + fields[1].substring(fields[1].indexOf(':') + 1).replace('_', ' ')
+                    String text = fields.length >= 6
+                            ? "Ежедневный заказ: " + Text.translatable(fields[5]).getString()
                                 + " × " + fields[2] + " · награда " + formatMoney(Long.parseLong(fields[3]))
                                 + (fields[4].equals("COMPLETED") ? " · ВЫПОЛНЕНО" : " · ДОСТУПЕН")
                             : "Ежедневный заказ";
                     context.drawTextWithShadow(this.textRenderer,
                             Text.literal(this.textRenderer.trimToWidth(text, width - 56)),
                             left + 28, y, 0xFFE7C879);
+                } else if (reputation) {
+                    String[] fields = rawLine.split("\\t");
+                    String rank = fields.length >= 6 ? switch (fields[4]) {
+                        case "supplier" -> "Поставщик";
+                        case "trader" -> "Торговец";
+                        case "partner" -> "Партнёр рынка";
+                        case "magnate" -> "Магнат";
+                        case "legend" -> "Легенда рынка";
+                        default -> "Новичок";
+                    } : "Новичок";
+                    String text = fields.length >= 6
+                            ? "Репутация: " + rank + " · " + fields[1] + " очков · серия "
+                                + fields[3] + " дн. · бонус +" + (Integer.parseInt(fields[5]) / 100) + "%"
+                            : "Репутация рынка";
+                    context.drawTextWithShadow(this.textRenderer,
+                            Text.literal(this.textRenderer.trimToWidth(text, width - 56)),
+                            left + 28, y, 0xFF9CC8A5);
                 } else if (heading) {
                     context.drawTextWithShadow(this.textRenderer, Text.literal(rawLine),
                             left + 28, y, 0xFFE7C879);
