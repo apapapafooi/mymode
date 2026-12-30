@@ -44,5 +44,18 @@ public final class EnterpriseClientState {
         return catalog;
     }
 
+    /** Returns the first owned enterprise ID from the last server-confirmed snapshot. */
+    public static java.util.Optional<java.util.UUID> firstEnterpriseId() {
+        for (String line : snapshot.split("\\n")) {
+            if (!line.startsWith("ID: ")) continue;
+            try {
+                return java.util.Optional.of(java.util.UUID.fromString(line.substring(4).trim()));
+            } catch (IllegalArgumentException ignored) {
+                return java.util.Optional.empty();
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
     public record PurchaseOption(String id, long cost) {}
 }
