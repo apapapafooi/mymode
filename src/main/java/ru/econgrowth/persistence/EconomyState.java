@@ -54,7 +54,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 15;
+    private static final int DATA_VERSION = 16;
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
     public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
@@ -651,6 +651,9 @@ public final class EconomyState extends PersistentState {
     public boolean setProcurementSettings(UUID ownerId, UUID enterpriseId, ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings settings) {
         java.util.Objects.requireNonNull(settings, "settings");
         if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) return false;
+        UUID preferredSource = settings.preferredSourceEnterpriseId();
+        if (preferredSource != null && (preferredSource.equals(enterpriseId)
+                || enterprises.findOwned(ownerId, preferredSource).isEmpty())) return false;
         procurementSettings.put(enterpriseId, settings);
         markDirty();
         return true;
@@ -823,7 +826,14 @@ public final class EconomyState extends PersistentState {
             int deficit = (int) Math.min(Integer.MAX_VALUE,
                     Math.max(0L, targetStock - destination.count(prototype)));
             if (deficit == 0) continue;
-            for (EnterpriseState.Snapshot sourceState : ownedEnterprises) {
+            UUID preferredSource = supplySettings.preferredSourceEnterpriseId();
+            List<EnterpriseState.Snapshot> orderedSources = new ArrayList<>(ownedEnterprises);
+            if (preferredSource != null) {
+                orderedSources.sort(java.util.Comparator
+                        .comparing((EnterpriseState.Snapshot source) -> !source.id().equals(preferredSource))
+                        .thenComparing(EnterpriseState.Snapshot::id));
+            }
+            for (EnterpriseState.Snapshot sourceState : orderedSources) {
                 if (sourceState.id().equals(destinationEnterpriseId)) continue;
                 EnterpriseWarehouse source = enterpriseWarehouses.get(sourceState.id());
                 if (source == null) continue;
@@ -1592,6 +1602,8 @@ public final class EconomyState extends PersistentState {
             setting.putString("enterprise_id", entry.getKey().toString());
             setting.putBoolean("enabled", entry.getValue().enabled());
             setting.putBoolean("internal_supply_enabled", entry.getValue().internalSupplyEnabled());
+            setting.putString("preferred_source_id", entry.getValue().preferredSourceEnterpriseId() == null
+                    ? "" : entry.getValue().preferredSourceEnterpriseId().toString());
             setting.putLong("maximum_spend", entry.getValue().maximumSpendPerCycle().units());
             setting.putInt("target_cycles", entry.getValue().targetCycles());
             procurementEntries.add(setting);
@@ -1921,9 +1933,15 @@ public final class EconomyState extends PersistentState {
                     boolean marketProcurementEnabled = entry.getBoolean("enabled");
                     boolean internalSupplyEnabled = version >= 15
                             ? entry.getBoolean("internal_supply_enabled") : marketProcurementEnabled;
+                    UUID preferredSource = version >= 16 && !entry.getString("preferred_source_id").isBlank()
+                            ? UUID.fromString(entry.getString("preferred_source_id")) : null;
                     var setting = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
-                            marketProcurementEnabled, internalSupplyEnabled, Money.of(maximumSpend), targetCycles);
+                            marketProcurementEnabled, internalSupplyEnabled, Money.of(maximumSpend),
+                            targetCycles, preferredSource);
                     if (state.enterprises.find(enterpriseId).isEmpty() || maximumSpend < 0
+                            || (preferredSource != null && (preferredSource.equals(enterpriseId)
+                            || state.enterprises.findOwned(state.enterprises.find(enterpriseId)
+                                    .orElseThrow().ownerId(), preferredSource).isEmpty()))
                             || state.procurementSettings.putIfAbsent(enterpriseId, setting) != null) {
                         throw new IllegalStateException("Invalid or duplicate enterprise procurement setting");
                     }
