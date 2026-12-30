@@ -1039,6 +1039,12 @@ public final class EconomyState extends PersistentState {
         if (result.purchased()) {
             updateEnterpriseStats(enterpriseId, enterpriseBusinessStats.getOrDefault(
                     enterpriseId, EnterpriseBusinessStats.EMPTY).recordProcurement(result.spent().units()));
+            // Record only committed purchases in their own rolling 30-day category.
+            // This keeps procurement turnover isolated from manual and direct sales.
+            recordSuccessfulTurnover(
+                    RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE,
+                    Math.max(0L, worldTime) / 24_000L,
+                    result.spent());
         }
         if (result.purchased() || result.stop() != ProcurementStop.NONE) {
             procurementEvents.addFirst(new ProcurementEvent(
