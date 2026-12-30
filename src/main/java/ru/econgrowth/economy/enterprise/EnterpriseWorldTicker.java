@@ -108,8 +108,7 @@ public final class EnterpriseWorldTicker {
                 }
             } catch (RuntimeException exception) {
                 LOGGER.error("Enterprise task {} failed for {}", task.type(), task.enterpriseId(), exception);
-                runtime.scheduler.defer(task.enterpriseId(), task.type(),
-                        Math.addExact(worldTime, ERROR_RETRY_DELAY_TICKS));
+                scheduleAfterError(runtime, enterprise, task, worldTime);
             }
         }
 
@@ -117,6 +116,21 @@ public final class EnterpriseWorldTicker {
         // above. Advance the revision marker without rebuilding unrelated deadlines.
         runtime.economyRevision = economy.enterpriseScheduleRevision();
         runtime.catalogRevision = catalog.revision();
+    }
+
+    private static void scheduleAfterError(
+            RuntimeState runtime, EnterpriseState enterprise,
+            EnterpriseCycleScheduler.Task task, long worldTime) {
+        long retryAt = Math.addExact(worldTime, ERROR_RETRY_DELAY_TICKS);
+        if (task.type() == EnterpriseCycleScheduler.TaskType.PRODUCTION
+                && enterprise.status() == EnterpriseState.Status.RUNNING) {
+            retryAt = Math.max(retryAt, enterprise.nextCycleTick());
+        } else if (task.type() == EnterpriseCycleScheduler.TaskType.UPGRADE
+                && enterprise.status() == EnterpriseState.Status.UPGRADING
+                && enterprise.upgrade() != null) {
+            retryAt = Math.max(retryAt, enterprise.upgrade().completesAtServerTick());
+        }
+        runtime.scheduler.defer(task.enterpriseId(), task.type(), retryAt);
     }
 
     private static void scheduleRecoveryRetry(
