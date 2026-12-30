@@ -14,7 +14,7 @@ Primary mode: singleplayer / world-persistent simulation
 
 ## 2. Beta market
 
-The beta market trades the eight goods already defined in `CoreGoodCatalog`.
+The expanded market trades thirteen goods defined in `CoreGoodCatalog`. The original eight retain their Beta-1 prices; five processed goods extend the production economy.
 
 | Good | Base price | Demand per 10-minute period | Price floor | Price ceiling |
 |---|---:|---:|---:|---:|
@@ -26,6 +26,11 @@ The beta market trades the eight goods already defined in `CoreGoodCatalog`.
 | Stone | 1.60 | 360 | 0.88 | 2.00 |
 | Iron ingot | 18.00 | 240 | 9.90 | 22.50 |
 | Copper ingot | 4.50 | 240 | 2.47 | 5.62 |
+| Bricks | 6.50 | 180 | 3.57 | 8.12 |
+| Glass | 5.00 | 240 | 2.75 | 6.25 |
+| Charcoal | 2.50 | 240 | 1.37 | 3.12 |
+| Paper | 3.50 | 300 | 1.92 | 4.37 |
+| Stone bricks | 4.20 | 200 | 2.31 | 5.25 |
 
 All prices are stored in the smallest unit. Price limits are calculated from the base price using integer arithmetic.
 
@@ -77,8 +82,13 @@ All enterprises are virtual, world-persistent businesses. Warehouses contain rea
 | Farm | 120 coins | 10 min | 4 wheat seeds | 8 wheat + 4 carrots | 9 coins |
 | Sawmill | 180 coins | 10 min | 2 oak saplings | 8 oak logs | 6 coins |
 | Bakery | 650 coins | 10 min | 18 wheat | 6 bread | 10 coins |
+| Brickworks | 225 coins | 10 min | 8 clay balls + 2 coal | 8 bricks | 8.50 coins |
+| Glassworks | 240 coins | 10 min | 8 sand + 2 coal | 8 glass | 9 coins |
+| Charcoal kiln | 170 coins | 10 min | 4 oak logs | 4 charcoal | 6.50 coins |
+| Paper mill | 195 coins | 10 min | 12 sugar cane | 12 paper | 7 coins |
+| Stoneworks | 210 coins | 10 min | 8 stone | 8 stone bricks | 7.50 coins |
 
-All three definitions and recipes are bundled under `data/econgrowth/enterprises` and `data/econgrowth/enterprise_recipes`.
+All eight definitions and recipes are bundled under `data/econgrowth/enterprises` and `data/econgrowth/enterprise_recipes`.
 - Per-player enterprise cap: 40.
 
 ### Beta production loop
@@ -94,7 +104,7 @@ No individual NPC wallets or physical NPC business entities are simulated. Enter
 
 ## 4. Beta upgrades
 
-Beta-1 ships levels 1–3 for the three included enterprises.
+The expanded content pack ships levels 1–3 for all eight included enterprises.
 
 | Level | Output multiplier | Cycle duration | Upgrade duration |
 |---|---:|---:|---:|
@@ -124,9 +134,9 @@ These mechanics remain post-beta or require another balance pass:
 - Direct enterprise-sale tariff tiers and their UI.
 - Manual market purchases.
 - T3/T4 daily maintenance taxes.
-- Random market events and seasonal modifiers.
-- Progression gates for the full 17-enterprise catalogue.
-- The 42-good Release 2.0 commodity catalogue.
+- T3/T4 daily maintenance taxes and seasonal simulation.
+- The remaining long-term enterprise catalogue and deeper progression gates.
+- The full long-term commodity catalogue beyond the thirteen currently tradable goods.
 - Profitability smart-pause based on forecast market revenue.
 
 The first beta prioritizes a small, testable loop over exposing every proposed mechanic at once.
