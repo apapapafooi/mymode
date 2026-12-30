@@ -11,7 +11,7 @@ class BetaMarketServiceTest {
         var catalogIds = CoreGoodCatalog.catalog().all().stream()
                 .map(GoodDefinition::id)
                 .collect(java.util.stream.Collectors.toSet());
-        assertEquals(17, catalogIds.size());
+        assertEquals(42, catalogIds.size());
         assertEquals(catalogIds, BetaMarketService.balancedGoodIds());
     }
 
