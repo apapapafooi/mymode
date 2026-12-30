@@ -69,7 +69,7 @@ All prices are stored in the smallest unit. Price limits are calculated from the
 - Price update: once at a period boundary.
 - Maximum price movement: ±1,200 basis points (±12%) per update.
 - Per-good price range: 55%–125% of base price.
-- Event modifier allowance in the pricing engine: up to ±600 basis points. Eleven deterministic market events rotate by market period.
+- Event modifier allowance in the pricing engine: up to ±600 basis points. Thirteen deterministic market events rotate by market period.
 - Market cash budget: `10 × (1,500 + 60 × E) coins` per period, where `E` is the sum of all owned enterprise levels in the world. The market's per-good demand allowances and baseline abstract supply/demand volumes are also scaled by 10×, so the larger demand is backed by proportionally deeper stock and cash capacity.
 - Per-good demand allowance: `floor(baseAllowance × min(1.30, 1 + 0.015 × E))`.
 - Unused demand and budget expire at the end of the period.
