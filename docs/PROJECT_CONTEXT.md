@@ -445,3 +445,14 @@ This section records code that exists in the repository; it does not imply full 
 - JUnit report totals: 133 tests discovered, 122 executed, 0 failures, 0 errors, 11 skipped. All 11 skipped tests belong to the two Minecraft registry-dependent classes: 6 warehouse tests and 5 production-service tests. These are explicitly disabled, not passing; they still require a launched Fabric GameTest environment or manual in-game validation.
 - Downloaded Beta-1 artifact from that exact run and verified the JAR contains the mod metadata, EconGrowth client screen, enterprise scheduler and bundled GUI textures. JAR SHA-256: `9ed32393af029643fd59f12b9770917f9e60e4e98f8675db37d3b2d3d7e63328`.
 - This confirms a reproducible CI build artifact, not a release approval. Fresh-world gameplay, inventory/warehouse transactions, save/reload, multiplayer ownership and GUI viewport checks remain owner in-game checks.
+
+
+### Expanded production and commodity content — 2026-12-31
+
+- The bundled playable catalogue now contains eight virtual enterprises: farm, sawmill, bakery, brickworks, glassworks, charcoal kiln, paper mill and stoneworks.
+- Five additional real-item market goods are supported: bricks, glass, charcoal, paper and stone bricks. Together with the original eight, the global market currently exposes thirteen tradable goods.
+- New production chains consume ordinary Minecraft resources and fuel: clay balls + coal to bricks, sand + coal to glass, oak logs to charcoal, sugar cane to paper, and stone to stone bricks.
+- New enterprises use the same persistent real-item warehouses, owner-scoped networking, bounded production scheduler, procurement, auto-sale and direct-sale tariff flows as existing enterprises.
+- All eight enterprises have level 2 and level 3 modernization plans; level 4 remains unavailable. New upgrade costs are initial balance values and require in-game tuning.
+- Market rotation expanded from eight to eleven deterministic periods, including construction, publishing and fuel-demand shocks. Price updates remain periodic and bounded.
+- The original 75-coin starter grant, original eight good prices, server-authoritative transactions, no-debt behavior and chunk-independent simulation remain unchanged.
