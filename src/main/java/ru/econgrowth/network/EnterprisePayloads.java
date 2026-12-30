@@ -131,20 +131,20 @@ public final class EnterprisePayloads {
     /** Owner-authorized automatic procurement configuration; all limits are revalidated server-side. */
     public record ProcurementSettingsRequest(
             String enterpriseId, boolean enabled, boolean internalSupplyEnabled,
-            String preferredSourceEnterpriseId, boolean fallbackSourcesEnabled,
+            String preferredSourceEnterpriseId, boolean fallbackSourcesEnabled, int donorReserveCycles,
             long maximumSpendUnits, int targetCycles)
             implements CustomPayload {
         public static final Id<ProcurementSettingsRequest> ID =
                 new Id<>(Identifier.of("econgrowth", "enterprise_procurement_settings"));
         private SupplierRoute supplierRoute() {
-            return new SupplierRoute(preferredSourceEnterpriseId, fallbackSourcesEnabled);
+            return new SupplierRoute(preferredSourceEnterpriseId, fallbackSourcesEnabled, donorReserveCycles);
         }
 
         private static ProcurementSettingsRequest fromCodec(
                 String enterpriseId, boolean enabled, boolean internalSupplyEnabled,
                 SupplierRoute route, long maximumSpendUnits, int targetCycles) {
             return new ProcurementSettingsRequest(enterpriseId, enabled, internalSupplyEnabled,
-                    route.preferredSourceEnterpriseId(), route.fallbackSourcesEnabled(),
+                    route.preferredSourceEnterpriseId(), route.fallbackSourcesEnabled(), route.donorReserveCycles(),
                     maximumSpendUnits, targetCycles);
         }
 
@@ -154,16 +154,19 @@ public final class EnterprisePayloads {
                         PacketCodecs.BOOL, ProcurementSettingsRequest::internalSupplyEnabled,
                         PacketCodec.tuple(PacketCodecs.STRING, SupplierRoute::preferredSourceEnterpriseId,
                                 PacketCodecs.BOOL, SupplierRoute::fallbackSourcesEnabled,
+                                PacketCodecs.VAR_INT, SupplierRoute::donorReserveCycles,
                                 SupplierRoute::new), ProcurementSettingsRequest::supplierRoute,
                         PacketCodecs.VAR_LONG, ProcurementSettingsRequest::maximumSpendUnits,
                         PacketCodecs.VAR_INT, ProcurementSettingsRequest::targetCycles,
                         ProcurementSettingsRequest::fromCodec);
 
-        private record SupplierRoute(String preferredSourceEnterpriseId, boolean fallbackSourcesEnabled) {}
+        private record SupplierRoute(String preferredSourceEnterpriseId, boolean fallbackSourcesEnabled,
+                                     int donorReserveCycles) {}
 
         public ProcurementSettingsRequest {
             if (enterpriseId == null || enterpriseId.length() > 36
                     || preferredSourceEnterpriseId == null || preferredSourceEnterpriseId.length() > 36
+                    || donorReserveCycles < 1 || donorReserveCycles > 4
                     || maximumSpendUnits < 0 || maximumSpendUnits > 1_000_000_000L
                     || targetCycles < 1 || targetCycles > 4) {
                 throw new IllegalArgumentException("Invalid enterprise procurement settings request");
