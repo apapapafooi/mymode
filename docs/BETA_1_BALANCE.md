@@ -77,7 +77,7 @@ Manual market sales use the existing rolling 30-in-game-day turnover model:
 - The player sells from the main inventory by holding a supported item; the requested quantity is removed only after server-side validation and restored if the transaction is rejected.
 - Successful manual sales are recorded as market supply for the next price update.
 
-## 3. Shipped Beta-1 enterprises
+## 3. Shipped enterprise catalogue
 
 All enterprises are virtual, world-persistent businesses. Warehouses contain real Minecraft item stacks.
 
@@ -138,10 +138,6 @@ An upgrade consumes the money and real inventory resources atomically, pauses pr
 ## 5. Deliberately excluded from Beta-1
 
 These mechanics remain post-beta or require another balance pass:
-- Automatic input purchasing.
-- Automatic sales plans / standing orders.
-- Direct enterprise-sale tariff tiers and their UI.
-- Manual market purchases.
 - T3/T4 daily maintenance taxes and seasonal simulation.
 - The remaining long-term enterprise catalogue and deeper progression gates.
 - The full long-term commodity catalogue beyond the seventeen currently tradable goods.
