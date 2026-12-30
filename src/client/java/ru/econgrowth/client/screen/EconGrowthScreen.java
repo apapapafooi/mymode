@@ -75,20 +75,20 @@ public final class EconGrowthScreen extends Screen {
             amountField.setPlaceholder(Text.literal("Сумма, мон."));
             addDrawableChild(recipientField);
             addDrawableChild(amountField);
-            addDrawableChild(ButtonWidget.builder(Text.literal("Перевести"), button -> submitTransfer())
+            addDrawableChild(themedButton(Text.literal("Перевести"), button -> submitTransfer())
                     .dimensions(bankStart + recipientWidth + bankGap + amountWidth + bankGap,
                             bankY, transferWidth, 20).build());
             if (this.client != null && this.client.getNetworkHandler() != null) {
                 ClientPlayNetworking.send(new BankingPayloads.RequestBalance());
             }
         } else if (section == Section.HOME) {
-            addDrawableChild(ButtonWidget.builder(Text.literal("Банк"),
+            addDrawableChild(themedButton(Text.literal("Банк"),
                     button -> open(Section.BANK))
                     .dimensions(startX, buttonY, buttonWidth, 28).build());
-            addDrawableChild(ButtonWidget.builder(Text.literal("Рынок"),
+            addDrawableChild(themedButton(Text.literal("Рынок"),
                     button -> open(Section.MARKET))
                     .dimensions(startX + buttonWidth + gap, buttonY, buttonWidth, 28).build());
-            addDrawableChild(ButtonWidget.builder(Text.literal("Предприятия"),
+            addDrawableChild(themedButton(Text.literal("Предприятия"),
                     button -> open(Section.ENTERPRISES))
                     .dimensions(startX + (buttonWidth + gap) * 2, buttonY, buttonWidth, 28).build());
         } else {
@@ -108,10 +108,10 @@ public final class EconGrowthScreen extends Screen {
                 marketQuantityField.setMaxLength(7);
                 marketQuantityField.setText("64");
                 addDrawableChild(marketQuantityField);
-                addDrawableChild(ButtonWidget.builder(Text.literal("Продать из руки"), button -> sellHeldItem())
+                addDrawableChild(themedButton(Text.literal("Продать из руки"), button -> sellHeldItem())
                         .dimensions(marketStart + quantityWidth + 8, marketControlY, sellWidth, 20).build());
                 // Keep refresh above the navigation row to avoid overlapping Back.
-                addDrawableChild(ButtonWidget.builder(Text.literal("Обновить рынок"), button ->
+                addDrawableChild(themedButton(Text.literal("Обновить рынок"), button ->
                                 ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot()))
                         .dimensions(this.width / 2 - 70, marketPanelTop + panelHeight() - 154, 140, 22).build());
             } else if (section == Section.ENTERPRISES && this.client != null
@@ -141,20 +141,20 @@ public final class EconGrowthScreen extends Screen {
 
                 int actionStart = compactActions ? panelLeft + 24
                         : this.width / 2 - (actionWidth * 4 + actionGap * 3) / 2 + 33;
-                addDrawableChild(ButtonWidget.builder(Text.literal("Запустить"), button -> startFirstEnterprise())
+                addDrawableChild(themedButton(Text.literal("Запустить"), button -> startFirstEnterprise())
                         .dimensions(actionStart, actionY, actionWidth, 22).build());
-                addDrawableChild(ButtonWidget.builder(Text.literal("Положить"), button -> transferHeldItem(true))
+                addDrawableChild(themedButton(Text.literal("Положить"), button -> transferHeldItem(true))
                         .dimensions(actionStart + (compactActions ? actionWidth + actionGap : actionWidth + actionGap),
                                 actionY, actionWidth, 22).build());
                 int secondRowY = compactActions ? actionY + 26 : actionY;
                 int secondRowX = compactActions ? actionStart : actionStart + (actionWidth + actionGap) * 2;
-                addDrawableChild(ButtonWidget.builder(Text.literal("Забрать"), button -> transferHeldItem(false))
+                addDrawableChild(themedButton(Text.literal("Забрать"), button -> transferHeldItem(false))
                         .dimensions(secondRowX, secondRowY, actionWidth, 22).build());
-                addDrawableChild(ButtonWidget.builder(Text.literal("Улучшить"), button -> upgradeSelectedEnterprise())
+                addDrawableChild(themedButton(Text.literal("Улучшить"), button -> upgradeSelectedEnterprise())
                         .dimensions(compactActions ? secondRowX + actionWidth + actionGap
                                 : secondRowX + actionWidth + actionGap, secondRowY, actionWidth, 22).build());
 
-                addDrawableChild(ButtonWidget.builder(Text.literal("Следующее предприятие"), button -> {
+                addDrawableChild(themedButton(Text.literal("Следующее предприятие"), button -> {
                             EnterpriseClientState.nextEnterprise();
                             if (this.client != null && this.client.player != null) {
                                 this.client.player.sendMessage(Text.literal(
@@ -165,7 +165,7 @@ public final class EconGrowthScreen extends Screen {
                         .dimensions(this.width / 2 - 70, panelTop + (compactActions ? 438 : 394),
                                 140, 20).build());
             }
-            addDrawableChild(ButtonWidget.builder(Text.literal("Назад"),
+            addDrawableChild(themedButton(Text.literal("Назад"),
                     button -> open(Section.HOME))
                     .dimensions(this.width / 2 - 70,
                             section == Section.ENTERPRISES
@@ -180,8 +180,38 @@ public final class EconGrowthScreen extends Screen {
         int closeY = section == Section.ENTERPRISES
                 ? (this.height - panelHeight()) / 2 + 18
                 : this.height / 2 + (section == Section.MARKET ? 178 : 112);
-        addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), button -> close())
+        addDrawableChild(themedButton(Text.literal("Закрыть"), button -> close())
                 .dimensions(closeX, closeY, 84, 20).build());
+    }
+
+    private static ThemedButtonBuilder themedButton(Text label, ButtonWidget.PressAction action) {
+        return new ThemedButtonBuilder(label, action);
+    }
+
+    private static final class ThemedButtonBuilder {
+        private final Text label;
+        private final ButtonWidget.PressAction action;
+        private int x;
+        private int y;
+        private int width;
+        private int height;
+
+        private ThemedButtonBuilder(Text label, ButtonWidget.PressAction action) {
+            this.label = label;
+            this.action = action;
+        }
+
+        private ThemedButtonBuilder dimensions(int x, int y, int width, int height) {
+            this.x = x;
+            this.y = y;
+            this.width = width;
+            this.height = height;
+            return this;
+        }
+
+        private EconGrowthButtonWidget build() {
+            return new EconGrowthButtonWidget(x, y, width, height, label, action);
+        }
     }
 
     private static String formatMoney(long units) {
@@ -306,7 +336,7 @@ public final class EconGrowthScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        renderBackground(context, mouseX, mouseY, delta);
+        // Keep the 3D world crisp and bright; vanilla renderBackground applies a heavy blur/dim layer.\n        context.fill(0, 0, this.width, this.height, 0x18000000);
 
         int panelWidth = panelWidth();
         int panelHeight = panelHeight();
