@@ -30,7 +30,6 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 
-    testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     // Unit tests for the Minecraft-facing adapters need the mapped main source classpath.
     testImplementation files(sourceSets.main.compileClasspath)
