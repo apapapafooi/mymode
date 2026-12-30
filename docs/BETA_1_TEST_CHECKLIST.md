@@ -137,4 +137,4 @@ For every issue, send:
 - `latest.log` after reproducing the issue.
 - Whether the issue survives a full game restart.
 
-**Important:** a successful CI build confirms compilation and automated test execution only. The disabled Minecraft-registry-dependent warehouse tests are not counted as passing. The inventory, NBT registry codec, live datapack reload, GUI layout and real world-save/reload paths still need this in-game pass.
+**Important:** a successful CI build confirms compilation and automated test execution only. The Minecraft-registry-dependent `EnterpriseWarehouseTest` and `EnterpriseProductionServiceTest` classes are disabled in the current unit-test environment and are not counted as passing. The scheduler suite does run in CI and covers bounded processing, stale-task invalidation, recovery retries after rebuilding from persisted snapshots, and zero-budget polling. The inventory, NBT registry codec, live datapack reload, GUI layout and real world-save/reload paths still need this in-game pass.
