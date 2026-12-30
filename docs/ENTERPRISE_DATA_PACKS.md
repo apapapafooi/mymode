@@ -4,7 +4,7 @@ EconGrowth loads optional enterprise production profiles from server data packs 
 
 `data/<namespace>/enterprise_recipes/<file>.json`
 
-Profiles are loaded when a Minecraft server starts. They are resolved against the live item registry, so recipes can refer to vanilla items or items supplied by other mods. Invalid files are logged and skipped; they do not prevent the world from starting.
+Profiles are loaded when a Minecraft server starts and reloaded by the server data-pack reload pipeline (`/reload`). Each reload is parsed into a temporary collection and then atomically replaces the active catalog. If the replacement contains duplicate enterprise IDs or otherwise fails catalog validation, the previous catalog snapshot remains active. Individual malformed or unresolved resource files are logged and skipped; they do not prevent the world from starting.
 
 ## Schema
 
@@ -86,3 +86,13 @@ content review before being shipped as official recipes.
 
 Enterprises should create an economic supply of ordinary resources and useful goods,
 not replace mining, exploration, boss progression or rare loot acquisition.
+
+
+## Runtime reload and first-beta management UI
+
+- Both enterprise definitions and production profiles have independent server-data reload listeners.
+- A successful reload replaces the complete corresponding catalog and increments its revision once. An empty successful reload clears that catalog.
+- The enterprise screen receives owner-scoped enterprise snapshots that include a stable enterprise UUID for management actions.
+- The first-beta screen currently exposes management actions for the first enterprise in the owner's snapshot: resume production, deposit the selected main-hand item into its warehouse, and withdraw that item from the warehouse. Quantity is entered in the UI.
+- The server validates ownership, enterprise identity, item registry identity, quantity, inventory/warehouse capacity and production prerequisites. Client values are requests only.
+- These controls do not imply that official enterprise content or a starting-money policy is bundled. Definitions, recipes, purchase prices and money issuance still require approved balance data.
