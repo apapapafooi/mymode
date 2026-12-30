@@ -25,4 +25,4 @@ Target: Minecraft 1.21.1 · Fabric · Java 21.
 ## Known scope limits
 
 - Stock is an abstract aggregate market supply pool, not a physical chest or a per-vendor inventory.
-- This increment does not add automatic enterprise purchasing, standing orders, direct-sale tariffs or the expanded commodity catalog.
+- This increment does not add automatic enterprise purchasing, standing orders, per-enterprise Economy/Standard/Premium tariff selection or the expanded commodity catalog. Direct warehouse sale and preview/confirmation are present; until tariff selection is implemented, direct sales use the default Economy fee of 4% and do not inherit manual-market turnover discounts.
