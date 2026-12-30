@@ -58,5 +58,13 @@
   "item.econgrowth.good.egg": "Яйцо",
   "item.econgrowth.good.pumpkin": "Тыква",
   "item.econgrowth.good.pumpkin_pie": "Тыквенный пирог",
-  "item.econgrowth.good.chicken": "Сырая курятина"
+  "item.econgrowth.good.chicken": "Сырая курятина",
+  "item.econgrowth.good.wheat": "Пшеница",
+  "item.econgrowth.good.bread": "Хлеб",
+  "item.econgrowth.good.carrot": "Морковь",
+  "item.econgrowth.good.potato": "Картофель",
+  "item.econgrowth.good.oak_log": "Дубовое бревно",
+  "item.econgrowth.good.stone": "Камень",
+  "item.econgrowth.good.iron_ingot": "Железный слиток",
+  "item.econgrowth.good.copper_ingot": "Медный слиток"
 }
