@@ -86,7 +86,9 @@ class EconomyStateEnterpriseSaleTest {
         assertEquals(MarketTradeService.Rejection.CASH_BUDGET, result.rejection());
         assertEquals(balanceBefore, fixture.economy.balanceOfPlayer(fixture.owner));
         assertEquals(10, fixture.warehouse.count(new ItemStack(Items.WHEAT)));
-        assertEquals(0, fixture.economy.marketSignalsSnapshot().get("econgrowth:wheat").supply());
+        assertEquals(0, fixture.economy.marketSignalsSnapshot()
+                .getOrDefault("econgrowth:wheat", new ru.econgrowth.economy.market.MarketSignals.Signal(0, 0))
+                .supply());
         assertEquals(Money.ZERO, fixture.economy.enterpriseDirectSaleTurnover());
         assertEquals(10, fixture.economy.marketPeriod().remainingDemand("econgrowth:wheat"));
     }
