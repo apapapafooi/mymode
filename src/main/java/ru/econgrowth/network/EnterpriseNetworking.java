@@ -269,14 +269,17 @@ public final class EnterpriseNetworking {
                 good.id(), quantity, CoreGoodCatalog.catalog(), prices,
                 BetaMarketService.manualSaleCommission(),
                 player.getServer().getOverworld().getTime() / 24_000L);
+        String message;
         if (result.accepted()) {
-            player.sendMessage(net.minecraft.text.Text.literal(
-                    "Со склада продано: " + result.quantity() + " шт. Выручка "
-                            + money(result.gross()) + ", комиссия " + money(result.commission())
-                            + ", получено " + money(result.netProceeds()) + "."), false);
+            message = "Со склада продано: " + result.quantity() + " шт. Выручка "
+                    + money(result.gross()) + ", комиссия " + money(result.commission())
+                    + ", получено " + money(result.netProceeds()) + ".";
         } else {
-            player.sendMessage(net.minecraft.text.Text.literal(saleRejection(result.rejection())), false);
+            message = saleRejection(result.rejection());
         }
+        player.sendMessage(net.minecraft.text.Text.literal(message), false);
+        ServerPlayNetworking.send(player, new BankingPayloads.BankUpdate(
+                economy.balanceOfPlayer(player.getUuid()).units(), message));
         ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
                 EnterpriseSnapshotFormatter.format(economy, player.getUuid(),
                         player.getServer().getOverworld().getTime())));
