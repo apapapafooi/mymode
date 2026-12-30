@@ -709,11 +709,13 @@ public final class EconomyState extends PersistentState {
         }
         var warehouseOptional = enterpriseWarehouse(ownerId, enterpriseId);
         if (warehouseOptional.isEmpty()) {
-            return new EnterpriseProcurementResult(0, Money.ZERO, ProcurementStop.ENTERPRISE_NOT_FOUND);
+            return recordProcurementEvent(ownerId, enterpriseId, worldTime,
+                    new EnterpriseProcurementResult(0, Money.ZERO, ProcurementStop.ENTERPRISE_NOT_FOUND));
         }
         var priceBook = marketPriceBook(ru.econgrowth.economy.market.CoreGoodCatalog.catalog()).orElse(null);
         if (priceBook == null) {
-            return new EnterpriseProcurementResult(0, Money.ZERO, ProcurementStop.MARKET_UNAVAILABLE);
+            return recordProcurementEvent(ownerId, enterpriseId, worldTime,
+                    new EnterpriseProcurementResult(0, Money.ZERO, ProcurementStop.MARKET_UNAVAILABLE));
         }
 
         EnterpriseWarehouse warehouse = warehouseOptional.get();
@@ -771,10 +773,16 @@ public final class EconomyState extends PersistentState {
                 };
             }
         }
-        EnterpriseProcurementResult result = new EnterpriseProcurementResult(purchasedGoods, spent, stop);
-        if (result.purchased() || stop != ProcurementStop.NONE) {
+        return recordProcurementEvent(ownerId, enterpriseId, worldTime,
+                new EnterpriseProcurementResult(purchasedGoods, spent, stop));
+    }
+
+    private EnterpriseProcurementResult recordProcurementEvent(
+            UUID ownerId, UUID enterpriseId, long worldTime, EnterpriseProcurementResult result) {
+        if (result.purchased() || result.stop() != ProcurementStop.NONE) {
             procurementEvents.addFirst(new ProcurementEvent(
-                    ownerId, enterpriseId, worldTime, purchasedGoods, spent, stop));
+                    ownerId, enterpriseId, Math.max(0L, worldTime),
+                    result.purchasedItems(), result.spent(), result.stop()));
             while (procurementEvents.size() > MAX_PROCUREMENT_EVENTS) procurementEvents.removeLast();
             markDirty();
         }
