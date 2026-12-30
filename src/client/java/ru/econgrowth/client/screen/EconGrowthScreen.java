@@ -96,17 +96,24 @@ public final class EconGrowthScreen extends Screen {
                     && this.client.getNetworkHandler() != null) {
                 MarketClientState.reset();
                 ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot());
+                int marketPanelTop = (this.height - panelHeight()) / 2;
+                int marketPanelWidth = panelWidth();
+                int marketGroupWidth = Math.min(252, marketPanelWidth - 40);
+                int marketStart = this.width / 2 - marketGroupWidth / 2;
+                int marketControlY = marketPanelTop + panelHeight() - 112;
+                int quantityWidth = Math.min(60, marketGroupWidth / 3);
+                int sellWidth = marketGroupWidth - quantityWidth - 8;
                 marketQuantityField = new TextFieldWidget(this.textRenderer,
-                        this.width / 2 - 70, this.height / 2 + 112, 60, 20,
-                        Text.literal("Количество"));
+                        marketStart, marketControlY, quantityWidth, 20, Text.literal("Количество"));
                 marketQuantityField.setMaxLength(7);
                 marketQuantityField.setText("64");
                 addDrawableChild(marketQuantityField);
                 addDrawableChild(ButtonWidget.builder(Text.literal("Продать из руки"), button -> sellHeldItem())
-                        .dimensions(this.width / 2 - 4, this.height / 2 + 112, 116, 20).build());
+                        .dimensions(marketStart + quantityWidth + 8, marketControlY, sellWidth, 20).build());
+                // Keep refresh above the navigation row to avoid overlapping Back.
                 addDrawableChild(ButtonWidget.builder(Text.literal("Обновить рынок"), button ->
                                 ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot()))
-                        .dimensions(this.width / 2 - 70, this.height / 2 + 140, 140, 22).build());
+                        .dimensions(this.width / 2 - 70, marketPanelTop + panelHeight() - 82, 140, 22).build());
             } else if (section == Section.ENTERPRISES && this.client != null
                     && this.client.getNetworkHandler() != null) {
                 EnterpriseClientState.reset();
