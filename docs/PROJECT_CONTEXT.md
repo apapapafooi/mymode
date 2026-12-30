@@ -138,6 +138,28 @@
 - Modernization progress follows server game time: it continues while the server is running even if the player logs out, and pauses while the server is shut down. No offline wall-clock catch-up is applied.
 - Production growth must remain constrained by available inputs, warehouse capacity, market demand and operating costs to avoid runaway output or money creation.
 
+### 3.12 Market cash budget — accepted direction, funding rules open
+
+- In addition to finite per-good demand, the shared global market has a finite aggregate cash budget for each market period.
+- A sale can complete only when both the remaining demand for that good and the remaining market cash budget are sufficient.
+- The demand cap is measured in item quantities; the cash budget is measured in currency. They are independent constraints and both apply to player market sales and enterprise direct sales.
+- The market cash budget is aggregate; it does not imply individual NPC wallets or personal accounts.
+- The exact budget size, refresh period, calculation formula, replenishment/source-of-money model, and treatment of unused cash remain unresolved. Do not assume the proposed reserve-refill model is finalized.
+
+### 3.13 Economic notifications — accepted beta requirement, detailed policy open
+
+- The first beta must inform players about meaningful economic and enterprise events so they are not left unaware of important changes.
+- Notifications must be selective: do not notify about every trade, tiny price movement or routine background calculation.
+- Candidate important notices include major market events, significant shortages or price changes, enterprise stoppage/resumption, failed automatic purchasing due to insufficient funds, and completed modernization.
+- Global market notices and owner-specific enterprise notices must be delivered to the appropriate players.
+- The delivery channels, severity levels, deduplication/coalescing, offline delivery behavior, and journal retention limit remain to be specified. A bounded recent-events journal is a proposal, not a finalized retention count.
+
+### 3.14 First-beta content scope — accepted as beta-only constraint
+
+- The first beta deliberately limits content breadth so the core loop can be implemented and tested properly.
+- Initial planning target: approximately 6–10 goods, 2–3 production chains, 3 enterprise types, and 5–8 market-event definitions.
+- These are scope targets for the beta, not permanent content limits or final balance values. The actual content list can be adjusted during implementation and testing.
+
 ## 4. Performance principles
 
 These are design constraints and recommendations. Exact algorithms, limits and intervals must be validated by profiling.
@@ -212,13 +234,13 @@ This is a candidate to validate, not a finalized implementation specification. C
 - How enterprises account for labor and dispose of outputs beyond the accepted manual/direct-sale paths.
 - Enterprise progression tiers and exact operating-cost values, including the boundary between production-only costs and combined daily maintenance plus per-cycle costs.
 - Exact enterprise production upgrade costs, resource requirements, progression curves, output growth, cycle-time reductions and caps.
-- Exact notification delivery and retry behavior for enterprise state changes.
+- Exact notification channels, severity rules, deduplication/coalescing, offline delivery and bounded event-journal retention.
 - Balance between autonomous world growth and player-driven growth.
 - Singleplayer and multiplayer scope.
 - Offline production, catch-up caps and unloaded-region behavior.
 - Limits for businesses, markets, products, enterprises and scheduled tasks.
 - Enterprise creation, ownership and management capacity.
-- Whether the market also needs a separate finite cash budget in addition to finite per-good demand, and how the two constraints should interact.
+- Exact market cash-budget amount, refresh period, calculation formula, source/replenishment model and treatment of unused cash.
 - Exact per-good global demand amounts, refresh period, demand-adjustment formula, bounds and smoothing parameters.
 - Exact aggregate indicators/weights for baseline population needs and economic activity; their update cadence and persistence representation.
 - Exact item/commodity boundary: which goods are real item stacks, whether any abstract-only goods are allowed, and how modded items are registered.
@@ -269,6 +291,10 @@ This is a candidate to validate, not a finalized implementation specification. C
 - 2026-12-30 — Confirmed that unused global market demand expires at the end of each market period and does not carry over.
 - 2026-12-30 — Confirmed dynamic global demand: per-good demand allowances may respond to economic conditions, but changes must be bounded and smoothed and must not grow without limit from player sales alone.
 - 2026-12-30 — Confirmed aggregate demand sources: abstract-world baseline needs, broader economic activity and market events. Added explicit performance constraints to avoid per-NPC/per-tick simulation, full-catalog recalculation and unbounded history.
+
+- 2026-12-30 — Confirmed that the shared global market has a finite aggregate cash budget in addition to finite per-good demand; a sale must satisfy both limits. Budget funding, replenishment and exact values remain open.
+- 2026-12-30 — Confirmed selective economic notifications as a first-beta requirement: important market and enterprise events should reach relevant players, while routine trades and minor changes should not spam them. Delivery details and journal retention remain open.
+- 2026-12-30 — Confirmed a deliberately limited first-beta content scope; initial planning targets are 6–10 goods, 2–3 production chains, 3 enterprise types and 5–8 event definitions, subject to testing and adjustment.
 
 ## Maintenance and security
 
