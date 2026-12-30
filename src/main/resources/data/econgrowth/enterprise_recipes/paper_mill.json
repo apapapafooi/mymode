@@ -1,0 +1,11 @@
+{
+  "id": "econgrowth:paper_mill",
+  "enterprise": "econgrowth:paper_mill",
+  "cycle_cost": 700,
+  "inputs": [
+    { "item": "minecraft:sugar_cane", "count": 12 }
+  ],
+  "outputs": [
+    { "item": "minecraft:paper", "count": 12 }
+  ]
+}
