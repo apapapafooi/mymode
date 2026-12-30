@@ -76,32 +76,6 @@
 - The enterprise's direct-sale tariff is selected by the player. Current proposed tiers: Economy 4% fee with a lower enterprise-level instant-sale limit; Standard 6% with a higher limit; Premium 8% with no additional enterprise-level limit. These are starting balance values, not final tuning. Market demand limits still apply to every tier.
 - Direct-sale tariff replaces the ordinary manual market-sale fee; fees must not be stacked for the same sale.
 
-### 3.10 Enterprise production progression — accepted direction
-
-- Enterprise progression improves both output quantity per production cycle and production speed (shorter cycle duration).
-- The player does not choose between these two upgrade paths; both improve together according to the enterprise's progression.
-- Exact progression curves, upgrade levels, output multipliers, cycle-time reductions and caps remain to be designed and balanced.
-- Production growth must remain constrained by available inputs, warehouse capacity, market demand and operating costs to avoid runaway output or money creation.
-
-### 3.9 Enterprise insufficient-funds behavior — accepted
-
-- Enterprises do not borrow money automatically and must not enter a negative balance to pay operating or production costs.
-- If the enterprise/player funding source cannot cover a required cost, the enterprise stops production rather than proceeding on credit.
-- Existing warehouse inputs and finished outputs are preserved when production stops for insufficient funds.
-- Production may resume once sufficient funds are available; no debt, automatic loan or insolvency penalty is created by this rule.
-- Beginner enterprises check affordability of per-cycle production costs; advanced enterprises must also meet recurring maintenance costs.
-- When all required conditions become valid again (sufficient funds, required inputs and output capacity), production resumes automatically and the player is notified.
-- Missed production cycles during downtime are not replayed or accumulated as backlog; the enterprise continues from the current schedule without retroactive production.
-
-### 3.8 Enterprise operating costs — accepted direction
-
-- The operating-cost model progresses with enterprise tier.
-- Initial/ beginner enterprises use a production-only cost model: no production means no operating cost; costs are charged per successfully produced cycle.
-- More advanced enterprises use a combined model: a recurring fixed maintenance cost per in-game day plus variable costs per production cycle.
-- This progression is intended to keep early gameplay approachable while adding management depth as the player advances.
-- Exact enterprise tiers, unlock conditions, daily maintenance amounts, per-cycle costs and whether intermediate tiers exist remain to be designed and balanced.
-- A production cycle must not be charged if it does not successfully complete. The exact timing of input reservation, cost charging and output placement must be atomic and specified in the production implementation design.
-
 ### 3.7 Transaction commissions — accepted direction, rates are initial tuning proposals
 
 - Commissions should apply selectively where the player uses market or enterprise service infrastructure, not to every action.
@@ -121,6 +95,33 @@
 - Prevent discount farming through splitting transactions. Aggregate turnover should be based on the actual successful economic value, with transaction validation and anti-abuse rules.
 - Commission rates, thresholds, rolling period and tariff parameters should be configurable for balance testing.
 - Commission values above are proposals for initial testing, not final economy balance.
+
+### 3.8 Enterprise operating costs — accepted direction
+
+- The operating-cost model progresses with enterprise tier.
+- Initial/ beginner enterprises use a production-only cost model: no production means no operating cost; costs are charged per successfully produced cycle.
+- More advanced enterprises use a combined model: a recurring fixed maintenance cost per in-game day plus variable costs per production cycle.
+- This progression is intended to keep early gameplay approachable while adding management depth as the player advances.
+- Exact enterprise tiers, unlock conditions, daily maintenance amounts, per-cycle costs and whether intermediate tiers exist remain to be designed and balanced.
+- A production cycle must not be charged if it does not successfully complete. The exact timing of input reservation, cost charging and output placement must be atomic and specified in the production implementation design.
+
+### 3.9 Enterprise insufficient-funds behavior — accepted
+
+- Enterprises do not borrow money automatically and must not enter a negative balance to pay operating or production costs.
+- If the enterprise/player funding source cannot cover a required cost, the enterprise stops production rather than proceeding on credit.
+- Existing warehouse inputs and finished outputs are preserved when production stops for insufficient funds.
+- Production may resume once sufficient funds are available; no debt, automatic loan or insolvency penalty is created by this rule.
+- Beginner enterprises check affordability of per-cycle production costs; advanced enterprises must also meet recurring maintenance costs.
+- When all required conditions become valid again (sufficient funds, required inputs and output capacity), production resumes automatically and the player is notified.
+- Missed production cycles during downtime are not replayed or accumulated as backlog; the enterprise continues from the current schedule without retroactive production.
+
+### 3.10 Enterprise production progression — accepted direction
+
+- Enterprise progression improves both output quantity per production cycle and production speed (shorter cycle duration).
+- The player does not choose between these two improvement paths; both improve together according to the enterprise's progression.
+- Enterprise level/upgrade progression is player-funded: the player pays for upgrades using money and resources. Production activity does not automatically grant levels or experience as the progression mechanism.
+- Exact upgrade costs, required resources, level thresholds, progression curves, output multipliers, cycle-time reductions and caps remain to be designed and balanced.
+- Production growth must remain constrained by available inputs, warehouse capacity, market demand and operating costs to avoid runaway output or money creation.
 
 ## 4. Performance principles
 
@@ -179,13 +180,13 @@ This is a candidate to validate, not a finalized implementation specification. C
 - NPC demand/supply model and how demand is funded without personal NPC wallets.
 - How enterprises account for labor and dispose of outputs beyond the accepted manual/direct-sale paths.
 - Enterprise progression tiers and exact operating-cost values, including the boundary between production-only costs and combined daily maintenance plus per-cycle costs.
-- Exact enterprise production progression curves, levels, output growth, cycle-time reductions and caps.
+- Exact enterprise production upgrade costs, resource requirements, progression curves, output growth, cycle-time reductions and caps.
 - Exact notification delivery and retry behavior for enterprise state changes.
 - Balance between autonomous world growth and player-driven growth.
 - Singleplayer and multiplayer scope.
 - Offline production, catch-up caps and unloaded-region behavior.
 - Limits for businesses, markets, products, enterprises and scheduled tasks.
-- Enterprise creation, ownership, management capacity and progression.
+- Enterprise creation, ownership and management capacity.
 - Whether finite market demand and finite market cash budgets will be adopted, and how they interact.
 - Exact item/commodity boundary: which goods are real item stacks, whether any abstract-only goods are allowed, and how modded items are registered.
 - Enterprise warehouse capacity, persistence representation and detailed item transfer UX.
@@ -227,6 +228,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - 2026-12-30 — Recorded tiered enterprise operating costs: beginner enterprises pay only per production cycle; advanced enterprises pay daily maintenance plus per-cycle costs. Exact tiers and values remain open.
 - 2026-12-30 — Recorded insufficient-funds behavior: enterprises stop instead of borrowing or going into negative balance; inventory is preserved. Production automatically resumes with player notification when all prerequisites are met; missed cycles are not backfilled.
 - 2026-12-30 — Recorded enterprise production progression direction: progression improves both output per cycle and cycle speed automatically, without a player choice between the two.
+- 2026-12-30 — Recorded that enterprise upgrades are purchased by the player with money and resources; production activity does not automatically grant enterprise levels or experience.
 
 ## Maintenance and security
 
