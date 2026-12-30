@@ -24,13 +24,14 @@ import net.minecraft.util.Identifier;
  * Economic values and operations are not fabricated or mutated on the client.
  */
 public final class EconGrowthScreen extends Screen {
-    private static final String BUILD_TAG = "eg-enterprise-sale-2";
+    private static final String BUILD_TAG = "eg-procurement-controls-1";
 
     private final Section section;
     private TextFieldWidget recipientField;
     private TextFieldWidget amountField;
     private TextFieldWidget enterpriseQuantityField;
     private TextFieldWidget marketQuantityField;
+    private TextFieldWidget procurementBudgetField;
 
     public EconGrowthScreen() {
         this(Section.HOME);
@@ -148,6 +149,43 @@ public final class EconGrowthScreen extends Screen {
                 addDrawableChild(themedButton(Text.literal("Улучшить"), button -> upgradeSelectedEnterprise())
                         .dimensions(compactActions ? secondRowX + actionWidth + actionGap
                                 : secondRowX + actionWidth + actionGap, secondRowY, actionWidth, 22).build());
+
+                var procurement = EnterpriseClientState.selectedProcurement();
+                int procurementY = panelTop + 286;
+                int procurementStart = panelLeft + 24;
+                int procurementWidth = panelWidth() - 48;
+                int toggleWidth = Math.min(132, Math.max(100, procurementWidth / 3));
+                int cycleWidth = 72;
+                int budgetWidth = Math.min(112, Math.max(80, procurementWidth / 4));
+                int saveWidth = Math.min(92, Math.max(72, procurementWidth - toggleWidth - cycleWidth - budgetWidth - 18));
+                addDrawableChild(themedButton(Text.literal(procurement.enabled() ? "Автоснабжение: ВКЛ" : "Автоснабжение: ВЫКЛ"),
+                        button -> sendProcurementSettings(!EnterpriseClientState.selectedProcurement().enabled(),
+                                readProcurementBudget(), EnterpriseClientState.selectedProcurement().targetCycles()))
+                        .dimensions(procurementStart, procurementY, toggleWidth, 20).build());
+                addDrawableChild(themedButton(Text.literal("−"),
+                        button -> sendProcurementSettings(procurement.enabled(),
+                                readProcurementBudget(), Math.max(1, procurement.targetCycles() - 1)))
+                        .dimensions(procurementStart + toggleWidth + 5, procurementY, 20, 20).build());
+                addDrawableChild(themedButton(Text.literal(procurement.targetCycles() + " цикла"),
+                        button -> sendProcurementSettings(procurement.enabled(),
+                                readProcurementBudget(), procurement.targetCycles() % 4 + 1))
+                        .dimensions(procurementStart + toggleWidth + 27, procurementY, cycleWidth - 22, 20).build());
+                addDrawableChild(themedButton(Text.literal("+"),
+                        button -> sendProcurementSettings(procurement.enabled(),
+                                readProcurementBudget(), Math.min(4, procurement.targetCycles() + 1)))
+                        .dimensions(procurementStart + toggleWidth + cycleWidth - 1, procurementY, 20, 20).build());
+                int budgetX = procurementStart + toggleWidth + cycleWidth + 24;
+                procurementBudgetField = new TextFieldWidget(this.textRenderer, budgetX,
+                        procurementY, budgetWidth, 20, Text.literal("Лимит"));
+                procurementBudgetField.setMaxLength(12);
+                procurementBudgetField.setText(String.format(java.util.Locale.ROOT, "%.2f",
+                        procurement.maximumSpendUnits() / 100.0));
+                procurementBudgetField.setPlaceholder(Text.literal("Монеты"));
+                addDrawableChild(procurementBudgetField);
+                addDrawableChild(themedButton(Text.literal("Сохранить"),
+                        button -> sendProcurementSettings(procurement.enabled(),
+                                readProcurementBudget(), procurement.targetCycles()))
+                        .dimensions(budgetX + budgetWidth + 5, procurementY, saveWidth, 20).build());
 
                 addDrawableChild(themedButton(Text.literal("Продать со склада"),
                         button -> sellSelectedWarehouseGoods())
@@ -333,6 +371,35 @@ public final class EconGrowthScreen extends Screen {
                 enterpriseId.get().toString(), itemId, quantity, deposit));
     }
 
+    private long readProcurementBudget() {
+        if (procurementBudgetField == null) return EnterpriseClientState.selectedProcurement().maximumSpendUnits();
+        try {
+            long units = new java.math.BigDecimal(procurementBudgetField.getText().trim().replace(',', '.'))
+                    .movePointRight(2).longValueExact();
+            if (units < 0 || units > 1_000_000_000L) throw new ArithmeticException("out of range");
+            return units;
+        } catch (NumberFormatException | ArithmeticException exception) {
+            if (this.client != null && this.client.player != null) {
+                this.client.player.sendMessage(Text.literal(
+                        "Лимит укажи числом от 0 до 10000000.00 монет."), false);
+            }
+            return -1L;
+        }
+    }
+
+    private void sendProcurementSettings(boolean enabled, long maximumSpendUnits, int targetCycles) {
+        if (this.client == null || this.client.getNetworkHandler() == null) return;
+        if (maximumSpendUnits < 0 || targetCycles < 1 || targetCycles > 4) return;
+        var enterpriseId = EnterpriseClientState.firstEnterpriseId();
+        if (enterpriseId.isEmpty()) {
+            if (this.client.player != null) this.client.player.sendMessage(
+                    Text.literal("Сначала приобрети предприятие."), false);
+            return;
+        }
+        ClientPlayNetworking.send(new EnterprisePayloads.ProcurementSettingsRequest(
+                enterpriseId.get().toString(), enabled, maximumSpendUnits, targetCycles));
+    }
+
     private void sellSelectedWarehouseGoods() {
         if (this.client == null || this.client.getNetworkHandler() == null
                 || this.client.player == null) return;
@@ -389,7 +456,7 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int enterpriseOptionStartOffset() {
-        return panelHeight() < 430 ? 283 : 308;
+        return panelHeight() < 430 ? 312 : 334;
     }
 
     private int enterpriseVisibleOptions() {
