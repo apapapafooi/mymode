@@ -1,7 +1,9 @@
 package ru.econgrowth.economy.enterprise;
 
+import net.minecraft.Bootstrap;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import ru.econgrowth.economy.money.Money;
 
@@ -11,6 +13,11 @@ import java.util.concurrent.atomic.AtomicLong;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EnterpriseProductionServiceTest {
+    @BeforeAll
+    static void bootstrapMinecraftRegistries() {
+        Bootstrap.initialize();
+    }
+
     private static EnterpriseRecipe breadRecipe() {
         return new EnterpriseRecipe("econgrowth:bread_batch",
                 List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
