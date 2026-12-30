@@ -255,6 +255,8 @@ public final class EconomyState extends PersistentState {
             entry.putString("owner_id", enterprise.ownerId().toString());
             entry.putString("definition_id", enterprise.definitionId());
             entry.putInt("level", enterprise.level());
+            entry.putLong("cycle_duration_ticks", enterprise.cycleDurationTicks());
+            entry.putInt("output_multiplier_bps", enterprise.outputMultiplierBasisPoints());
             entry.putString("status", enterprise.status().name());
             if (enterprise.stopReason() != null) {
                 entry.putString("stop_reason", enterprise.stopReason().name());
@@ -369,6 +371,8 @@ public final class EconomyState extends PersistentState {
                     UUID ownerId = UUID.fromString(entry.getString("owner_id"));
                     String definitionId = entry.getString("definition_id");
                     int level = entry.getInt("level");
+                    long cycleDurationTicks = entry.getLong("cycle_duration_ticks");
+                    int outputMultiplierBasisPoints = entry.getInt("output_multiplier_bps");
                     EnterpriseState.Status status = EnterpriseState.Status.valueOf(entry.getString("status"));
                     String reasonValue = entry.getString("stop_reason");
                     EnterpriseState.StopReason reason = reasonValue.isBlank()
@@ -400,7 +404,8 @@ public final class EconomyState extends PersistentState {
                         throw new IllegalStateException("Duplicate persisted enterprise id: " + id);
                     }
                     enterpriseSnapshots.add(new EnterpriseState.Snapshot(
-                            id, ownerId, definitionId, level, status, reason, nextCycleTick, upgrade));
+                            id, ownerId, definitionId, level, cycleDurationTicks,
+                            outputMultiplierBasisPoints, status, reason, nextCycleTick, upgrade));
                 } catch (IllegalArgumentException | NullPointerException exception) {
                     throw new IllegalStateException("Invalid persisted enterprise state", exception);
                 }
