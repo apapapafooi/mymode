@@ -24,7 +24,7 @@ public record TransferResult(
         return status == Status.SUCCESS;
     }
 
-    static TransferResult failed(Status status, AccountId from, AccountId to, Money amount) {
+    public static TransferResult failed(Status status, AccountId from, AccountId to, Money amount) {
         return new TransferResult(status, from, to, amount, null, null);
     }
 
