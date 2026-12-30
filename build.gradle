@@ -35,7 +35,7 @@ dependencies {
     testImplementation "net.fabricmc:fabric-loader-junit:${loader_version}"
     // Compile and run registry-backed tests against Loom mapped Minecraft classes.
     // Keep Fabric Loader JUnit out: its launcher listener expects a launched game provider.
-    testImplementation files(sourceSets.main.compileClasspath)
+    testImplementation files(sourceSets.main.compileClasspath, sourceSets.client.compileClasspath)
 }
 
 processResources {
