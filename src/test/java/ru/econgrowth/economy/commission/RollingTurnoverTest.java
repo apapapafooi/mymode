@@ -67,7 +67,7 @@ class RollingTurnoverTest {
 
     @Test
     void snapshotRoundTripPreservesAllCategoriesAndWindow() {
-        RollingTurnover original = new RollingTurnover(40, 30);
+        RollingTurnover original = new RollingTurnover(35, 30);
         original.recordSuccessful(RollingTurnover.Category.MANUAL_MARKET_SALE, 35, Money.of(120));
         original.recordSuccessful(RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE, 39, Money.of(75));
         original.advanceTo(40);
