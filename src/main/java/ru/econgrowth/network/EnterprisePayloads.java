@@ -112,6 +112,26 @@ public final class EnterprisePayloads {
         public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    /** Owner-authorized operating profile selection for a modernized enterprise. */
+    public record SpecializationRequest(String enterpriseId, String specializationId) implements CustomPayload {
+        public static final Id<SpecializationRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_specialization"));
+        public static final PacketCodec<PacketByteBuf, SpecializationRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, SpecializationRequest::enterpriseId,
+                        PacketCodecs.STRING, SpecializationRequest::specializationId,
+                        SpecializationRequest::new);
+
+        public SpecializationRequest {
+            if (enterpriseId == null || enterpriseId.isBlank() || enterpriseId.length() > 36
+                    || specializationId == null || specializationId.isBlank() || specializationId.length() > 24) {
+                throw new IllegalArgumentException("Invalid enterprise specialization request");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     public record StartRequest(String enterpriseId) implements CustomPayload {
         public static final Id<StartRequest> ID =
                 new Id<>(Identifier.of("econgrowth", "enterprise_start_request"));
