@@ -3,6 +3,7 @@ package ru.econgrowth.network;
 import ru.econgrowth.economy.market.MarketPeriod;
 import ru.econgrowth.economy.market.MarketPriceBook;
 import ru.econgrowth.economy.market.MarketQuote;
+import ru.econgrowth.economy.market.MarketEventCatalog;
 
 import java.util.Comparator;
 import java.util.Locale;
@@ -23,6 +24,13 @@ public final class MarketSnapshotFormatter {
     public static String format(
             MarketPriceBook.Snapshot prices, MarketPeriod period,
             Map<String, ru.econgrowth.economy.market.MarketSignals.Signal> signals) {
+        return format(prices, period, signals, -1L);
+    }
+
+    public static String format(
+            MarketPriceBook.Snapshot prices, MarketPeriod period,
+            Map<String, ru.econgrowth.economy.market.MarketSignals.Signal> signals,
+            long currentPeriodIndex) {
         StringBuilder text = new StringBuilder();
         if (prices == null) {
             append(text, "Рынок загружается…\n");
@@ -53,6 +61,14 @@ public final class MarketSnapshotFormatter {
 
         append(text, "\nБюджет рынка: " + money(period.remainingCashBudget().units()) + "\n");
         append(text, "Лимиты спроса обновляются каждые 10 минут.");
+        if (currentPeriodIndex >= 0) {
+            append(text, "\\n\\nПРОГНОЗ РЫНКА");
+            for (MarketEventCatalog.EventForecast forecast
+                    : MarketEventCatalog.forecastAfter(currentPeriodIndex, 2)) {
+                append(text, "\\nПериод " + forecast.periodIndex() + ": "
+                        + forecast.event().name() + " — " + forecast.event().announcement());
+            }
+        }
         return text.toString();
     }
 
