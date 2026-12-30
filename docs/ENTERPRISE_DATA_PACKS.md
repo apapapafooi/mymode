@@ -40,3 +40,32 @@ Counts must be positive 32-bit integers. All item IDs must exist in the server's
 - Recipe inputs and outputs use real ItemStacks. Java-registered recipes may preserve item components; this simple JSON schema currently addresses items by registry ID and quantity only.
 
 This file defines the data format, not the game's approved initial content. EconGrowth intentionally ships no invented enterprise recipes, operating prices, or production chains until those values are finalized.
+
+
+## Purchasable enterprise definitions
+
+Definitions are loaded from:
+
+`data/<namespace>/enterprises/<file>.json`
+
+Example schema (illustrative structure only; not shipped game balance):
+
+```json
+{
+  "id": "econgrowth:enterprise_definition_id",
+  "purchase_cost": 25000,
+  "initial_cycle_duration_ticks": 24000,
+  "initial_output_multiplier_bps": 10000,
+  "warehouse_slots": 18
+}
+```
+
+- `id`: stable namespaced enterprise definition ID. It must match the `enterprise` field in a production profile.
+- `purchase_cost`: non-negative integer in the mod's smallest money unit.
+- `initial_cycle_duration_ticks`: positive number of server game ticks per production cycle.
+- `initial_output_multiplier_bps`: positive basis-point multiplier, with 10000 representing 1.0x.
+- `warehouse_slots`: integer from 1 to 256.
+
+The example values illustrate field types only; they are not approved or bundled gameplay balance. The server validates definitions and registers them deterministically. A purchase succeeds only when both the definition and its production profile are available and the player's persistent account can cover the price. The server atomically debits the account, creates the virtual enterprise and installs its real-item warehouse. Failed creation rolls back the debit.
+
+The Enterprises screen displays server-provided definitions and submits only the selected stable ID. The server remains authoritative for availability, price, ownership and purchase result.
