@@ -1,13 +1,13 @@
 # EconGrowth 2.0 — Market purchases (post-Beta-1 increment)
 
-Status: implemented in the working branch; awaiting CI and in-game validation.
+Status: implemented in the working branch; CI passed for commit `42418365`; in-game validation remains outstanding.
 Target: Minecraft 1.21.1 · Fabric · Java 21.
 
 ## Rules
 
 - Beta-1 remains the approved baseline; manual market purchases were explicitly outside its original scope. This document describes the next increment, not a retroactive change to the Beta-1 balance.
-- The player holds the item they want to buy, enters a quantity and chooses **Купить предмет в руке**.
-- The server resolves the item through the stable eight-good catalog. The client never supplies a price, balance, stock value or good identifier.
+- The player selects a good from the market list, enters a quantity and chooses **Купить выбранный товар**. The default selection is wheat.
+- The client sends the selected item's registry ID and requested quantity. The server resolves it through the stable eight-good catalog and independently determines price, balance and stock; client-provided values are never trusted.
 - The unit price is the current server-side market quote. No extra markup or purchase commission is introduced in this increment.
 - Available stock is the current aggregate supply signal for that good. The baseline population supply is seeded from the existing per-good balance anchor; committed player sales and enterprise production add supply. Purchases consume supply and record aggregate demand.
 - A purchase is allowed only if the player has sufficient account funds, the market has enough stock, and the player's main inventory has room for the entire quantity.
@@ -18,7 +18,7 @@ Target: Minecraft 1.21.1 · Fabric · Java 21.
 
 ## Validation
 
-- Unit tests cover stock-to-demand conversion, insufficient stock, demand-counter capacity and exact rollback.
+- Unit tests cover stock-to-demand conversion, insufficient stock, demand-counter capacity and exact rollback. CI also verifies compilation of the inventory adapter; registry-dependent inventory integration still needs in-game validation.
 - CI compilation and unit tests must pass before a release artifact is offered.
 - In-game testing is still required for inventory insertion, world-save persistence, GUI layout and interaction at multiple GUI scales.
 
