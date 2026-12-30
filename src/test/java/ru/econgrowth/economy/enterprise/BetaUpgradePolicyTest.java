@@ -35,6 +35,7 @@ class BetaUpgradePolicyTest {
     @Test
     void expandedProductionBusinessesHaveLevelTwoAndThreePlans() {
         for (String id : java.util.List.of(
+                "econgrowth:farm", "econgrowth:sawmill", "econgrowth:bakery",
                 "econgrowth:brickworks", "econgrowth:glassworks",
                 "econgrowth:charcoal_kiln", "econgrowth:paper_mill",
                 "econgrowth:stoneworks", "econgrowth:sugar_refinery",
