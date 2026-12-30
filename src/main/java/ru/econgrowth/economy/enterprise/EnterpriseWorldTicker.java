@@ -18,7 +18,8 @@ import java.util.WeakHashMap;
 public final class EnterpriseWorldTicker {
     private static final int MAX_TASKS_PER_SECOND = 16;
     private static final long RETRY_DELAY_TICKS = 200L;
-    private static final long ERROR_RETRY_DELAY_TICKS = 20L;
+    private static final long ERROR_RETRY_DELAY_TICKS = 200L;
+    private static final long MISSING_PROFILE_RETRY_DELAY_TICKS = 1_200L;
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EnterpriseTicker");
     private static final WeakHashMap<MinecraftServer, RuntimeState> RUNTIMES = new WeakHashMap<>();
 
@@ -71,7 +72,7 @@ public final class EnterpriseWorldTicker {
                 if (profile.isEmpty()) {
                     // A definition may be registered after the world is loaded.
                     runtime.scheduler.defer(task.enterpriseId(), task.type(),
-                            Math.addExact(worldTime, ERROR_RETRY_DELAY_TICKS));
+                            Math.addExact(worldTime, MISSING_PROFILE_RETRY_DELAY_TICKS));
                     continue;
                 }
 
