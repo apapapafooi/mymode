@@ -39,12 +39,21 @@ public final class EnterpriseResourcePolicy {
     public static boolean isAllowedOutput(String itemId) {
         if (itemId == null || itemId.isBlank()) return false;
         if (FORBIDDEN_EXACT.contains(itemId)) return false;
-        if (!itemId.startsWith("minecraft:")) return true;
+        // Third-party items are denied by default. A reviewed content pack must
+        // explicitly opt them in through the overload below.
+        if (!itemId.startsWith("minecraft:")) return false;
 
         String path = itemId.substring("minecraft:".length());
         return !path.startsWith("diamond_")
                 && !path.startsWith("emerald_")
                 && !path.startsWith("netherite_")
                 && !path.endsWith("_smithing_template");
+    }
+
+    /** Explicit opt-in for modded outputs after deliberate content review. */
+    public static boolean isAllowedOutput(String itemId, Set<String> reviewedModdedItems) {
+        if (itemId == null || itemId.isBlank()) return false;
+        if (itemId.startsWith("minecraft:")) return isAllowedOutput(itemId);
+        return reviewedModdedItems != null && reviewedModdedItems.contains(itemId);
     }
 }
