@@ -8,54 +8,68 @@ import ru.econgrowth.persistence.EconomyState;
 import java.util.List;
 import java.util.UUID;
 
-/** Formats only the requesting owner's persisted enterprise data for the UI. */
+/**
+ * Formats only the requesting owner's persisted enterprise data for the UI.
+ * The wire representation is deliberately compact: the screen renders at most
+ * twelve warehouse slots, so sending the remaining slot payload is wasted traffic.
+ */
 final class EnterpriseSnapshotFormatter {
+    private static final int MAX_SNAPSHOT_CHARS = 7_800;
+    private static final int VISIBLE_WAREHOUSE_SLOTS = 12;
+
     private EnterpriseSnapshotFormatter() {}
 
     static String format(EconomyState economy, UUID ownerId, long worldTime) {
         List<EnterpriseState.Snapshot> enterprises = economy.enterprisesOf(ownerId);
         if (enterprises.isEmpty()) {
-            return "Пока нет предприятий.\nПриобретённые предприятия появятся здесь.";
+            return "Пока нет предприятий.\\nПриобретённые предприятия появятся здесь.";
         }
-        StringBuilder text = new StringBuilder("ВАШИ ПРЕДПРИЯТИЯ\n");
+
+        StringBuilder text = new StringBuilder("ВАШИ ПРЕДПРИЯТИЯ\\n");
         for (EnterpriseState.Snapshot enterprise : enterprises) {
-            if (text.length() > 6500) {
-                text.append("\n…список сокращён");
-                break;
-            }
-            text.append("\n").append(displayName(enterprise.definitionId()))
+            StringBuilder block = new StringBuilder();
+            block.append("\\n").append(displayName(enterprise.definitionId()))
                     .append("  •  ур. ").append(enterprise.level())
-                    .append("\nID: ").append(enterprise.id())
-                    .append("\nСтатус: ").append(status(enterprise))
-                    .append("\nЦикл: ");
+                    .append("\\nID: ").append(enterprise.id())
+                    .append("\\nСтатус: ").append(status(enterprise))
+                    .append("\\nЦикл: ");
             if (enterprise.status() == EnterpriseState.Status.RUNNING) {
                 long remainingTicks = Math.max(0, enterprise.nextCycleTick() - worldTime);
                 long elapsedTicks = Math.max(0, enterprise.cycleDurationTicks()
                         - Math.min(enterprise.cycleDurationTicks(), remainingTicks));
                 long progressPercent = elapsedTicks * 100 / enterprise.cycleDurationTicks();
-                text.append("следующий через ").append(remainingTicks)
+                block.append("следующий через ").append(remainingTicks)
                         .append(" тиков мира")
-                        .append("\nПрогресс цикла: ").append(progressPercent).append("%");
+                        .append("\\nПрогресс цикла: ").append(progressPercent).append("%");
             } else if (enterprise.status() == EnterpriseState.Status.UPGRADING) {
-                text.append("модернизация до ")
+                block.append("модернизация до ")
                         .append(enterprise.upgrade().plan().targetLevel())
                         .append(" ур.");
             } else {
-                text.append("остановлен — ").append(enterprise.stopReason());
+                block.append("остановлен — ").append(enterprise.stopReason());
             }
-            economy.enterpriseWarehouse(ownerId, enterprise.id()).ifPresent(warehouse ->
-                    appendWarehouse(text, warehouse));
-            text.append("\n");
+
+            economy.enterpriseWarehouse(ownerId, enterprise.id()).ifPresent(
+                    warehouse -> appendWarehouse(block, warehouse));
+            block.append("\\n");
+
+            if (text.length() + block.length() > MAX_SNAPSHOT_CHARS) {
+                text.append("\\n…список сокращён: откройте предприятия повторно для обновления");
+                break;
+            }
+            text.append(block);
         }
         return text.toString();
     }
 
     private static void appendWarehouse(StringBuilder text, EnterpriseWarehouse warehouse) {
         List<ItemStack> slots = warehouse.snapshot();
+        int occupied = 0;
         int shown = 0;
-        text.append("\nСклад: ");
+        text.append("\\nСклад: ");
         for (ItemStack stack : slots) {
             if (stack.isEmpty()) continue;
+            occupied++;
             if (shown > 0) text.append(", ");
             if (shown == 5) {
                 text.append("…");
@@ -64,12 +78,15 @@ final class EnterpriseSnapshotFormatter {
             text.append(stack.getName().getString()).append(" ×").append(stack.getCount());
             shown++;
         }
-        if (shown == 0) text.append("пуст");
-        text.append("\nWAREHOUSE_SIZE\t").append(slots.size());
-        for (int i = 0; i < slots.size(); i++) {
+        if (occupied == 0) text.append("пуст");
+        text.append("\\nWAREHOUSE_SIZE\\t").append(slots.size())
+                .append("\\nWAREHOUSE_OCCUPIED\\t").append(occupied);
+
+        int limit = Math.min(slots.size(), VISIBLE_WAREHOUSE_SLOTS);
+        for (int i = 0; i < limit; i++) {
             ItemStack stack = slots.get(i);
             if (stack.isEmpty()) continue;
-            text.append("\nWAREHOUSE_SLOT\t")
+            text.append("\\nWAREHOUSE_SLOT\\t")
                     .append(net.minecraft.registry.Registries.ITEM.getId(stack.getItem()))
                     .append((char) 9).append(stack.getCount())
                     .append((char) 9).append(i);
