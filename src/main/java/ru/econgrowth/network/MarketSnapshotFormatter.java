@@ -5,9 +5,10 @@ import ru.econgrowth.economy.market.MarketPriceBook;
 import ru.econgrowth.economy.market.MarketQuote;
 
 import java.util.Comparator;
+import java.util.Locale;
 import java.util.Map;
 
-/** Builds a bounded market screen snapshot without unbounded packet growth. */
+/** Builds a bounded, player-readable snapshot of the shared beta market. */
 public final class MarketSnapshotFormatter {
     public static final int MAX_TEXT_LENGTH = 7_500;
     private static final int MAX_QUOTES = 12;
@@ -15,20 +16,18 @@ public final class MarketSnapshotFormatter {
 
     private MarketSnapshotFormatter() {}
 
-    public static String format(
-            MarketPriceBook.Snapshot prices,
-            MarketPeriod period) {
+    public static String format(MarketPriceBook.Snapshot prices, MarketPeriod period) {
         StringBuilder text = new StringBuilder();
         if (prices == null) {
-            append(text, "Котировки ещё не настроены.\n");
+            append(text, "Рынок загружается…\n");
         } else {
-            append(text, "Котировки (ревизия " + prices.revision() + "):\n");
+            append(text, "ТОВАРЫ И ЦЕНЫ · ревизия " + prices.revision() + "\n");
             prices.quotes().stream()
                     .sorted(Comparator.comparing(MarketQuote::goodId))
                     .limit(MAX_QUOTES)
-                    .forEach(quote -> append(text, quote.goodId()
-                            + " — цена: " + quote.unitPrice().units()
-                            + ", спрос: " + (period == null
+                    .forEach(quote -> append(text, goodName(quote.goodId())
+                            + "  ·  " + money(quote.unitPrice().units())
+                            + "  ·  спрос: " + (period == null
                             ? quote.availableDemand()
                             : period.remainingDemand(quote.goodId())) + "\n"));
             if (prices.quotes().size() > MAX_QUOTES) {
@@ -37,34 +36,37 @@ public final class MarketSnapshotFormatter {
         }
 
         if (period == null) {
-            append(text, "Рыночный бюджет и лимиты пока не настроены.");
+            append(text, "Рыночный бюджет пока не настроен.");
             return text.toString();
         }
 
-        append(text, "Остаток бюджета рынка: "
-                + period.remainingCashBudget().units() + "\n");
-        append(text, "Остаток спроса по товарам:\n");
-        Map<String, Long> demand = period.snapshotRemainingDemand();
-        demand.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .limit(MAX_DEMAND_ENTRIES)
-                .forEach(entry -> append(text,
-                        entry.getKey() + " — " + entry.getValue() + "\n"));
-        if (demand.size() > MAX_DEMAND_ENTRIES) {
-            append(text, "… список сокращён до " + MAX_DEMAND_ENTRIES + " товаров");
-        }
+        append(text, "\nБюджет рынка: " + money(period.remainingCashBudget().units()) + "\n");
+        append(text, "Лимиты спроса обновляются каждые 10 минут.");
         return text.toString();
     }
 
+    private static String goodName(String id) {
+        return switch (id) {
+            case "econgrowth:wheat" -> "Пшеница";
+            case "econgrowth:bread" -> "Хлеб";
+            case "econgrowth:carrot" -> "Морковь";
+            case "econgrowth:potato" -> "Картофель";
+            case "econgrowth:oak_log" -> "Дубовое бревно";
+            case "econgrowth:stone" -> "Камень";
+            case "econgrowth:iron_ingot" -> "Железный слиток";
+            case "econgrowth:copper_ingot" -> "Медный слиток";
+            default -> id;
+        };
+    }
+
+    private static String money(long units) {
+        return (units / 100) + "." + String.format(Locale.ROOT, "%02d", units % 100) + " мон.";
+    }
+
     private static void append(StringBuilder target, String value) {
-        if (target.length() >= MAX_TEXT_LENGTH) {
-            return;
-        }
+        if (target.length() >= MAX_TEXT_LENGTH) return;
         int remaining = MAX_TEXT_LENGTH - target.length();
-        if (value.length() <= remaining) {
-            target.append(value);
-        } else if (remaining > 1) {
-            target.append(value, 0, remaining - 1).append('…');
-        }
+        if (value.length() <= remaining) target.append(value);
+        else if (remaining > 1) target.append(value, 0, remaining - 1).append('…');
     }
 }
