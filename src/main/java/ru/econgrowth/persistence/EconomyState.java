@@ -54,7 +54,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 17;
+    private static final int DATA_VERSION = 18;
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
     public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
@@ -894,7 +894,7 @@ public final class EconomyState extends PersistentState {
         }
         if (requiredPerCycle == 0) return 0;
         var settings = procurementSettings(ownerId, source.id());
-        int reserveCycles = settings.enabled() ? settings.targetCycles() : 1;
+        int reserveCycles = settings.donorReserveCycles();
         long reserve = (long) requiredPerCycle * reserveCycles;
         return (int) Math.min(Integer.MAX_VALUE, reserve);
     }
@@ -1609,6 +1609,7 @@ public final class EconomyState extends PersistentState {
             setting.putString("preferred_source_id", entry.getValue().preferredSourceEnterpriseId() == null
                     ? "" : entry.getValue().preferredSourceEnterpriseId().toString());
             setting.putBoolean("fallback_sources_enabled", entry.getValue().fallbackSourcesEnabled());
+            setting.putInt("donor_reserve_cycles", entry.getValue().donorReserveCycles());
             setting.putLong("maximum_spend", entry.getValue().maximumSpendPerCycle().units());
             setting.putInt("target_cycles", entry.getValue().targetCycles());
             procurementEntries.add(setting);
@@ -1942,9 +1943,10 @@ public final class EconomyState extends PersistentState {
                             ? UUID.fromString(entry.getString("preferred_source_id")) : null;
                     boolean fallbackSourcesEnabled = version < 17
                             || entry.getBoolean("fallback_sources_enabled");
+                    int donorReserveCycles = version >= 18 ? entry.getInt("donor_reserve_cycles") : 1;
                     var setting = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
                             marketProcurementEnabled, internalSupplyEnabled, Money.of(maximumSpend),
-                            targetCycles, preferredSource, fallbackSourcesEnabled);
+                            targetCycles, preferredSource, fallbackSourcesEnabled, donorReserveCycles);
                     if (state.enterprises.find(enterpriseId).isEmpty() || maximumSpend < 0
                             || (preferredSource != null && (preferredSource.equals(enterpriseId)
                             || state.enterprises.findOwned(state.enterprises.find(enterpriseId)
