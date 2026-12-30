@@ -29,9 +29,13 @@ final class EnterpriseSnapshotFormatter {
                     .append("\nСтатус: ").append(status(enterprise))
                     .append("\nЦикл: ");
             if (enterprise.status() == EnterpriseState.Status.RUNNING) {
-                text.append("следующий через ")
-                        .append(Math.max(0, enterprise.nextCycleTick() - worldTime))
-                        .append(" тиков мира");
+                long remainingTicks = Math.max(0, enterprise.nextCycleTick() - worldTime);
+                long elapsedTicks = Math.max(0, enterprise.cycleDurationTicks()
+                        - Math.min(enterprise.cycleDurationTicks(), remainingTicks));
+                long progressPercent = elapsedTicks * 100 / enterprise.cycleDurationTicks();
+                text.append("следующий через ").append(remainingTicks)
+                        .append(" тиков мира")
+                        .append("\\nПрогресс цикла: ").append(progressPercent).append("%");
             } else if (enterprise.status() == EnterpriseState.Status.UPGRADING) {
                 text.append("модернизация до ")
                         .append(enterprise.upgrade().plan().targetLevel())
