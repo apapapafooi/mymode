@@ -58,6 +58,26 @@ final class EnterpriseSnapshotFormatter {
 
             economy.enterpriseWarehouse(ownerId, enterprise.id()).ifPresent(
                     warehouse -> appendWarehouse(block, warehouse));
+            var recentProcurement = economy.procurementEvents(ownerId, enterprise.id(), 3);
+            if (!recentProcurement.isEmpty()) {
+                block.append("\nПОСЛЕДНИЕ ЗАКУПКИ");
+                for (var event : recentProcurement) {
+                    block.append("\nPROCUREMENT_EVENT").append((char) 9)
+                            .append(event.worldTime()).append((char) 9)
+                            .append(event.purchasedItems()).append((char) 9)
+                            .append(event.spent().units()).append((char) 9)
+                            .append(event.stop().name());
+                    block.append("\n• ");
+                    if (event.purchasedItems() > 0) {
+                        block.append("куплено ").append(event.purchasedItems())
+                                .append(", потрачено ")
+                                .append(String.format(java.util.Locale.ROOT, "%.2f",
+                                        event.spent().units() / 100.0));
+                    } else {
+                        block.append("закупка не выполнена: ").append(procurementReason(event.stop()));
+                    }
+                }
+            }
             block.append("\n");
 
             if (text.length() + block.length() > MAX_SNAPSHOT_CHARS) {
@@ -102,6 +122,24 @@ final class EnterpriseSnapshotFormatter {
                     .append((char) 9).append(stack.getCount())
                     .append((char) 9).append(i);
         }
+    }
+
+    private static String procurementReason(EconomyState.ProcurementStop stop) {
+        return switch (stop) {
+            case NONE -> "ресурсы уже в наличии";
+            case DISABLED -> "автоснабжение выключено";
+            case ENTERPRISE_NOT_FOUND -> "предприятие не найдено";
+            case MARKET_UNAVAILABLE -> "рынок недоступен";
+            case GOOD_NOT_TRADED -> "товар не торгуется";
+            case INVALID_TARGET -> "некорректная цель запаса";
+            case QUOTE_UNAVAILABLE -> "нет рыночной котировки";
+            case SPEND_LIMIT -> "достигнут лимит расходов";
+            case MARKET_OUT_OF_STOCK -> "нет товара на рынке";
+            case INSUFFICIENT_FUNDS -> "недостаточно средств";
+            case WAREHOUSE_FULL -> "склад заполнен";
+            case ACCOUNT_NOT_READY -> "счёт предприятия недоступен";
+            case PURCHASE_REJECTED -> "рынок отклонил покупку";
+        };
     }
 
     private static String displayName(String id) {
