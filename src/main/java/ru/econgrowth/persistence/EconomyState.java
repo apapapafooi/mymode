@@ -53,9 +53,23 @@ public final class EconomyState extends PersistentState {
         return ledger.balanceOf(id);
     }
 
-    /** Server-side transfer boundary. Successful mutations are marked for world saving. */
-    public TransferResult transfer(AccountId from, AccountId to, Money amount) {
-        TransferResult result = ledger.transfer(from, to, amount);
+    /**
+     * Transfers funds between two player-owned accounts.
+     * Account IDs are derived here from UUIDs so callers cannot select system accounts.
+     * Both accounts must already exist; the caller must authenticate the sender.
+     */
+    public TransferResult transferBetweenPlayers(UUID senderId, UUID recipientId, Money amount) {
+        if (senderId.equals(recipientId)) {
+            throw new IllegalArgumentException("A player cannot transfer money to themselves");
+        }
+        AccountId sender = accountId(senderId);
+        AccountId recipient = accountId(recipientId);
+        if (!ledger.hasAccount(sender) || !ledger.hasAccount(recipient)) {
+            return TransferResult.failed(
+                    TransferResult.Status.ACCOUNT_NOT_FOUND, sender, recipient, amount);
+        }
+
+        TransferResult result = ledger.transfer(sender, recipient, amount);
         if (result.succeeded()) {
             markDirty();
         }
