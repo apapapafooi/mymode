@@ -2,7 +2,7 @@ package ru.econgrowth.economy.market;
 
 import java.util.List;
 
-/** Stable first-beta commodity identities; prices and demand remain world policy inputs. */
+/** Stable Release 2.0 commodity identities; prices and demand remain world policy inputs. */
 public final class CoreGoodCatalog {
     private static final GoodCatalog CATALOG = GoodCatalog.of(List.of(
             new GoodDefinition("econgrowth:wheat", "minecraft:wheat", "item.econgrowth.good.wheat"),
