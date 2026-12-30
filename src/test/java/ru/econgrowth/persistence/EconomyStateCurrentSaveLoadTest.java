@@ -1,12 +1,16 @@
 package ru.econgrowth.persistence;
 
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.BuiltinRegistries;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.registry.RegistryWrapper;
 import org.junit.jupiter.api.Test;
 import ru.econgrowth.economy.commission.RollingTurnover;
 import ru.econgrowth.economy.money.Money;
+import ru.econgrowth.economy.enterprise.MinecraftTestBootstrap;
 
 import java.util.UUID;
 
@@ -92,5 +96,27 @@ class EconomyStateCurrentSaveLoadTest {
         saved.put("enterprise_warehouses", warehouses);
 
         assertThrows(IllegalStateException.class, () -> EconomyState.fromNbt(saved, registries));
+    }
+
+    @Test
+    void currentSaveRestoresRealWarehouseItemStacks() {
+        MinecraftTestBootstrap.initialize();
+        RegistryWrapper.WrapperLookup registries = BuiltinRegistries.createWrapperLookup();
+        EconomyState original = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000207");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000208");
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        assertTrue(original.installEnterpriseWarehouse(ownerId, enterpriseId, 9));
+        var warehouse = original.enterpriseWarehouse(ownerId, enterpriseId).orElseThrow();
+        assertTrue(warehouse.insert(new ItemStack(Items.WHEAT, 23)).isEmpty());
+        assertTrue(warehouse.insert(new ItemStack(Items.BREAD, 7)).isEmpty());
+
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        EconomyState restored = EconomyState.fromNbt(saved, registries);
+
+        var restoredWarehouse = restored.enterpriseWarehouse(ownerId, enterpriseId).orElseThrow();
+        assertEquals(23, restoredWarehouse.count(new ItemStack(Items.WHEAT)));
+        assertEquals(7, restoredWarehouse.count(new ItemStack(Items.BREAD)));
     }
 }
