@@ -70,7 +70,12 @@ public final class EnterpriseRecipeDataLoader {
                 ArrayList<ItemStack> outputs = new ArrayList<>();
                 for (JsonElement element : requiredArray(json, "outputs")) {
                     JsonObject output = element.getAsJsonObject();
-                    Item item = resolveItem(requiredString(output, "item"));
+                    String itemId = requiredString(output, "item");
+                    if (!EnterpriseResourcePolicy.isAllowedOutput(itemId)) {
+                        throw new IllegalArgumentException(
+                                "Enterprise recipes cannot produce progression-skipping item: " + itemId);
+                    }
+                    Item item = resolveItem(itemId);
                     int count = requiredPositiveInt(output, "count");
                     outputs.add(new ItemStack(item, count));
                 }
