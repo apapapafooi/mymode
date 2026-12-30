@@ -29,5 +29,9 @@
   "item.econgrowth.good.glass": "Glass",
   "item.econgrowth.good.charcoal": "Charcoal",
   "item.econgrowth.good.paper": "Paper",
-  "item.econgrowth.good.stone_bricks": "Stone Bricks"
+  "item.econgrowth.good.stone_bricks": "Stone Bricks",
+  "item.econgrowth.good.clay_ball": "Clay Balls",
+  "item.econgrowth.good.sand": "Sand",
+  "item.econgrowth.good.coal": "Coal",
+  "item.econgrowth.good.sugar_cane": "Sugar Cane"
 }
