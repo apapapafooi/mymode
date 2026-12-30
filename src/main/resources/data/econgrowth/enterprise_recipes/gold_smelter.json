@@ -1,0 +1,21 @@
+{
+  "id": "econgrowth:gold_smelter",
+  "enterprise": "econgrowth:gold_smelter",
+  "cycle_cost": 600,
+  "inputs": [
+    {
+      "item": "minecraft:raw_gold",
+      "count": 4
+    },
+    {
+      "item": "minecraft:coal",
+      "count": 2
+    }
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:gold_ingot",
+      "count": 4
+    }
+  ]
+}
