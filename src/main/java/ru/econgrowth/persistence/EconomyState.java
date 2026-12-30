@@ -1046,9 +1046,11 @@ public final class EconomyState extends PersistentState {
                 continue;
             }
 
+            // Successful earlier purchases have already been debited from the
+            // wallet, so its current balance is the true remaining funding.
             // Keep each ingredient purchase atomic: do not buy a smaller batch
             // merely because the player's wallet cannot cover the planned batch.
-            long remainingFunds = balanceOfPlayer(ownerId).units() - spent.units();
+            long remainingFunds = balanceOfPlayer(ownerId).units();
             long walletAffordable = maximumAffordableProcurementQuantity(
                     quantity, quote.unitPrice(), Money.of(Math.max(0L, remainingFunds)),
                     procurementCommission,
