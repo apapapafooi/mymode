@@ -1,0 +1,138 @@
+package ru.econgrowth.economy.enterprise;
+
+import org.junit.jupiter.api.Test;
+import ru.econgrowth.economy.money.Money;
+
+import java.util.Map;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class EnterpriseStateTest {
+    private static EnterpriseState enterprise() {
+        return new EnterpriseState(
+                UUID.fromString("00000000-0000-0000-0000-000000000001"),
+                UUID.fromString("00000000-0000-0000-0000-000000000002"),
+                "econgrowth:small_farm", 1, 0);
+    }
+
+    private static EnterpriseUpgradePlan upgrade() {
+        return new EnterpriseUpgradePlan(
+                2, 1_200, 800, 12_500, Money.of(500),
+                Map.of("minecraft:iron_ingot", 8L, "minecraft:oak_planks", 32L));
+    }
+
+    @Test
+    void resumesOnlyWhenFundingInputsAndCapacityAreAvailable() {
+        EnterpriseState state = enterprise();
+
+        assertEquals(EnterpriseState.ResumeResult.INSUFFICIENT_FUNDS,
+                state.resume(100, 200, false, true, true));
+        assertEquals(EnterpriseState.StopReason.INSUFFICIENT_FUNDS, state.stopReason());
+        assertEquals(EnterpriseState.ResumeResult.MISSING_INPUTS,
+                state.resume(100, 200, true, false, true));
+        assertEquals(EnterpriseState.ResumeResult.OUTPUT_FULL,
+                state.resume(100, 200, true, true, false));
+
+        assertEquals(EnterpriseState.ResumeResult.RESUMED,
+                state.resume(100, 200, true, true, true));
+        assertEquals(300, state.nextCycleTick());
+        assertTrue(state.isCycleDue(300));
+        assertEquals(EnterpriseState.ResumeResult.ALREADY_RUNNING,
+                state.resume(150, 200, true, true, true));
+    }
+
+    @Test
+    void stoppingPreservesLevelAndDoesNotScheduleCatchUp() {
+        EnterpriseState state = enterprise();
+        state.resume(100, 200, true, true, true);
+        state.stop(EnterpriseState.StopReason.INSUFFICIENT_FUNDS);
+
+        assertEquals(EnterpriseState.Status.STOPPED, state.status());
+        assertEquals(-1, state.nextCycleTick());
+        assertFalse(state.isCycleDue(Long.MAX_VALUE));
+
+        assertEquals(EnterpriseState.ResumeResult.RESUMED,
+                state.resume(10_000, 200, true, true, true));
+        assertEquals(10_200, state.nextCycleTick());
+    }
+
+    @Test
+    void nextCycleIsScheduledFromActualCommitTime() {
+        EnterpriseState state = enterprise();
+        state.resume(0, 100, true, true, true);
+        assertTrue(state.isCycleDue(100));
+
+        state.onCycleCommitted(145, 100);
+        assertEquals(245, state.nextCycleTick());
+        assertFalse(state.isCycleDue(244));
+    }
+
+    @Test
+    void modernizationPausesProductionAndCompletesOnServerTick() {
+        EnterpriseState state = enterprise();
+        state.resume(0, 100, true, true, true);
+        EnterpriseUpgradePlan plan = upgrade();
+
+        assertTrue(state.canBeginUpgrade(plan));
+        state.beginUpgrade(plan, 500);
+        assertEquals(EnterpriseState.Status.UPGRADING, state.status());
+        assertEquals(-1, state.nextCycleTick());
+        assertFalse(state.completeUpgradeIfDue(1_699));
+        assertEquals(1, state.level());
+
+        assertTrue(state.completeUpgradeIfDue(1_700));
+        assertEquals(2, state.level());
+        assertEquals(EnterpriseState.Status.STOPPED, state.status());
+        assertEquals(EnterpriseState.StopReason.WAITING_FOR_RESUME, state.stopReason());
+        assertFalse(state.completeUpgradeIfDue(1_800));
+    }
+
+    @Test
+    void onlyOneSequentialUpgradeCanRunAtATime() {
+        EnterpriseState state = enterprise();
+        state.beginUpgrade(upgrade(), 0);
+
+        assertFalse(state.canBeginUpgrade(upgrade()));
+        assertThrows(IllegalStateException.class, () -> state.beginUpgrade(upgrade(), 1));
+        assertEquals(EnterpriseState.ResumeResult.UPGRADE_IN_PROGRESS,
+                state.resume(10_000, 100, true, true, true));
+    }
+
+    @Test
+    void snapshotRoundTripsRunningAndUpgradeStates() {
+        EnterpriseState running = enterprise();
+        running.resume(200, 300, true, true, true);
+        EnterpriseState restoredRunning = EnterpriseState.fromSnapshot(running.snapshot());
+        assertEquals(500, restoredRunning.nextCycleTick());
+        assertEquals(EnterpriseState.Status.RUNNING, restoredRunning.status());
+
+        EnterpriseState upgrading = enterprise();
+        upgrading.beginUpgrade(upgrade(), 50);
+        EnterpriseState restoredUpgrade = EnterpriseState.fromSnapshot(upgrading.snapshot());
+        assertEquals(upgrading.snapshot(), restoredUpgrade.snapshot());
+    }
+
+    @Test
+    void rejectsMalformedDefinitionsAndUpgradeRequirements() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new EnterpriseState(UUID.randomUUID(), UUID.randomUUID(), "farm", 1, 0));
+        assertThrows(IllegalArgumentException.class, () ->
+                new EnterpriseUpgradePlan(2, 0, 100, 10_000, Money.ZERO, Map.of()));
+        assertThrows(IllegalArgumentException.class, () ->
+                new EnterpriseUpgradePlan(2, 100, 100, 9_999, Money.ZERO, Map.of()));
+        assertThrows(IllegalArgumentException.class, () ->
+                new EnterpriseUpgradePlan(2, 100, 100, 10_000, Money.ZERO,
+                        Map.of("minecraft:iron_ingot", 0L)));
+    }
+
+    @Test
+    void rejectsInvalidRestoredLifecycleCombinations() {
+        EnterpriseState state = enterprise();
+        EnterpriseState.Snapshot invalid = new EnterpriseState.Snapshot(
+                state.id(), state.ownerId(), state.definitionId(), 1,
+                EnterpriseState.Status.RUNNING, EnterpriseState.StopReason.DISABLED,
+                100, null);
+        assertThrows(IllegalArgumentException.class, () -> EnterpriseState.fromSnapshot(invalid));
+    }
+}
