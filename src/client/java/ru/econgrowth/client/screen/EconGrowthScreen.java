@@ -24,7 +24,7 @@ import net.minecraft.util.Identifier;
  * Economic values and operations are not fabricated or mutated on the client.
  */
 public final class EconGrowthScreen extends Screen {
-    private static final String BUILD_TAG = "eg-enterprise-sale-1";
+    private static final String BUILD_TAG = "eg-enterprise-sale-2";
 
     private final Section section;
     private TextFieldWidget recipientField;
@@ -704,8 +704,10 @@ public final class EconGrowthScreen extends Screen {
             }
         }
 
-        context.drawTextWithShadow(this.textRenderer, Text.literal("СКЛАД • " + occupiedCount
-                        + " ЗАНЯТО / " + slotCount + " СЛОТОВ"),
+        String warehouseHeading = "СКЛАД • " + occupiedCount
+                + " ЗАНЯТО / " + slotCount + " СЛОТОВ • ЛКМ: РАСЧЁТ";
+        context.drawTextWithShadow(this.textRenderer,
+                Text.literal(this.textRenderer.trimToWidth(warehouseHeading, availableWidth)),
                 x, y, 0xFFB8C8D1);
         int columns = 6;
         int cellWidth = Math.min(28, Math.max(22, (availableWidth - (columns - 1) * 4) / columns));
