@@ -396,7 +396,8 @@ public final class EconGrowthScreen extends Screen {
                     String name = columns[0];
                     String price = columns.length > 1 ? columns[1] : "";
                     String demand = columns.length > 2 ? columns[2] : "";
-                    String shortName = this.textRenderer.trimToWidth(name, 150);
+                    int nameColumnWidth = Math.max(40, width - 262);
+                    String shortName = this.textRenderer.trimToWidth(name, nameColumnWidth);
                     context.drawText(this.textRenderer, Text.literal(shortName),
                             left + 49, y, 0xFFE0E8EC, false);
                     context.drawText(this.textRenderer, Text.literal(price),
