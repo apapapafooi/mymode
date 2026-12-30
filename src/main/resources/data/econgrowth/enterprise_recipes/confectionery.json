@@ -1,0 +1,21 @@
+{
+  "id": "econgrowth:confectionery",
+  "enterprise": "econgrowth:confectionery",
+  "cycle_cost": 500,
+  "inputs": [
+    {
+      "item": "minecraft:wheat",
+      "count": 4
+    },
+    {
+      "item": "minecraft:cocoa_beans",
+      "count": 2
+    }
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:cookie",
+      "count": 16
+    }
+  ]
+}
