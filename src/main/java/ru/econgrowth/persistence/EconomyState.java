@@ -1307,17 +1307,20 @@ public final class EconomyState extends PersistentState {
     }
 
     /**
-     * Legacy saves predate the persisted grant ledger. Their player accounts
-     * were created alongside the earlier development grant, so migration must
-     * mark those accounts as already granted rather than pay them again.
+     * Legacy saves predate the persisted grant ledger. Preserve non-zero legacy
+     * player accounts without paying them again; zero-balance accounts remain
+     * eligible for the explicitly approved first-beta onboarding grant.
      */
     static void migrateLegacyStarterGrants(
             Map<AccountId, Money> balances, Set<UUID> grantedPlayers) {
-        for (AccountId account : balances.keySet()) {
-            String value = account.value();
+        for (Map.Entry<AccountId, Money> entry : balances.entrySet()) {
+            String value = entry.getKey().value();
             if (!value.startsWith("player:")) continue;
             try {
-                grantedPlayers.add(UUID.fromString(value.substring("player:".length())));
+                UUID playerId = UUID.fromString(value.substring("player:".length()));
+                if (!entry.getValue().isZero()) {
+                    grantedPlayers.add(playerId);
+                }
             } catch (IllegalArgumentException exception) {
                 throw new IllegalStateException("Invalid legacy player account id: " + value, exception);
             }
