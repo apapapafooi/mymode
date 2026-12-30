@@ -841,8 +841,8 @@ public final class EconGrowthScreen extends Screen {
                 if (contract) {
                     String[] fields = rawLine.split("\\t");
                     String text = fields.length >= 5
-                            ? "Ежедневный заказ: " + fields[1] + " × " + fields[2]
-                                + " · награда " + formatMoney(Long.parseLong(fields[3]))
+                            ? "Ежедневный заказ: " + fields[1].substring(fields[1].indexOf(':') + 1).replace('_', ' ')
+                                + " × " + fields[2] + " · награда " + formatMoney(Long.parseLong(fields[3]))
                                 + (fields[4].equals("COMPLETED") ? " · ВЫПОЛНЕНО" : " · ДОСТУПЕН")
                             : "Ежедневный заказ";
                     context.drawTextWithShadow(this.textRenderer,
