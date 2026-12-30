@@ -337,7 +337,8 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int panelWidth() {
-        return Math.min(440, Math.max(300, this.width - 32));
+        // Keep the frame inside narrow windows instead of forcing a 300px minimum.
+        return Math.max(1, Math.min(440, this.width - 24));
     }
 
     private int panelHeight() {
@@ -589,6 +590,7 @@ public final class EconGrowthScreen extends Screen {
                                    int x, int y, int availableWidth) {
         java.util.Map<Integer, ItemStack> contents = new java.util.HashMap<>();
         int slotCount = 0;
+        int occupiedCount = 0;
         for (String line : lines) {
             String[] fields = line.split("\\t");
             if (fields.length == 2 && fields[0].equals("WAREHOUSE_SIZE")) {
@@ -596,6 +598,12 @@ public final class EconGrowthScreen extends Screen {
                     slotCount = Math.max(0, Math.min(256, Integer.parseInt(fields[1])));
                 } catch (NumberFormatException ignored) {
                     slotCount = 0;
+                }
+            } else if (fields.length == 2 && fields[0].equals("WAREHOUSE_OCCUPIED")) {
+                try {
+                    occupiedCount = Math.max(0, Math.min(slotCount, Integer.parseInt(fields[1])));
+                } catch (NumberFormatException ignored) {
+                    occupiedCount = 0;
                 }
             } else if (fields.length == 4 && fields[0].equals("WAREHOUSE_SLOT")) {
                 try {
@@ -614,7 +622,7 @@ public final class EconGrowthScreen extends Screen {
             }
         }
 
-        context.drawText(this.textRenderer, Text.literal("СКЛАД • " + contents.size()
+        context.drawText(this.textRenderer, Text.literal("СКЛАД • " + occupiedCount
                         + " ЗАНЯТО / " + slotCount + " СЛОТОВ"),
                 x, y, 0xFFB8C8D1, false);
         int columns = 6;
