@@ -49,7 +49,7 @@ public final class MarketSnapshotFormatter {
                                 + "  ·  лимит спроса: " + (period == null
                                 ? quote.availableDemand()
                                 : period.remainingDemand(quote.goodId()))
-                                + "  ·  запас: " + stock + "\n");
+                                + "  ·  запас: " + stock + "  ·  " + pressure + "\n");
                     });
             if (prices.quotes().size() > MAX_QUOTES) {
                 append(text, "… показаны первые " + MAX_QUOTES + " товаров\n");
@@ -64,10 +64,10 @@ public final class MarketSnapshotFormatter {
         append(text, "\nБюджет рынка: " + money(period.remainingCashBudget().units()) + "\n");
         append(text, "Лимиты спроса обновляются каждые 10 минут.");
         if (currentPeriodIndex >= 0) {
-            append(text, "\\n\\nПРОГНОЗ РЫНКА");
+            append(text, "\n\\nПРОГНОЗ РЫНКА");
             for (MarketEventCatalog.EventForecast forecast
                     : MarketEventCatalog.forecastAfter(currentPeriodIndex, 2)) {
-                append(text, "\\nПериод " + forecast.periodIndex() + ": "
+                append(text, "\nПериод " + forecast.periodIndex() + ": "
                         + forecast.event().name() + " — " + forecast.event().announcement());
             }
         }
