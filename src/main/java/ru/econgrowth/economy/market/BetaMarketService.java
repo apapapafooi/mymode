@@ -170,6 +170,11 @@ public final class BetaMarketService {
         add(values, "econgrowth:stone", 160, 36, 24);
         add(values, "econgrowth:iron_ingot", 1_800, 24, 16);
         add(values, "econgrowth:copper_ingot", 450, 24, 16);
+        add(values, "econgrowth:bricks", 650, 18, 12);
+        add(values, "econgrowth:glass", 500, 24, 16);
+        add(values, "econgrowth:charcoal", 250, 24, 16);
+        add(values, "econgrowth:paper", 350, 30, 20);
+        add(values, "econgrowth:stone_bricks", 420, 20, 14);
         return Map.copyOf(values);
     }
 
