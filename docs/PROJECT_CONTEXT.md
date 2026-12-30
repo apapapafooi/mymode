@@ -122,6 +122,7 @@
 - Once the available demand for a good is exhausted, further sales of that good to the market are unavailable until demand refreshes.
 - Unused demand expires when the market period ends. It does not carry over or accumulate into the next period; the next period receives its newly configured demand allowance.
 - The global demand allowance is dynamic rather than permanently fixed. It may adjust between market periods based on economic conditions such as underlying demand signals, previous market activity and active market events.
+- The agreed conceptual sources of demand are: (1) baseline needs of the abstract world population, (2) broader economic activity and development, and (3) temporary market-event effects. These are aggregate signals; individual NPCs are not simulated to generate demand.
 - Demand adjustments must be bounded and smoothed to avoid abrupt unexplained swings. Player sales activity must not create unbounded self-reinforcing demand growth; use underlying demand signals and explicit caps/hysteresis as appropriate.
 - Example quantities mentioned during discussion are illustrative only. Daily demand amounts must be balanced by good and by the scale of the economy; no specific quantity or refresh interval has been approved yet.
 - The market's demand limits must constrain enterprise direct sales and ordinary player market sales consistently.
@@ -138,6 +139,22 @@
 - Production growth must remain constrained by available inputs, warehouse capacity, market demand and operating costs to avoid runaway output or money creation.
 
 ## 4. Performance principles
+
+These are design constraints and recommendations. Exact algorithms, limits and intervals must be validated by profiling.
+
+### 4.1 Market-demand calculation constraints
+
+- Demand must be calculated from aggregate population/economic indicators, not by iterating over individual NPCs or spawning/ticking entities.
+- Do not recalculate every good's demand every Minecraft tick. Update demand in scheduled market periods or when a relevant bounded batch is due.
+- Track which goods or aggregate inputs became dirty; recalculate only affected goods where practical instead of rescanning the entire catalog.
+- Keep event effects as lightweight modifiers/overlays applied during the relevant aggregate update or quote calculation; do not repeatedly traverse all active events for every NPC or every tick.
+- Cache derived demand values between updates. A normal trade should update only the necessary counters/remaining-demand state in constant or near-constant time, not trigger a full market simulation.
+- Bound the number of goods processed in one tick/window if an update could create a spike; preserve deterministic results and avoid starvation.
+- Avoid unbounded history storage. Use compact rolling aggregates or bounded windows for historical signals; persist only the state needed to reproduce market behavior.
+- Keep market-demand logic in the economic core and independent of Minecraft world scans, entity AI, chunk loading and client UI.
+- Treat these as architectural constraints, not a mandate for premature low-level optimization. Choose data structures and more complex scheduling only when profiling justifies them.
+
+
 
 These are design constraints and recommendations. Exact algorithms, limits and intervals must be validated by profiling.
 
@@ -203,6 +220,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - Enterprise creation, ownership and management capacity.
 - Whether the market also needs a separate finite cash budget in addition to finite per-good demand, and how the two constraints should interact.
 - Exact per-good global demand amounts, refresh period, demand-adjustment formula, bounds and smoothing parameters.
+- Exact aggregate indicators/weights for baseline population needs and economic activity; their update cadence and persistence representation.
 - Exact item/commodity boundary: which goods are real item stacks, whether any abstract-only goods are allowed, and how modded items are registered.
 - Enterprise warehouse capacity, persistence representation and detailed item transfer UX.
 - Exact automatic input purchasing rules, retry cadence, notification delivery and player-choice handling when funds are insufficient.
@@ -250,6 +268,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - 2026-12-30 — Recorded the first-beta market direction: one shared global market with finite demand per good, shared by all players and enterprises; quantities and refresh rules remain open.
 - 2026-12-30 — Confirmed that unused global market demand expires at the end of each market period and does not carry over.
 - 2026-12-30 — Confirmed dynamic global demand: per-good demand allowances may respond to economic conditions, but changes must be bounded and smoothed and must not grow without limit from player sales alone.
+- 2026-12-30 — Confirmed aggregate demand sources: abstract-world baseline needs, broader economic activity and market events. Added explicit performance constraints to avoid per-NPC/per-tick simulation, full-catalog recalculation and unbounded history.
 
 ## Maintenance and security
 
