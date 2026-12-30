@@ -8,6 +8,7 @@ import ru.econgrowth.persistence.EconomyState;
 import ru.econgrowth.network.BankingNetworking;
 import ru.econgrowth.network.MarketNetworking;
 import ru.econgrowth.network.EnterpriseNetworking;
+import ru.econgrowth.economy.enterprise.EnterpriseWorldTicker;
 
 /** Common entrypoint and server-side economy wiring. */
 public final class EconGrowth implements ModInitializer {
@@ -19,6 +20,7 @@ public final class EconGrowth implements ModInitializer {
         BankingNetworking.register();
         MarketNetworking.register();
         EnterpriseNetworking.register();
+        EnterpriseWorldTicker.register();
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             EconomyState state = EconomyState.get(server);
             if (state.ensurePlayerAccount(handler.player)) {
