@@ -336,7 +336,7 @@ public final class EconGrowthScreen extends Screen {
                     Text.literal("Переводы доступны игрокам, находящимся на сервере."),
                     left + 24, top + 198, 0xA8BAC5, false);
         } else if (section == Section.MARKET) {
-            String[] lines = MarketClientState.snapshot().split("\\\\n");
+            String[] lines = MarketClientState.snapshot().split("\\n");
             int lineY = top + 140;
             int row = 0;
             for (String rawLine : lines) {
