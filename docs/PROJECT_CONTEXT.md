@@ -299,3 +299,35 @@ This is a candidate to validate, not a finalized implementation specification. C
 ## Maintenance and security
 
 When a decision is approved, update the relevant section and this change log. Keep accepted decisions separate from proposals and unresolved questions. Never store passwords, access tokens, private keys, personal data or Minecraft world saves in this repository.
+
+## 12. Implementation status — 2026-12-30
+
+This section records code that exists in the repository; it does not imply full in-game validation.
+
+### Enterprise implementation now present
+
+- EnterpriseState and EnterpriseRegistry provide world-scoped virtual enterprise lifecycle and ownership state.
+- EnterpriseUpgradePlan stores target level, upgrade duration, next cycle duration, output multiplier, money cost and stable item-ID resource costs.
+- EconomyState persists enterprise lifecycle data and real ItemStack warehouse slots in the overworld PersistentState.
+- Warehouse item stacks are serialized with ItemStack.CODEC and registry-aware RegistryOps; the persistence data version is 6.
+- Owner-checked APIs exist for installing warehouses, depositing from player inventory, withdrawing to player inventory, removing enterprises, viewing owner snapshots, production, upgrade purchase and validated resume.
+- Production uses real input/output stacks and preflights missing inputs and output capacity. Inventory state is rolled back if payment fails; successful cycles charge the owner's personal account.
+- Upgrade purchase preflights funds and item requirements, consumes actual inventory resources and starts the timed upgrade. Failed preflight leaves money and inventory unchanged.
+- A low-frequency world ticker checks upgrade completion once per in-game second using persistent world time. It does not depend on loaded chunks or player presence.
+- A server-authoritative enterprise snapshot is sent only to the requesting owner and displayed in the Enterprises screen. It includes status, level, next-cycle remaining time and a compact warehouse summary.
+
+### Current limitations — do not treat as completed
+
+- Enterprise definition/catalog data and the approved 3 production chains are not yet wired to actual purchaseable enterprise types.
+- Production-cycle completion has a server API but is not yet driven by a persistent priority-queue scheduler with a registered recipe resolver. Do not claim unattended production is fully live yet.
+- Automatic input purchasing, direct enterprise sales, dynamic tariff selection and the enterprise action controls in the UI are not yet integrated.
+- The resume operation is available to server code, but notification delivery and automatic resume triggers after every relevant change are not yet connected.
+- ItemStack warehouse serialization and inventory adapters compile, but their behavior still needs a Fabric-launched integration/game test and in-game reload/duplication testing. The current plain JUnit suite cannot safely initialize Minecraft registries; ItemStack-dependent test classes are temporarily disabled rather than counted as passing.
+- Money issuance/source-and-sink rules, initial enterprise prices and concrete production recipes remain unresolved; do not invent them in code.
+
+### Verification notes
+
+- The build workflow passed for the enterprise warehouse transfer, enterprise cycle integration, enterprise snapshot UI, world ticker and rollback-safe production commits listed in the latest commit history.
+- The atomic upgrade-purchase commit has a successful GitHub Actions run.
+- Later changes to the non-mutating production preview and resume API require their own completed CI result before being called verified.
+- Never treat a successful compile as proof of in-game behavior.
