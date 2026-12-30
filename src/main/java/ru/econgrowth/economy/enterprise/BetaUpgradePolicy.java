@@ -15,7 +15,16 @@ public final class BetaUpgradePolicy {
             "econgrowth:glassworks", new long[]{14_400, 21_600},
             "econgrowth:charcoal_kiln", new long[]{9_600, 14_400},
             "econgrowth:paper_mill", new long[]{11_400, 17_100},
-            "econgrowth:stoneworks", new long[]{12_600, 18_900});
+            "econgrowth:stoneworks", new long[]{12_600, 18_900},
+            "econgrowth:sugar_refinery", new long[]{12_600, 18_900},
+            "econgrowth:confectionery", new long[]{16_800, 25_200},
+            "econgrowth:smokehouse", new long[]{19_200, 28_800},
+            "econgrowth:fish_smokehouse", new long[]{15_600, 23_400},
+            "econgrowth:textile_mill", new long[]{14_400, 21_600},
+            "econgrowth:pottery", new long[]{10_800, 16_200},
+            "econgrowth:bookbindery", new long[]{18_000, 27_000},
+            "econgrowth:mushroom_kitchen", new long[]{10_200, 15_300},
+            "econgrowth:gold_smelter", new long[]{26_400, 39_600});
 
     private static final Map<String, Long> L2_RESOURCES = Map.of(
             "minecraft:oak_log", 16L,
