@@ -1,4 +1,6 @@
 {
   "key.econgrowth.open_menu": "Open EconGrowth menu",
-  "category.econgrowth": "EconGrowth"
+  "category.econgrowth": "EconGrowth",
+  "message.econgrowth.enterprise_resumed": "Your enterprise %s has resumed production.",
+  "message.econgrowth.enterprise_upgrade_complete": "The upgrade of enterprise %s is complete."
 }
