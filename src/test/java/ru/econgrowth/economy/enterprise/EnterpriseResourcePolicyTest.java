@@ -29,6 +29,11 @@ class EnterpriseResourcePolicyTest {
         assertFalse(EnterpriseResourcePolicy.isAllowedOutput("minecraft:netherite_sword"));
         assertFalse(EnterpriseResourcePolicy.isAllowedOutput("minecraft:elytra"));
         assertFalse(EnterpriseResourcePolicy.isAllowedOutput("minecraft:ender_pearl"));
+        assertFalse(EnterpriseResourcePolicy.isAllowedOutput("minecraft:deepslate_diamond_ore"));
+        assertFalse(EnterpriseResourcePolicy.isAllowedOutput("minecraft:deepslate_emerald_ore"));
+        assertFalse(EnterpriseResourcePolicy.isAllowedOutput("minecraft:wither_skeleton_skull"));
+        assertFalse(EnterpriseResourcePolicy.isAllowedOutput("minecraft:echo_shard"));
+        assertFalse(EnterpriseResourcePolicy.isAllowedOutput("minecraft:ominous_trial_key"));
     }
 
     @Test
