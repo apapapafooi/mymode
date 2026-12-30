@@ -83,7 +83,8 @@
 - Existing warehouse inputs and finished outputs are preserved when production stops for insufficient funds.
 - Production may resume once sufficient funds are available; no debt, automatic loan or insolvency penalty is created by this rule.
 - Beginner enterprises check affordability of per-cycle production costs; advanced enterprises must also meet recurring maintenance costs.
-- Exact notification timing and whether resumption is automatic or requires player confirmation remain to be specified.
+- When all required conditions become valid again (sufficient funds, required inputs and output capacity), production resumes automatically and the player is notified.
+- Missed production cycles during downtime are not replayed or accumulated as backlog; the enterprise continues from the current schedule without retroactive production.
 
 ### 3.8 Enterprise operating costs — accepted direction
 
@@ -171,7 +172,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - NPC demand/supply model and how demand is funded without personal NPC wallets.
 - How enterprises account for labor and dispose of outputs beyond the accepted manual/direct-sale paths.
 - Enterprise progression tiers and exact operating-cost values, including the boundary between production-only costs and combined daily maintenance plus per-cycle costs.
-- Enterprise insufficient-funds notification timing and whether production resumes automatically or requires player confirmation.
+- Exact notification delivery and retry behavior for enterprise state changes.
 - Balance between autonomous world growth and player-driven growth.
 - Singleplayer and multiplayer scope.
 - Offline production, catch-up caps and unloaded-region behavior.
@@ -216,7 +217,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - 2026-12-30 — Recorded enterprise input supply and output sales direction: manual player delivery, optional player-funded automatic purchasing, player withdrawal/manual market sale, and direct enterprise sale with player-selected tariff.
 - 2026-12-30 — Recorded dynamic transaction commission direction: category-specific rolling 30 in-game-day turnover, initial proposed rates and example manual-sale turnover bands; exact tuning remains open.
 - 2026-12-30 — Recorded tiered enterprise operating costs: beginner enterprises pay only per production cycle; advanced enterprises pay daily maintenance plus per-cycle costs. Exact tiers and values remain open.
-- 2026-12-30 — Recorded insufficient-funds behavior: enterprises stop instead of borrowing or going into negative balance; inventory is preserved.
+- 2026-12-30 — Recorded insufficient-funds behavior: enterprises stop instead of borrowing or going into negative balance; inventory is preserved. Production automatically resumes with player notification when all prerequisites are met; missed cycles are not backfilled.
 
 ## Maintenance and security
 
