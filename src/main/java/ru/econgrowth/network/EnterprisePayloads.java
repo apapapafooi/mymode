@@ -177,6 +177,26 @@ public final class EnterprisePayloads {
         public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    /** Owner-authorized direct-sale tariff selection for one enterprise. */
+    public record SaleTariffRequest(String enterpriseId, String tariffId) implements CustomPayload {
+        public static final Id<SaleTariffRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_sale_tariff"));
+        public static final PacketCodec<PacketByteBuf, SaleTariffRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, SaleTariffRequest::enterpriseId,
+                        PacketCodecs.STRING, SaleTariffRequest::tariffId,
+                        SaleTariffRequest::new);
+
+        public SaleTariffRequest {
+            if (enterpriseId == null || enterpriseId.length() > 36
+                    || tariffId == null || tariffId.isBlank() || tariffId.length() > 16) {
+                throw new IllegalArgumentException("Invalid enterprise sale tariff request");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     /** Owner-authorized automatic sale configuration with bounded stock and cycle limits. */
     public record AutoSaleSettingsRequest(
             String enterpriseId, boolean enabled, int reservePerGood, int maximumItemsPerCycle)
