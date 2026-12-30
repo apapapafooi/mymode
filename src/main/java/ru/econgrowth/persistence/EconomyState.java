@@ -15,6 +15,7 @@ import ru.econgrowth.economy.ledger.TransferResult;
 import ru.econgrowth.economy.money.Money;
 import ru.econgrowth.economy.market.MarketPeriod;
 import ru.econgrowth.economy.market.MarketTradeService;
+import ru.econgrowth.economy.market.MarketPeriod;
 import ru.econgrowth.economy.commission.CommissionPolicy;
 
 import java.util.HashMap;
@@ -28,13 +29,14 @@ import java.util.UUID;
  * implement a money-issuance policy; that remains a gameplay decision.
  */
 public final class EconomyState extends PersistentState {
-    private static final int DATA_VERSION = 2;
+    private static final int DATA_VERSION = 3;
     private static final String STORAGE_ID = "econgrowth_economy";
     private static final Type<EconomyState> TYPE =
             new Type<>(EconomyState::new, EconomyState::fromNbt, DataFixTypes.LEVEL);
 
     private Ledger ledger = new Ledger();
     private RollingTurnover turnover = new RollingTurnover(0);
+    private MarketPeriod marketPeriod;
 
     public static EconomyState get(MinecraftServer server) {
         return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE, STORAGE_ID);
@@ -126,6 +128,20 @@ public final class EconomyState extends PersistentState {
         return result;
     }
 
+    /** Returns the configured shared market period, or null until market policy installs one. */
+    public MarketPeriod marketPeriod() {
+        return marketPeriod;
+    }
+
+    /**
+     * Installs/replaces the shared market period after market policy has produced
+     * its demand and cash limits. No defaults or issuance rules are invented here.
+     */
+    public void replaceMarketPeriod(MarketPeriod nextPeriod) {
+        this.marketPeriod = java.util.Objects.requireNonNull(nextPeriod, "nextPeriod");
+        markDirty();
+    }
+
     public Money turnoverOf(RollingTurnover.Category category) {
         return turnover.turnover(category);
     }
@@ -160,13 +176,27 @@ public final class EconomyState extends PersistentState {
                     turnoverEntries.add(entry);
                 }));
         nbt.put("turnover", turnoverEntries);
+
+        if (marketPeriod != null) {
+            MarketPeriod.Snapshot marketSnapshot = marketPeriod.snapshot();
+            nbt.putLong("market_cash_remaining", marketSnapshot.remainingCashBudget().units());
+            NbtList marketDemand = new NbtList();
+            marketSnapshot.remainingDemand().forEach((goodId, remaining) -> {
+                NbtCompound entry = new NbtCompound();
+                entry.putString("good_id", goodId);
+                entry.putLong("remaining", remaining);
+                marketDemand.add(entry);
+            });
+            nbt.put("market_demand", marketDemand);
+            nbt.putBoolean("market_period_present", true);
+        }
         return nbt;
     }
 
     private static EconomyState fromNbt(
             NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
         int version = nbt.getInt("data_version");
-        if (version != 1 && version != DATA_VERSION) {
+        if (version < 1 || version > DATA_VERSION) {
             throw new IllegalStateException("Unsupported EconGrowth data version: " + version);
         }
 
@@ -219,6 +249,30 @@ public final class EconomyState extends PersistentState {
                         new RollingTurnover.Snapshot(currentDay, windowDays, daily));
             } catch (IllegalArgumentException exception) {
                 throw new IllegalStateException("Invalid persisted turnover data", exception);
+            }
+        }
+
+        if (version >= 3 && nbt.getBoolean("market_period_present")) {
+            long cashRemaining = nbt.getLong("market_cash_remaining");
+            if (cashRemaining < 0) {
+                throw new IllegalStateException("Negative persisted market cash budget");
+            }
+            NbtList demandEntries = nbt.getList("market_demand", NbtElement.COMPOUND_TYPE);
+            Map<String, Long> remainingDemand = new HashMap<>();
+            for (int i = 0; i < demandEntries.size(); i++) {
+                NbtCompound entry = demandEntries.getCompound(i);
+                String goodId = entry.getString("good_id");
+                long remaining = entry.getLong("remaining");
+                if (goodId.isBlank() || !goodId.contains(":") || remaining < 0
+                        || remainingDemand.putIfAbsent(goodId, remaining) != null) {
+                    throw new IllegalStateException("Invalid persisted market demand entry");
+                }
+            }
+            try {
+                state.marketPeriod = MarketPeriod.fromSnapshot(
+                        new MarketPeriod.Snapshot(remainingDemand, Money.of(cashRemaining)));
+            } catch (IllegalArgumentException exception) {
+                throw new IllegalStateException("Invalid persisted market period", exception);
             }
         }
         return state;
