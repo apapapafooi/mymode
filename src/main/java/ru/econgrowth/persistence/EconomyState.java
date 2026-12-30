@@ -282,6 +282,104 @@ public final class EconomyState extends PersistentState {
         return new MarketPurchaseResult(MarketPurchaseStatus.PURCHASED, total);
     }
 
+    /**
+     * Buys real market goods directly into an owned enterprise warehouse.
+     * Price, stock, ownership and capacity are checked on the server thread;
+     * account, market supply and warehouse slots roll back together on failure.
+     */
+    public EnterpriseMarketPurchaseResult purchaseEnterpriseGoods(
+            UUID ownerId, UUID enterpriseId, String goodId, long quantity,
+            Money unitPrice, ItemStack prototype) {
+        java.util.Objects.requireNonNull(ownerId, "ownerId");
+        java.util.Objects.requireNonNull(enterpriseId, "enterpriseId");
+        java.util.Objects.requireNonNull(unitPrice, "unitPrice");
+        java.util.Objects.requireNonNull(prototype, "prototype");
+        if (goodId == null || goodId.isBlank() || !goodId.contains(":")
+                || quantity <= 0 || quantity > Integer.MAX_VALUE
+                || unitPrice.units() <= 0 || prototype.isEmpty()) {
+            return new EnterpriseMarketPurchaseResult(
+                    EnterpriseMarketPurchaseStatus.INVALID_REQUEST, Money.ZERO);
+        }
+        var good = ru.econgrowth.economy.market.CoreGoodCatalog.catalog().findGood(goodId);
+        if (good.isEmpty() || !good.get().itemId().equals(
+                Registries.ITEM.getId(prototype.getItem()).toString())) {
+            return new EnterpriseMarketPurchaseResult(
+                    EnterpriseMarketPurchaseStatus.INVALID_GOOD, Money.ZERO);
+        }
+        var found = enterpriseWarehouse(ownerId, enterpriseId);
+        if (found.isEmpty()) {
+            return new EnterpriseMarketPurchaseResult(
+                    EnterpriseMarketPurchaseStatus.ENTERPRISE_NOT_FOUND, Money.ZERO);
+        }
+        EnterpriseWarehouse warehouse = found.get();
+        if (warehouse.insertableCount(prototype) < quantity) {
+            return new EnterpriseMarketPurchaseResult(
+                    EnterpriseMarketPurchaseStatus.WAREHOUSE_FULL, Money.ZERO);
+        }
+        AccountId account = accountId(ownerId);
+        if (!ledger.hasAccount(account)) {
+            return new EnterpriseMarketPurchaseResult(
+                    EnterpriseMarketPurchaseStatus.ACCOUNT_NOT_READY, Money.ZERO);
+        }
+        final Money total;
+        try {
+            total = unitPrice.multipliedBy(quantity);
+        } catch (ArithmeticException exception) {
+            return new EnterpriseMarketPurchaseResult(
+                    EnterpriseMarketPurchaseStatus.AMOUNT_OVERFLOW, Money.ZERO);
+        }
+        if (ledger.balanceOf(account).compareTo(total) < 0) {
+            return new EnterpriseMarketPurchaseResult(
+                    EnterpriseMarketPurchaseStatus.INSUFFICIENT_FUNDS, Money.ZERO);
+        }
+        if (marketSignals.availableSupply(goodId) < quantity) {
+            return new EnterpriseMarketPurchaseResult(
+                    EnterpriseMarketPurchaseStatus.INSUFFICIENT_STOCK, Money.ZERO);
+        }
+
+        java.util.List<ItemStack> warehouseBefore = warehouse.snapshot();
+        if (!ledger.debit(account, total)) {
+            return new EnterpriseMarketPurchaseResult(
+                    EnterpriseMarketPurchaseStatus.INSUFFICIENT_FUNDS, Money.ZERO);
+        }
+        if (!marketSignals.purchaseFromMarket(goodId, quantity)) {
+            ledger.credit(account, total);
+            return new EnterpriseMarketPurchaseResult(
+                    EnterpriseMarketPurchaseStatus.INSUFFICIENT_STOCK, Money.ZERO);
+        }
+        try {
+            ItemStack remainder = warehouse.insert(prototype.copyWithCount((int) quantity));
+            if (!remainder.isEmpty()) {
+                warehouse.restore(warehouseBefore);
+                marketSignals.rollbackMarketPurchase(goodId, quantity);
+                ledger.credit(account, total);
+                return new EnterpriseMarketPurchaseResult(
+                        EnterpriseMarketPurchaseStatus.WAREHOUSE_FULL, Money.ZERO);
+            }
+        } catch (RuntimeException exception) {
+            warehouse.restore(warehouseBefore);
+            marketSignals.rollbackMarketPurchase(goodId, quantity);
+            ledger.credit(account, total);
+            throw exception;
+        }
+        markDirty();
+        return new EnterpriseMarketPurchaseResult(
+                EnterpriseMarketPurchaseStatus.PURCHASED, total);
+    }
+
+    public enum EnterpriseMarketPurchaseStatus {
+        PURCHASED, INVALID_REQUEST, INVALID_GOOD, ENTERPRISE_NOT_FOUND,
+        ACCOUNT_NOT_READY, INSUFFICIENT_FUNDS, INSUFFICIENT_STOCK,
+        WAREHOUSE_FULL, AMOUNT_OVERFLOW
+    }
+
+    public record EnterpriseMarketPurchaseResult(
+            EnterpriseMarketPurchaseStatus status, Money totalCost) {
+        public boolean purchased() {
+            return status == EnterpriseMarketPurchaseStatus.PURCHASED;
+        }
+    }
+
     private static int countPlayerItems(PlayerInventory inventory, ItemStack prototype) {
         int count = 0;
         for (ItemStack stack : inventory.main) {
