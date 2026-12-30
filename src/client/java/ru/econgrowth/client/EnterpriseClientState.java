@@ -87,6 +87,32 @@ public final class EnterpriseClientState {
 
     public record ProcurementView(boolean enabled, long maximumSpendUnits, int targetCycles) {}
 
+    public static java.util.Optional<java.util.UUID> selectedPreferredSourceId() {
+        for (String line : selectedSnapshot().split("\\n")) {
+            String[] fields = line.split("\\t", -1);
+            if (fields.length == 2 && fields[0].equals("INTERNAL_SOURCE") && !fields[1].isBlank()) {
+                try {
+                    return java.util.Optional.of(java.util.UUID.fromString(fields[1]));
+                } catch (IllegalArgumentException ignored) {
+                    return java.util.Optional.empty();
+                }
+            }
+        }
+        return java.util.Optional.empty();
+    }
+
+    /** Cycles through owned suppliers and finally returns to automatic source ordering. */
+    public static String nextPreferredSourceChoice() {
+        List<java.util.UUID> candidates = new ArrayList<>(ownedEnterpriseIds());
+        java.util.Optional<java.util.UUID> selected = firstEnterpriseId();
+        selected.ifPresent(candidates::remove);
+        if (candidates.isEmpty()) return "";
+        java.util.Optional<java.util.UUID> current = selectedPreferredSourceId();
+        if (current.isEmpty() || !candidates.contains(current.get())) return candidates.get(0).toString();
+        int next = candidates.indexOf(current.get()) + 1;
+        return next >= candidates.size() ? "" : candidates.get(next).toString();
+    }
+
     public static boolean selectedInternalSupplyEnabled() {
         for (String line : selectedSnapshot().split("\\n")) {
             String[] fields = line.split("\\t");
