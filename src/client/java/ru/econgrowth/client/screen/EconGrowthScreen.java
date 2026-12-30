@@ -235,7 +235,7 @@ public final class EconGrowthScreen extends Screen {
 
     private int panelHeight() {
         if (section == Section.ENTERPRISES) {
-            return Math.min(420, Math.max(360, this.height - 32));
+            return Math.min(480, Math.max(420, this.height - 32));
         }
         if (section == Section.MARKET) {
             return Math.min(420, Math.max(360, this.height - 32));
