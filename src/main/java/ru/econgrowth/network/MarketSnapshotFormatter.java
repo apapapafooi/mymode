@@ -39,7 +39,7 @@ public final class MarketSnapshotFormatter {
                                 + "  ·  спрос: " + (period == null
                                 ? quote.availableDemand()
                                 : period.remainingDemand(quote.goodId()))
-                                + "  ·  в наличии: " + stock + "\n");
+                                + "  ·  запас: " + stock + "\n");
                     });
             if (prices.quotes().size() > MAX_QUOTES) {
                 append(text, "… показаны первые " + MAX_QUOTES + " товаров\n");
