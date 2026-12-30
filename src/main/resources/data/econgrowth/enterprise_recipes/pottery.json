@@ -1,0 +1,17 @@
+{
+  "id": "econgrowth:pottery",
+  "enterprise": "econgrowth:pottery",
+  "cycle_cost": 250,
+  "inputs": [
+    {
+      "item": "minecraft:brick",
+      "count": 9
+    }
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:flower_pot",
+      "count": 3
+    }
+  ]
+}
