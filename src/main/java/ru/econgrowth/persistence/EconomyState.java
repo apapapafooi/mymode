@@ -278,6 +278,12 @@ public final class EconomyState extends PersistentState {
             UUID ownerId, UUID enterpriseId, ItemStack prototype, String goodId,
             long quantity, MarketPriceBook priceBook, CommissionPolicy commissionPolicy,
             long inGameDay) {
+        java.util.Objects.requireNonNull(prototype, "prototype");
+        java.util.Objects.requireNonNull(commissionPolicy, "commissionPolicy");
+        if (quantity <= 0 || quantity > Integer.MAX_VALUE) {
+            return MarketTradeService.SaleResult.rejected(
+                    MarketTradeService.Rejection.INVALID_REQUEST);
+        }
         java.util.Optional<EnterpriseWarehouse> found = enterpriseWarehouse(ownerId, enterpriseId);
         if (found.isEmpty()) {
             return MarketTradeService.SaleResult.rejected(
@@ -299,12 +305,12 @@ public final class EconomyState extends PersistentState {
         }
 
         EnterpriseWarehouse warehouse = found.get();
-        if (!warehouse.contains(prototype, Math.toIntExact(quantity))) {
+        if (!warehouse.contains(prototype, (int) quantity)) {
             return MarketTradeService.SaleResult.rejected(
                     MarketTradeService.Rejection.INSUFFICIENT_STOCK);
         }
         java.util.List<ItemStack> before = warehouse.snapshot();
-        ItemStack removed = warehouse.extract(prototype, Math.toIntExact(quantity));
+        ItemStack removed = warehouse.extract(prototype, (int) quantity);
         if (removed.isEmpty()) {
             return MarketTradeService.SaleResult.rejected(
                     MarketTradeService.Rejection.INSUFFICIENT_STOCK);
