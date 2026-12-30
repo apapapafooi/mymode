@@ -55,7 +55,10 @@ announcement. `MarketEventCatalog.forecastAfter` exposes an immutable, determini
 forecast of up to 16 upcoming periods for a future market bulletin UI; it derives
 forecasts from the same period index and stores no duplicate state. The server
 market snapshot now includes the next two event announcements in its market
-bulletin, so players can plan production without external information. Event
+bulletin, so players can plan production without external information. The
+bulletin also compares aggregate demand and supply signals for each good,
+labeling balanced markets, demand pressure and excess supply. This gives
+players a strategic indicator without exposing or simulating individual NPCs. Event
 modifiers remain inside the existing price updater caps.
 
 ## Intentionally not hardcoded
