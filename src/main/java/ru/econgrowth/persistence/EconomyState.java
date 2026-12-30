@@ -995,8 +995,8 @@ public final class EconomyState extends PersistentState {
     private EnterpriseProcurementResult recordProcurementEvent(
             UUID ownerId, UUID enterpriseId, long worldTime, EnterpriseProcurementResult result) {
         if (result.purchased()) {
-            updateEnterpriseStats(enterpriseId,
-                    stats -> stats.recordProcurement(result.spent().units()));
+            updateEnterpriseStats(enterpriseId, enterpriseBusinessStats.getOrDefault(
+                    enterpriseId, EnterpriseBusinessStats.EMPTY).recordProcurement(result.spent().units()));
         }
         if (result.purchased() || result.stop() != ProcurementStop.NONE) {
             procurementEvents.addFirst(new ProcurementEvent(
@@ -1131,8 +1131,9 @@ public final class EconomyState extends PersistentState {
             return result;
         }
         recordMarketSupply(goodId, quantity);
-        updateEnterpriseStats(enterpriseId,
-                stats -> stats.recordSale(result.quantity(), result.gross().units(), result.commission().units()));
+        updateEnterpriseStats(enterpriseId, enterpriseBusinessStats.getOrDefault(
+                enterpriseId, EnterpriseBusinessStats.EMPTY).recordSale(
+                        result.quantity(), result.gross().units(), result.commission().units()));
         markDirty();
         return result;
     }
@@ -1217,11 +1218,9 @@ public final class EconomyState extends PersistentState {
         return enterpriseBusinessStats.getOrDefault(enterpriseId, EnterpriseBusinessStats.EMPTY);
     }
 
-    private void updateEnterpriseStats(UUID enterpriseId,
-                                       java.util.function.UnaryOperator<EnterpriseBusinessStats> update) {
+    private void updateEnterpriseStats(UUID enterpriseId, EnterpriseBusinessStats next) {
         EnterpriseBusinessStats current = enterpriseBusinessStats.getOrDefault(
                 enterpriseId, EnterpriseBusinessStats.EMPTY);
-        EnterpriseBusinessStats next = update.apply(current);
         if (!next.equals(current)) {
             enterpriseBusinessStats.put(enterpriseId, next);
             markDirty();
@@ -1326,8 +1325,9 @@ public final class EconomyState extends PersistentState {
             }
             final long cycleProducedItems = producedItems;
             final long cycleCostUnits = result.charged().units();
-            updateEnterpriseStats(enterpriseId,
-                    stats -> stats.recordProduction(cycleProducedItems, cycleCostUnits));
+            updateEnterpriseStats(enterpriseId, enterpriseBusinessStats.getOrDefault(
+                    enterpriseId, EnterpriseBusinessStats.EMPTY).recordProduction(
+                            cycleProducedItems, cycleCostUnits));
             GoodCatalog coreGoods = ru.econgrowth.economy.market.CoreGoodCatalog.catalog();
             for (ItemStack output : progressedRecipe.outputs()) {
                 String itemId = Registries.ITEM.getId(output.getItem()).toString();
