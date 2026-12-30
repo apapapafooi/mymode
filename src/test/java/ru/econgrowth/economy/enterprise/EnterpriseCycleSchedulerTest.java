@@ -75,6 +75,19 @@ class EnterpriseCycleSchedulerTest {
     }
 
     @Test
+    void processingOtherEnterpriseTasksDoesNotDiscardPendingRecoveryRetries() {
+        EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
+        UUID waiting = UUID.fromString("00000000-0000-0000-0000-000000000041");
+        UUID running = UUID.fromString("00000000-0000-0000-0000-000000000042");
+        scheduler.schedule(waiting, EnterpriseCycleScheduler.TaskType.RESUME_RETRY, 200);
+        scheduler.schedule(running, EnterpriseCycleScheduler.TaskType.PRODUCTION, 100);
+
+        assertEquals(running, scheduler.pollDue(100, 1).getFirst().enterpriseId());
+        assertEquals(1, scheduler.queuedTaskCount());
+        assertEquals(waiting, scheduler.pollDue(200, 1).getFirst().enterpriseId());
+    }
+
+    @Test
     void reschedulingMakesOldQueueEntriesStale() {
         EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
         UUID id = UUID.fromString("00000000-0000-0000-0000-000000000099");
