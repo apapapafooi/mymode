@@ -198,4 +198,30 @@ public final class EnterprisePayloads {
         @Override
         public Id<? extends CustomPayload> getId() { return ID; }
     }
+
+    /** Moves goods from one owned enterprise warehouse to another without a market transaction. */
+    public record InterEnterpriseTransferRequest(
+            String sourceEnterpriseId, String destinationEnterpriseId, String itemId, int quantity)
+            implements CustomPayload {
+        public static final Id<InterEnterpriseTransferRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_interwarehouse_transfer"));
+        public static final PacketCodec<PacketByteBuf, InterEnterpriseTransferRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, InterEnterpriseTransferRequest::sourceEnterpriseId,
+                        PacketCodecs.STRING, InterEnterpriseTransferRequest::destinationEnterpriseId,
+                        PacketCodecs.STRING, InterEnterpriseTransferRequest::itemId,
+                        PacketCodecs.VAR_INT, InterEnterpriseTransferRequest::quantity,
+                        InterEnterpriseTransferRequest::new);
+
+        public InterEnterpriseTransferRequest {
+            if (sourceEnterpriseId == null || sourceEnterpriseId.length() > 36
+                    || destinationEnterpriseId == null || destinationEnterpriseId.length() > 36
+                    || itemId == null || itemId.isBlank() || itemId.length() > 256
+                    || !itemId.contains(":") || quantity <= 0 || quantity > 1_000_000) {
+                throw new IllegalArgumentException("Invalid inter-enterprise warehouse transfer");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
 }
