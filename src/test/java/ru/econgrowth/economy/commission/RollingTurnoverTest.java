@@ -3,6 +3,8 @@ package ru.econgrowth.economy.commission;
 import org.junit.jupiter.api.Test;
 import ru.econgrowth.economy.money.Money;
 
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class RollingTurnoverTest {
@@ -61,5 +63,43 @@ class RollingTurnoverTest {
                 turnover.recordSuccessful(RollingTurnover.Category.MANUAL_MARKET_SALE, 0, Money.of(1)));
         assertEquals(Money.of(Long.MAX_VALUE),
                 turnover.turnover(RollingTurnover.Category.MANUAL_MARKET_SALE));
+    }
+
+    @Test
+    void snapshotRoundTripPreservesAllCategoriesAndWindow() {
+        RollingTurnover original = new RollingTurnover(40, 30);
+        original.recordSuccessful(RollingTurnover.Category.MANUAL_MARKET_SALE, 35, Money.of(120));
+        original.recordSuccessful(RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE, 39, Money.of(75));
+        original.advanceTo(40);
+
+        RollingTurnover restored = RollingTurnover.fromSnapshot(original.snapshot());
+
+        assertEquals(40, restored.currentDay());
+        assertEquals(30, restored.windowDays());
+        assertEquals(Money.of(120), restored.turnover(RollingTurnover.Category.MANUAL_MARKET_SALE));
+        assertEquals(Money.of(75), restored.turnover(RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE));
+        assertEquals(Money.ZERO, restored.turnover(RollingTurnover.Category.ENTERPRISE_DIRECT_SALE));
+    }
+
+    @Test
+    void snapshotIsDeeplyImmutable() {
+        RollingTurnover original = new RollingTurnover(1);
+        original.recordSuccessful(RollingTurnover.Category.MANUAL_MARKET_SALE, 1, Money.of(10));
+        RollingTurnover.Snapshot snapshot = original.snapshot();
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> snapshot.dailyTurnover().put(RollingTurnover.Category.MANUAL_MARKET_SALE, Map.of()));
+        assertThrows(UnsupportedOperationException.class,
+                () -> snapshot.dailyTurnover().get(RollingTurnover.Category.MANUAL_MARKET_SALE).put(1L, Money.of(5)));
+    }
+
+    @Test
+    void rejectsSnapshotEntriesOutsideWindowOrWithZeroValue() {
+        assertThrows(IllegalArgumentException.class, () -> RollingTurnover.fromSnapshot(
+                new RollingTurnover.Snapshot(10, 3,
+                        Map.of(RollingTurnover.Category.MANUAL_MARKET_SALE, Map.of(7L, Money.of(1))))));
+        assertThrows(IllegalArgumentException.class, () -> RollingTurnover.fromSnapshot(
+                new RollingTurnover.Snapshot(10, 3,
+                        Map.of(RollingTurnover.Category.MANUAL_MARKET_SALE, Map.of(10L, Money.ZERO)))));
     }
 }

@@ -2,7 +2,9 @@ package ru.econgrowth.economy.commission;
 
 import ru.econgrowth.economy.money.Money;
 
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Objects;
@@ -10,8 +12,7 @@ import java.util.TreeMap;
 
 /**
  * Tracks successful monetary turnover by operation category over a rolling
- * window of in-game days. This class deliberately does not choose fee rates
- * or turnover thresholds.
+ * window of in-game days.
  *
  * <p>All methods are intended to run on the logical server thread.</p>
  */
@@ -89,6 +90,35 @@ public final class RollingTurnover {
         return windowDays;
     }
 
+    /** Returns a deeply immutable snapshot suitable for persistence or testing. */
+    public Snapshot snapshot() {
+        Map<Category, Map<Long, Money>> copy = new EnumMap<>(Category.class);
+        dailyTurnover.forEach((category, entries) ->
+                copy.put(category, Map.copyOf(entries)));
+        return new Snapshot(currentDay, windowDays, copy);
+    }
+
+    /** Restores trusted persisted data while revalidating all invariants. */
+    public static RollingTurnover fromSnapshot(Snapshot snapshot) {
+        Objects.requireNonNull(snapshot, "snapshot");
+        RollingTurnover restored = new RollingTurnover(
+                snapshot.currentDay(), snapshot.windowDays());
+        long firstIncludedDay = restored.firstIncludedDay();
+        snapshot.dailyTurnover().forEach((category, entries) -> {
+            Objects.requireNonNull(category, "snapshot category");
+            entries.forEach((day, value) -> {
+                if (day == null || day < firstIncludedDay || day > snapshot.currentDay()) {
+                    throw new IllegalArgumentException("Turnover day is outside the rolling window");
+                }
+                if (value == null || value.isZero()) {
+                    throw new IllegalArgumentException("Persisted turnover must be positive");
+                }
+                restored.dailyTurnover.get(category).put(day, value);
+            });
+        });
+        return restored;
+    }
+
     private long firstIncludedDay() {
         return currentDay >= windowDays - 1 ? currentDay - windowDays + 1 : 0;
     }
@@ -97,5 +127,24 @@ public final class RollingTurnover {
         MANUAL_MARKET_SALE,
         ENTERPRISE_INPUT_PURCHASE,
         ENTERPRISE_DIRECT_SALE
+    }
+
+    public record Snapshot(
+            long currentDay,
+            long windowDays,
+            Map<Category, Map<Long, Money>> dailyTurnover) {
+        public Snapshot {
+            if (currentDay < 0 || windowDays <= 0) {
+                throw new IllegalArgumentException("Invalid turnover snapshot clock");
+            }
+            Objects.requireNonNull(dailyTurnover, "dailyTurnover");
+            Map<Category, Map<Long, Money>> copy = new EnumMap<>(Category.class);
+            dailyTurnover.forEach((category, entries) -> {
+                Objects.requireNonNull(category, "snapshot category");
+                Objects.requireNonNull(entries, "snapshot entries");
+                copy.put(category, Collections.unmodifiableMap(new HashMap<>(entries)));
+            });
+            dailyTurnover = Collections.unmodifiableMap(copy);
+        }
     }
 }
