@@ -102,6 +102,9 @@ public final class EnterpriseState {
         if (completionServerTick < 0 || cycleDurationTicks <= 0) {
             throw new IllegalArgumentException("Invalid production completion time");
         }
+        if (completionServerTick < nextCycleTick) {
+            throw new IllegalArgumentException("Production cycle cannot complete before its scheduled deadline");
+        }
         nextCycleTick = Math.addExact(completionServerTick, cycleDurationTicks);
     }
 
@@ -167,7 +170,8 @@ public final class EnterpriseState {
                 throw new IllegalArgumentException("Invalid running enterprise snapshot");
             }
         } else if (status == Status.UPGRADING) {
-            if (upgrade == null || nextCycleTick != -1 || stopReason != null) {
+            if (upgrade == null || nextCycleTick != -1 || stopReason != null
+                    || upgrade.plan().targetLevel() != level + 1) {
                 throw new IllegalArgumentException("Invalid upgrading enterprise snapshot");
             }
         } else if (nextCycleTick != -1 || upgrade != null || stopReason == null) {
