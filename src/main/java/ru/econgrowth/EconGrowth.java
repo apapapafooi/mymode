@@ -9,6 +9,7 @@ import ru.econgrowth.network.BankingNetworking;
 import ru.econgrowth.network.MarketNetworking;
 import ru.econgrowth.network.EnterpriseNetworking;
 import ru.econgrowth.economy.enterprise.EnterpriseWorldTicker;
+import ru.econgrowth.economy.market.BetaMarketService;
 import ru.econgrowth.economy.enterprise.EnterpriseRecipeDataLoader;
 import ru.econgrowth.economy.enterprise.EnterpriseDefinitionDataLoader;
 
@@ -23,6 +24,7 @@ public final class EconGrowth implements ModInitializer {
         MarketNetworking.register();
         EnterpriseNetworking.register();
         EnterpriseWorldTicker.register();
+        BetaMarketService.register();
         EnterpriseRecipeDataLoader.register();
         EnterpriseDefinitionDataLoader.register();
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
