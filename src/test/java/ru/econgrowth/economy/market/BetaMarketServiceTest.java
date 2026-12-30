@@ -16,6 +16,27 @@ class BetaMarketServiceTest {
     }
 
     @Test
+    void olderWorldPriceBooksAreBackfilledWithoutResettingExistingQuotes() {
+        var oldSnapshot = new MarketPriceBook.Snapshot(7, java.util.List.of(
+                new MarketQuote("econgrowth:wheat", Money.of(222), 77),
+                new MarketQuote("legacy:removed_good", Money.of(333), 55)));
+        var allowances = CoreGoodCatalog.catalog().all().stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        GoodDefinition::id, ignored -> 100L));
+
+        MarketPriceBook migrated = BetaMarketService.migratePriceBook(
+                oldSnapshot, java.util.Map.of("econgrowth:bricks", 31L), allowances);
+
+        assertEquals(42, migrated.size());
+        assertEquals(7, migrated.revision());
+        assertEquals(Money.of(222), migrated.quote("econgrowth:wheat").orElseThrow().unitPrice());
+        assertEquals(77, migrated.quote("econgrowth:wheat").orElseThrow().availableDemand());
+        assertEquals(Money.of(650), migrated.quote("econgrowth:bricks").orElseThrow().unitPrice());
+        assertEquals(31, migrated.quote("econgrowth:bricks").orElseThrow().availableDemand());
+        assertTrue(migrated.quote("legacy:removed_good").isEmpty());
+    }
+
+    @Test
     void marketEventChangesOnlyAffectedGoodsPurchaseAllowances() {
         var base = java.util.Map.of(
                 "econgrowth:wheat", 1_000L,
