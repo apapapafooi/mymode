@@ -15,7 +15,6 @@ import ru.econgrowth.economy.ledger.TransferResult;
 import ru.econgrowth.economy.money.Money;
 import ru.econgrowth.economy.market.MarketPeriod;
 import ru.econgrowth.economy.market.MarketTradeService;
-import ru.econgrowth.economy.market.MarketPeriod;
 import ru.econgrowth.economy.commission.CommissionPolicy;
 
 import java.util.HashMap;
