@@ -31,4 +31,25 @@ class EnterpriseRecipeCatalogTest {
         assertTrue(catalog.find("econgrowth:missing").isEmpty());
         assertEquals(before, catalog.revision());
     }
+
+    @Test
+    void duplicateRegisterRejectsReplacementAndPreservesExistingProfile() {
+        EnterpriseRecipeCatalog catalog = new EnterpriseRecipeCatalog();
+        EnterpriseRecipe firstRecipe = org.mockito.Mockito.mock(EnterpriseRecipe.class);
+        EnterpriseRecipe secondRecipe = org.mockito.Mockito.mock(EnterpriseRecipe.class);
+        EnterpriseRecipeCatalog.Profile first = new EnterpriseRecipeCatalog.Profile(
+                firstRecipe, ru.econgrowth.economy.money.Money.of(10));
+        EnterpriseRecipeCatalog.Profile second = new EnterpriseRecipeCatalog.Profile(
+                secondRecipe, ru.econgrowth.economy.money.Money.of(20));
+
+        catalog.register("econgrowth:test", first.recipe(), first.cycleCost());
+        long before = catalog.revision();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> catalog.register("econgrowth:test", second.recipe(), second.cycleCost()));
+
+        assertSame(firstRecipe, catalog.find("econgrowth:test").orElseThrow().recipe());
+        assertEquals(first.cycleCost(), catalog.find("econgrowth:test").orElseThrow().cycleCost());
+        assertEquals(before, catalog.revision());
+    }
 }
