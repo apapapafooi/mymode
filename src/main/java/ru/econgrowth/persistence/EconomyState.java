@@ -773,6 +773,10 @@ public final class EconomyState extends PersistentState {
         java.util.Objects.requireNonNull(ownerId, "ownerId");
         java.util.Objects.requireNonNull(destinationEnterpriseId, "destinationEnterpriseId");
         java.util.Objects.requireNonNull(recipe, "recipe");
+        if (!procurementSettings(ownerId, destinationEnterpriseId).enabled()) {
+            return new EnterpriseInternalSupplyResult(0, 0,
+                    EnterpriseInternalSupplyStatus.DISABLED);
+        }
         var destinationOptional = enterpriseWarehouse(ownerId, destinationEnterpriseId);
         if (destinationOptional.isEmpty()) {
             return new EnterpriseInternalSupplyResult(0, 0,
@@ -780,12 +784,19 @@ public final class EconomyState extends PersistentState {
         }
         EnterpriseWarehouse destination = destinationOptional.get();
         long movedItems = 0L;
-        int sourceCount = 0;
+        Set<UUID> sourcesUsed = new HashSet<>();
+        List<EnterpriseState.Snapshot> ownedEnterprises = enterprises.snapshotsForOwner(ownerId);
         for (EnterpriseRecipe.Ingredient ingredient : recipe.inputs()) {
             ItemStack prototype = ingredient.prototype();
-            int deficit = Math.max(0, ingredient.quantity() - destination.count(prototype));
+            int totalRequired = 0;
+            for (EnterpriseRecipe.Ingredient required : recipe.inputs()) {
+                if (ItemStack.areItemsAndComponentsEqual(prototype, required.prototype())) {
+                    totalRequired = Math.addExact(totalRequired, required.quantity());
+                }
+            }
+            int deficit = Math.max(0, totalRequired - destination.count(prototype));
             if (deficit == 0) continue;
-            for (EnterpriseState.Snapshot sourceState : enterprises.snapshotsForOwner(ownerId)) {
+            for (EnterpriseState.Snapshot sourceState : ownedEnterprises) {
                 if (sourceState.id().equals(destinationEnterpriseId)) continue;
                 EnterpriseWarehouse source = enterpriseWarehouses.get(sourceState.id());
                 if (source == null) continue;
@@ -813,19 +824,19 @@ public final class EconomyState extends PersistentState {
                     throw exception;
                 }
                 movedItems = Math.addExact(movedItems, quantity);
-                sourceCount++;
+                sourcesUsed.add(sourceState.id());
                 deficit -= quantity;
                 if (deficit == 0) break;
             }
         }
         if (movedItems > 0) markDirty();
-        return new EnterpriseInternalSupplyResult(movedItems, sourceCount,
+        return new EnterpriseInternalSupplyResult(movedItems, sourcesUsed.size(),
                 movedItems > 0 ? EnterpriseInternalSupplyStatus.TRANSFERRED
                         : EnterpriseInternalSupplyStatus.NO_STOCK);
     }
 
     public enum EnterpriseInternalSupplyStatus {
-        TRANSFERRED, NO_STOCK, DESTINATION_NOT_FOUND
+        TRANSFERRED, NO_STOCK, DISABLED, DESTINATION_NOT_FOUND
     }
 
     public record EnterpriseInternalSupplyResult(
