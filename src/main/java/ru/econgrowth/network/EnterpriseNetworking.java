@@ -8,6 +8,14 @@ import ru.econgrowth.persistence.EconomyState;
 public final class EnterpriseNetworking {
     private EnterpriseNetworking() {}
 
+    private static java.util.UUID parseUuid(String value) {
+        try {
+            return java.util.UUID.fromString(value);
+        } catch (IllegalArgumentException exception) {
+            return null;
+        }
+    }
+
     public static void register() {
         PayloadTypeRegistry.playC2S().register(
                 EnterprisePayloads.RequestSnapshot.ID, EnterprisePayloads.RequestSnapshot.CODEC);
@@ -17,6 +25,10 @@ public final class EnterpriseNetworking {
                 EnterprisePayloads.PurchaseRequest.ID, EnterprisePayloads.PurchaseRequest.CODEC);
         PayloadTypeRegistry.playS2C().register(
                 EnterprisePayloads.CatalogSnapshot.ID, EnterprisePayloads.CatalogSnapshot.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                EnterprisePayloads.WarehouseTransferRequest.ID, EnterprisePayloads.WarehouseTransferRequest.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                EnterprisePayloads.StartRequest.ID, EnterprisePayloads.StartRequest.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.RequestSnapshot.ID,
                 (payload, context) -> {
                     var player = context.player();
@@ -48,6 +60,74 @@ public final class EnterpriseNetworking {
                     };
                     player.sendMessage(net.minecraft.text.Text.translatable(
                             messageKey, payload.definitionId()), false);
+                    ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getWorld().getTime())));
+                });
+
+        ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.WarehouseTransferRequest.ID,
+                (payload, context) -> {
+                    var player = context.player();
+                    var enterpriseId = parseUuid(payload.enterpriseId());
+                    var itemId = net.minecraft.util.Identifier.tryParse(payload.itemId());
+                    if (enterpriseId == null || itemId == null) {
+                        player.sendMessage(net.minecraft.text.Text.translatable(
+                                "message.econgrowth.enterprise_transfer.invalid"), false);
+                        return;
+                    }
+                    var item = net.minecraft.registry.Registries.ITEM.getOrEmpty(itemId).orElse(null);
+                    if (item == null) {
+                        player.sendMessage(net.minecraft.text.Text.translatable(
+                                "message.econgrowth.enterprise_transfer.invalid"), false);
+                        return;
+                    }
+                    EconomyState economy = EconomyState.get(player.getServer());
+                    int moved = payload.deposit()
+                            ? economy.depositToEnterprise(player.getUuid(), enterpriseId,
+                                    player.getInventory(), new net.minecraft.item.ItemStack(item), payload.quantity())
+                            : economy.withdrawFromEnterprise(player.getUuid(), enterpriseId,
+                                    player.getInventory(), new net.minecraft.item.ItemStack(item), payload.quantity());
+                    player.sendMessage(net.minecraft.text.Text.translatable(
+                            moved > 0 ? "message.econgrowth.enterprise_transfer.success"
+                                    : "message.econgrowth.enterprise_transfer.failed",
+                            moved, payload.itemId()), false);
+                    ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getWorld().getTime())));
+                });
+        ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.StartRequest.ID,
+                (payload, context) -> {
+                    var player = context.player();
+                    var enterpriseId = parseUuid(payload.enterpriseId());
+                    if (enterpriseId == null) {
+                        player.sendMessage(net.minecraft.text.Text.translatable(
+                                "message.econgrowth.enterprise_start.invalid"), false);
+                        return;
+                    }
+                    EconomyState economy = EconomyState.get(player.getServer());
+                    var enterprise = economy.enterprise(player.getUuid(), enterpriseId);
+                    if (enterprise.isEmpty()) {
+                        player.sendMessage(net.minecraft.text.Text.translatable(
+                                "message.econgrowth.enterprise_start.not_found"), false);
+                        return;
+                    }
+                    var profile = ru.econgrowth.economy.enterprise.EnterpriseRecipeCatalog.global()
+                            .find(enterprise.get().definitionId());
+                    if (profile.isEmpty()) {
+                        player.sendMessage(net.minecraft.text.Text.translatable(
+                                "message.econgrowth.enterprise_start.no_recipe"), false);
+                        return;
+                    }
+                    var status = economy.resumeEnterprise(player.getUuid(), enterpriseId,
+                            profile.get().recipe(), profile.get().cycleCost(), player.getWorld().getTime());
+                    String key = switch (status) {
+                        case RESUMED, ALREADY_RUNNING -> "message.econgrowth.enterprise_start.success";
+                        case INSUFFICIENT_FUNDS -> "message.econgrowth.enterprise_start.funds";
+                        case MISSING_INPUTS -> "message.econgrowth.enterprise_start.inputs";
+                        case OUTPUT_FULL -> "message.econgrowth.enterprise_start.output_full";
+                        case UPGRADE_IN_PROGRESS -> "message.econgrowth.enterprise_start.upgrading";
+                        case ENTERPRISE_NOT_FOUND, WAREHOUSE_NOT_FOUND ->
+                                "message.econgrowth.enterprise_start.not_found";
+                    };
+                    player.sendMessage(net.minecraft.text.Text.translatable(key), false);
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
                             EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getWorld().getTime())));
                 });
