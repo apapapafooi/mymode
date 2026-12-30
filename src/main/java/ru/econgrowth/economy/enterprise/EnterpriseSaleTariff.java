@@ -32,11 +32,6 @@ public enum EnterpriseSaleTariff {
                 List.of(new CommissionPolicy.Tier(0, feeBasisPoints)), Money.of(1));
     }
 
-    public Optional<EnterpriseSaleTariff> byId(String value) {
-        return Optional.ofNullable(value).flatMap(id ->
-                java.util.Arrays.stream(values()).filter(tariff -> tariff.id.equals(id)).findFirst());
-    }
-
     public static Optional<EnterpriseSaleTariff> fromId(String value) {
         return java.util.Arrays.stream(values())
                 .filter(tariff -> tariff.id.equals(value)).findFirst();
