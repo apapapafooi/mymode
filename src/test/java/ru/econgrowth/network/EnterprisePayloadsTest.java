@@ -40,14 +40,14 @@ class EnterprisePayloadsTest {
     void procurementSettingsCarryStrictSupplierRoutingAndValidateLimits() {
         var request = new EnterprisePayloads.ProcurementSettingsRequest(
                 "00000000-0000-0000-0000-000000000001", true, true,
-                "00000000-0000-0000-0000-000000000002", false, 25_000L, 3);
+                "00000000-0000-0000-0000-000000000002", false, 1, 25_000L, 3);
         assertFalse(request.fallbackSourcesEnabled());
         assertEquals("00000000-0000-0000-0000-000000000002",
                 request.preferredSourceEnterpriseId());
         assertThrows(IllegalArgumentException.class,
                 () -> new EnterprisePayloads.ProcurementSettingsRequest(
                         "00000000-0000-0000-0000-000000000001", true, true,
-                        "x".repeat(37), false, 25_000L, 3));
+                        "x".repeat(37), false, 1, 25_000L, 3));
     }
 
     @Test
