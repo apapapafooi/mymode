@@ -101,22 +101,41 @@ public final class EconGrowthScreen extends Screen {
                 EnterpriseClientState.reset();
                 ClientPlayNetworking.send(new EnterprisePayloads.RequestSnapshot());
 
-                int actionWidth = 90;
+                int panelLeft = (this.width - panelWidth()) / 2;
+                int panelTop = (this.height - panelHeight()) / 2;
                 int actionGap = 6;
-                int actionStart = this.width / 2
-                        - (actionWidth * 4 + actionGap * 3) / 2 + 33;
-                int actionY = (this.height - panelHeight()) / 2 + 368;
+                boolean compactActions = panelWidth() < 480;
+                int actionWidth = compactActions ? (panelWidth() - 56 - actionGap) / 2 : 90;
+                int actionY = panelTop + (compactActions ? 386 : 368);
 
-                // Keep the quantity control in the same aligned action row;
-                // screen-centered positioning caused it to overlap the warehouse.
+                // On narrow screens use a two-column action grid instead of
+                // forcing four buttons and the quantity field into one row.
+                int quantityX = compactActions
+                        ? this.width / 2 - 30
+                        : this.width / 2 - (actionWidth * 4 + actionGap * 3) / 2 - 33;
                 enterpriseQuantityField = new TextFieldWidget(this.textRenderer,
-                        actionStart - 66, actionY, 60, 20, Text.literal("Количество"));
+                        quantityX, compactActions ? panelTop + 360 : actionY,
+                        60, 20, Text.literal("Количество"));
                 enterpriseQuantityField.setMaxLength(7);
                 enterpriseQuantityField.setText("1");
                 enterpriseQuantityField.setPlaceholder(Text.literal("Кол-во"));
                 addDrawableChild(enterpriseQuantityField);
+
+                int actionStart = compactActions ? panelLeft + 24
+                        : this.width / 2 - (actionWidth * 4 + actionGap * 3) / 2 + 33;
                 addDrawableChild(ButtonWidget.builder(Text.literal("Запустить"), button -> startFirstEnterprise())
                         .dimensions(actionStart, actionY, actionWidth, 22).build());
+                addDrawableChild(ButtonWidget.builder(Text.literal("Положить"), button -> transferHeldItem(true))
+                        .dimensions(actionStart + (compactActions ? actionWidth + actionGap : actionWidth + actionGap),
+                                actionY, actionWidth, 22).build());
+                int secondRowY = compactActions ? actionY + 26 : actionY;
+                int secondRowX = compactActions ? actionStart : actionStart + (actionWidth + actionGap) * 2;
+                addDrawableChild(ButtonWidget.builder(Text.literal("Забрать"), button -> transferHeldItem(false))
+                        .dimensions(secondRowX, secondRowY, actionWidth, 22).build());
+                addDrawableChild(ButtonWidget.builder(Text.literal("Улучшить"), button -> upgradeSelectedEnterprise())
+                        .dimensions(compactActions ? secondRowX + actionWidth + actionGap
+                                : secondRowX + actionWidth + actionGap, secondRowY, actionWidth, 22).build());
+
                 addDrawableChild(ButtonWidget.builder(Text.literal("Следующее предприятие"), button -> {
                             EnterpriseClientState.nextEnterprise();
                             if (this.client != null && this.client.player != null) {
@@ -125,13 +144,8 @@ public final class EconGrowthScreen extends Screen {
                                                 + " из " + EnterpriseClientState.ownedEnterpriseCount()), false);
                             }
                         })
-                        .dimensions(this.width / 2 - 70, (this.height - panelHeight()) / 2 + 394, 140, 20).build());
-                addDrawableChild(ButtonWidget.builder(Text.literal("Положить"), button -> transferHeldItem(true))
-                        .dimensions(actionStart + actionWidth + actionGap, actionY, actionWidth, 22).build());
-                addDrawableChild(ButtonWidget.builder(Text.literal("Забрать"), button -> transferHeldItem(false))
-                        .dimensions(actionStart + (actionWidth + actionGap) * 2, actionY, actionWidth, 22).build());
-                addDrawableChild(ButtonWidget.builder(Text.literal("Улучшить"), button -> upgradeSelectedEnterprise())
-                        .dimensions(actionStart + (actionWidth + actionGap) * 3, actionY, actionWidth, 22).build());
+                        .dimensions(this.width / 2 - 70, panelTop + (compactActions ? 438 : 394),
+                                140, 20).build());
             }
             addDrawableChild(ButtonWidget.builder(Text.literal("Назад"),
                     button -> open(Section.HOME))
