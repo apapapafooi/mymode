@@ -320,7 +320,8 @@ This section records code that exists in the repository; it does not imply full 
 
 - Enterprise definition/catalog data and the approved 3 production chains are not yet wired to actual purchaseable enterprise types.
 - Production-cycle completion has a server API but is not yet driven by a persistent priority-queue scheduler with a registered recipe resolver. Do not claim unattended production is fully live yet.
-- Automatic input purchasing, direct enterprise sales, dynamic tariff selection and the enterprise action controls in the UI are not yet integrated.
+- Direct enterprise warehouse sales now have a rollback-safe server-side path, using the separate ENTERPRISE_DIRECT_SALE turnover category and a catalog-validated good ID. The client selection/preview/confirmation controls and final Economy/Standard/Premium tariff UI are not yet integrated.
+- Automatic input purchasing and the enterprise action controls in the UI are not yet integrated.
 - The resume operation is available to server code, but notification delivery and automatic resume triggers after every relevant change are not yet connected.
 - ItemStack warehouse serialization and inventory adapters compile, but their behavior still needs a Fabric-launched integration/game test and in-game reload/duplication testing. The current plain JUnit suite cannot safely initialize Minecraft registries; ItemStack-dependent test classes are temporarily disabled rather than counted as passing.
 - Money issuance/source-and-sink rules, initial enterprise prices and concrete production recipes remain unresolved; do not invent them in code.
@@ -329,5 +330,6 @@ This section records code that exists in the repository; it does not imply full 
 
 - The build workflow passed for the enterprise warehouse transfer, enterprise cycle integration, enterprise snapshot UI, world ticker and rollback-safe production commits listed in the latest commit history.
 - The atomic upgrade-purchase commit has a successful GitHub Actions run.
-- Later changes to the non-mutating production preview and resume API require their own completed CI result before being called verified.
+- The non-mutating production preview and validated resume API have completed successful GitHub Actions builds.
+- The direct-sale service and its separate turnover-category test are awaiting the latest completed CI run.
 - Never treat a successful compile as proof of in-game behavior.
