@@ -32,6 +32,8 @@ dependencies {
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testImplementation "net.fabricmc:fabric-loader-junit:${loader_version}"
+    // Expose Loom's mapped Minecraft classes to test compilation and runtime.
+    testImplementation files(sourceSets.main.compileClasspath)
 }
 
 processResources {
