@@ -57,10 +57,10 @@ public final class Ledger {
     public boolean debit(AccountId accountId, Money amount) {
         Objects.requireNonNull(accountId, "accountId");
         Objects.requireNonNull(amount, "amount");
+        Money current = balanceOf(accountId);
         if (amount.isZero()) {
             return true;
         }
-        Money current = balanceOf(accountId);
         if (current.compareTo(amount) < 0) {
             return false;
         }
