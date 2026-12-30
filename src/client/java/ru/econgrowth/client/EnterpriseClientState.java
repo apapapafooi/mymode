@@ -87,6 +87,26 @@ public final class EnterpriseClientState {
 
     public record ProcurementView(boolean enabled, long maximumSpendUnits, int targetCycles) {}
 
+    public static AutoSaleView selectedAutoSale() {
+        for (String line : selectedSnapshot().split("\\n")) {
+            String[] fields = line.split("\\t");
+            if (fields.length != 4 || !fields[0].equals("AUTO_SALE")) continue;
+            try {
+                int reserve = Integer.parseInt(fields[2]);
+                int maximum = Integer.parseInt(fields[3]);
+                if (reserve < 0 || maximum <= 0) break;
+                return new AutoSaleView(Boolean.parseBoolean(fields[1]), reserve, maximum);
+            } catch (NumberFormatException ignored) {
+                break;
+            }
+        }
+        return new AutoSaleView(false, 0, 64);
+    }
+
+    public record AutoSaleView(boolean enabled, int reservePerGood, int maximumItemsPerCycle) {}
+
+
+
     public static List<PurchaseOption> catalog() {
         return catalog;
     }
