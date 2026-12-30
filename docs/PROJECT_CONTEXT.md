@@ -353,3 +353,14 @@ This section records code that exists in the repository; it does not imply full 
 - The non-mutating production preview, validated resume API and bounded automatic retry scheduler have completed successful GitHub Actions builds.
 - Direct enterprise sale, its separate turnover category, the due-time scheduler, the datapack profile loader, and the enterprise definition/purchase flow have successful compile/test workflow runs. The scheduler has dedicated unit tests for bounded batches, deterministic ordering, rescheduling and restored deadlines. The purchase and networking changes were subsequently extended with owner-checked warehouse/start requests; verify the newest CI run before treating those latest changes as green.
 - Never treat a successful compile as proof of in-game behavior.
+
+### Market implementation update — 2026-12-30
+
+- Added `CoreGoodCatalog` with eight stable first-beta ordinary commodity IDs: wheat, bread, carrot, potato, oak log, stone, iron ingot and copper ingot. This defines identities only; it does not invent prices or demand.
+- Added `MarketSignals`: bounded per-good aggregate demand/supply counters, immutable snapshots, resettable update windows and restore validation.
+- Bumped `EconomyState` persistence to data version 7 and added NBT persistence for aggregate market signals.
+- Added server-side APIs to record baseline demand and supply and to apply one deterministic price update to the persisted quote book.
+- Successful enterprise production now contributes its produced quantities to the aggregate supply counters for goods in the core catalogue. Failed cycles do not affect market supply.
+- Price update consumes a single aggregate snapshot, preserves quote demand allowances, increments the quote revision and clears the consumed signal window.
+- Added unit tests for signal aggregation, saturation, immutable snapshots, restore validation and core commodity identity.
+- Still not implemented: automatic schedule/cadence, baseline demand generator, event catalogue and lifecycle, cash-budget replenishment, demand allowance refresh, and actual initial quote values. These remain explicit open balance/system rules and are not fabricated.
