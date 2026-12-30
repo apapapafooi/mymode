@@ -10,7 +10,7 @@ import java.util.Optional;
 /** Server-side registry of data-pack enterprise definitions. */
 public final class EnterpriseDefinitionCatalog {
     private static final EnterpriseDefinitionCatalog GLOBAL = new EnterpriseDefinitionCatalog();
-    private final Map<String, EnterpriseDefinition> definitions = new LinkedHashMap<>();
+    private Map<String, EnterpriseDefinition> definitions = new LinkedHashMap<>();
     private long revision;
 
     public static EnterpriseDefinitionCatalog global() {
@@ -29,6 +29,20 @@ public final class EnterpriseDefinitionCatalog {
         if (definitions.putIfAbsent(definition.id(), definition) != null) {
             throw new IllegalArgumentException("Duplicate enterprise definition: " + definition.id());
         }
+        revision = Math.addExact(revision, 1);
+    }
+
+    /** Atomically replaces the complete datapack snapshot and advances its revision once. */
+    public void replaceAll(Collection<EnterpriseDefinition> replacements) {
+        Objects.requireNonNull(replacements, "replacements");
+        Map<String, EnterpriseDefinition> next = new LinkedHashMap<>();
+        for (EnterpriseDefinition definition : replacements) {
+            Objects.requireNonNull(definition, "definition");
+            if (next.putIfAbsent(definition.id(), definition) != null) {
+                throw new IllegalArgumentException("Duplicate enterprise definition: " + definition.id());
+            }
+        }
+        definitions = next;
         revision = Math.addExact(revision, 1);
     }
 
