@@ -32,7 +32,7 @@ final class EnterpriseSnapshotFormatter {
                     .append("  •  ур. ").append(enterprise.level())
                     .append("\nID: ").append(enterprise.id());
             var procurement = economy.procurementSettings(ownerId, enterprise.id());
-            block.append("\nPROCUREMENT\\t").append(procurement.enabled())
+            block.append("\nPROCUREMENT").append((char) 9).append(procurement.enabled())
                     .append((char) 9).append(procurement.maximumSpendPerCycle().units())
                     .append((char) 9).append(procurement.targetCycles())
                     .append("\nАвтоснабжение: ").append(procurement.enabled() ? "включено" : "выключено")
