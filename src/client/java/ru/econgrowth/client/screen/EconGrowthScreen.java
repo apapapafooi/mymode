@@ -29,6 +29,7 @@ public final class EconGrowthScreen extends Screen {
     private final Section section;
     private TextFieldWidget recipientField;
     private TextFieldWidget amountField;
+    private TextFieldWidget enterpriseQuantityField;
 
     public EconGrowthScreen() {
         this(Section.HOME);
@@ -87,21 +88,37 @@ public final class EconGrowthScreen extends Screen {
                     && this.client.getNetworkHandler() != null) {
                 EnterpriseClientState.reset();
                 ClientPlayNetworking.send(new EnterprisePayloads.RequestSnapshot());
-                addDrawableChild(ButtonWidget.builder(Text.literal("Обновить предприятия"), button ->
-                                ClientPlayNetworking.send(new EnterprisePayloads.RequestSnapshot()))
-                        .dimensions(this.width / 2 - 80, this.height / 2 + 38, 160, 22).build());
+
+                enterpriseQuantityField = new TextFieldWidget(this.textRenderer,
+                        this.width / 2 - 34, this.height / 2 + 52, 68, 20,
+                        Text.literal("Количество"));
+                enterpriseQuantityField.setMaxLength(7);
+                enterpriseQuantityField.setText("1");
+                enterpriseQuantityField.setPlaceholder(Text.literal("Кол-во"));
+                addDrawableChild(enterpriseQuantityField);
+
+                int actionWidth = 100;
+                int actionGap = 6;
+                int actionStart = this.width / 2 - (actionWidth * 3 + actionGap * 2) / 2;
+                int actionY = this.height / 2 + 78;
+                addDrawableChild(ButtonWidget.builder(Text.literal("Запустить"), button -> startFirstEnterprise())
+                        .dimensions(actionStart, actionY, actionWidth, 22).build());
+                addDrawableChild(ButtonWidget.builder(Text.literal("Положить"), button -> transferHeldItem(true))
+                        .dimensions(actionStart + actionWidth + actionGap, actionY, actionWidth, 22).build());
+                addDrawableChild(ButtonWidget.builder(Text.literal("Забрать"), button -> transferHeldItem(false))
+                        .dimensions(actionStart + (actionWidth + actionGap) * 2, actionY, actionWidth, 22).build());
             }
             addDrawableChild(ButtonWidget.builder(Text.literal("Назад"),
                     button -> open(Section.HOME))
                     .dimensions(this.width / 2 - 70,
-                            this.height / 2 + (section == Section.ENTERPRISES ? 104 : 72),
+                            this.height / 2 + (section == Section.ENTERPRISES ? 128 : 72),
                             140, 28).build());
         }
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"),
                 button -> close())
                 .dimensions(this.width / 2 - 42,
-                        this.height / 2 + (section == Section.ENTERPRISES ? 132 : 112),
+                        this.height / 2 + (section == Section.ENTERPRISES ? 158 : 112),
                         84, 20).build());
     }
 
@@ -123,6 +140,48 @@ public final class EconGrowthScreen extends Screen {
         }
     }
 
+    private void startFirstEnterprise() {
+        if (this.client == null || this.client.getNetworkHandler() == null) return;
+        var enterpriseId = EnterpriseClientState.firstEnterpriseId();
+        if (enterpriseId.isEmpty()) {
+            if (this.client.player != null) {
+                this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."), false);
+            }
+            return;
+        }
+        ClientPlayNetworking.send(new EnterprisePayloads.StartRequest(enterpriseId.get().toString()));
+    }
+
+    private void transferHeldItem(boolean deposit) {
+        if (this.client == null || this.client.getNetworkHandler() == null
+                || this.client.player == null) return;
+        var enterpriseId = EnterpriseClientState.firstEnterpriseId();
+        if (enterpriseId.isEmpty()) {
+            this.client.player.sendMessage(Text.literal("Сначала приобрети предприятие."), false);
+            return;
+        }
+        var held = this.client.player.getMainHandStack();
+        if (held.isEmpty()) {
+            this.client.player.sendMessage(Text.literal("Возьми предмет в основную руку."), false);
+            return;
+        }
+        int quantity;
+        try {
+            quantity = Integer.parseInt(enterpriseQuantityField == null
+                    ? "1" : enterpriseQuantityField.getText().trim());
+        } catch (NumberFormatException exception) {
+            this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."), false);
+            return;
+        }
+        if (quantity <= 0 || quantity > 1_000_000) {
+            this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."), false);
+            return;
+        }
+        String itemId = net.minecraft.registry.Registries.ITEM.getId(held.getItem()).toString();
+        ClientPlayNetworking.send(new EnterprisePayloads.WarehouseTransferRequest(
+                enterpriseId.get().toString(), itemId, quantity, deposit));
+    }
+
     private void open(Section target) {
         if (this.client != null) {
             this.client.setScreen(new EconGrowthScreen(target));
@@ -135,7 +194,7 @@ public final class EconGrowthScreen extends Screen {
 
     private int panelHeight() {
         if (section == Section.ENTERPRISES) {
-            return Math.min(360, Math.max(280, this.height - 32));
+            return Math.min(420, Math.max(360, this.height - 32));
         }
         return Math.min(300, Math.max(220, this.height - 32));
     }
