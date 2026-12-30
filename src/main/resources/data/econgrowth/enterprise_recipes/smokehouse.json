@@ -1,0 +1,21 @@
+{
+  "id": "econgrowth:smokehouse",
+  "enterprise": "econgrowth:smokehouse",
+  "cycle_cost": 600,
+  "inputs": [
+    {
+      "item": "minecraft:beef",
+      "count": 8
+    },
+    {
+      "item": "minecraft:coal",
+      "count": 2
+    }
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:cooked_beef",
+      "count": 8
+    }
+  ]
+}
