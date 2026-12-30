@@ -104,6 +104,14 @@ public final class EnterpriseClientState {
         if (count > 0) selectedEnterpriseIndex = (selectedEnterpriseIndex + 1) % count;
     }
 
+    /** Returns the next owned enterprise as a logistics destination, if one exists. */
+    public static java.util.Optional<java.util.UUID> nextEnterpriseId() {
+        List<java.util.UUID> ids = ownedEnterpriseIds();
+        if (ids.size() < 2) return java.util.Optional.empty();
+        int selected = Math.floorMod(selectedEnterpriseIndex, ids.size());
+        return java.util.Optional.of(ids.get((selected + 1) % ids.size()));
+    }
+
     public static int selectedEnterpriseNumber() {
         return ownedEnterpriseIds().isEmpty() ? 0
                 : Math.floorMod(selectedEnterpriseIndex, ownedEnterpriseIds().size()) + 1;
