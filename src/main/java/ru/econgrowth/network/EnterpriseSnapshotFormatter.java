@@ -36,9 +36,21 @@ final class EnterpriseSnapshotFormatter {
                     .append((char) 9).append(procurement.maximumSpendPerCycle().units())
                     .append((char) 9).append(procurement.targetCycles())
                     .append("\nАвтоснабжение: ").append(procurement.enabled() ? "включено" : "выключено")
-                    .append(" • лимит ").append(procurement.maximumSpendPerCycle().units())
-                    .append(" • запас ").append(procurement.targetCycles()).append(" цикла(ов)")
-                    .append("\nСтатус: ").append(status(enterprise))
+                    .append(" • лимит ").append(String.format(java.util.Locale.ROOT, "%.2f",
+                            procurement.maximumSpendPerCycle().units() / 100.0))
+                    .append(" • запас ").append(procurement.targetCycles()).append(" цикла(ов)");
+            var latestProcurement = economy.procurementEvents(ownerId, enterprise.id(), 1);
+            if (!latestProcurement.isEmpty()) {
+                var event = latestProcurement.get(0);
+                block.append("\nЗакупки: ");
+                if (event.purchasedItems() > 0) {
+                    block.append("куплено ").append(event.purchasedItems()).append(" • ")
+                            .append(String.format(java.util.Locale.ROOT, "%.2f", event.spent().units() / 100.0));
+                } else {
+                    block.append(procurementReason(event.stop()));
+                }
+            }
+            block.append("\nСтатус: ").append(status(enterprise))
                     .append("\nЦикл: ");
             if (enterprise.status() == EnterpriseState.Status.RUNNING) {
                 long remainingTicks = Math.max(0, enterprise.nextCycleTick() - worldTime);
