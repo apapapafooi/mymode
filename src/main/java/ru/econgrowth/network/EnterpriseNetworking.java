@@ -18,7 +18,7 @@ public final class EnterpriseNetworking {
                     var player = context.player();
                     EconomyState economy = EconomyState.get(player.getServer());
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
-                            EnterpriseSnapshotFormatter.format(economy, player.getUuid())));
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getWorld().getTime())));
                 });
     }
 }
