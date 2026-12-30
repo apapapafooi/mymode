@@ -42,6 +42,23 @@ public final class EnterpriseClientState {
         return snapshot;
     }
 
+    /** Returns only the currently selected enterprise block for a compact screen. */
+    public static String selectedSnapshot() {
+        String[] lines = snapshot.split("\\n");
+        List<Integer> idLines = new ArrayList<>();
+        for (int i = 0; i < lines.length; i++) {
+            if (lines[i].startsWith("ID: ")) idLines.add(i);
+        }
+        if (idLines.isEmpty()) return snapshot;
+        int selected = Math.floorMod(selectedEnterpriseIndex, idLines.size());
+        int idLine = idLines.get(selected);
+        int start = Math.max(0, idLine - 1);
+        int end = selected + 1 < idLines.size()
+                ? Math.max(start + 1, idLines.get(selected + 1) - 1)
+                : lines.length;
+        return String.join("\\n", java.util.Arrays.copyOfRange(lines, start, end));
+    }
+
     public static List<PurchaseOption> catalog() {
         return catalog;
     }
