@@ -40,7 +40,7 @@ All prices are stored in the smallest unit. Price limits are calculated from the
 - Price update: once at a period boundary.
 - Maximum price movement: ±1,200 basis points (±12%) per update.
 - Per-good price range: 55%–125% of base price.
-- Event modifier allowance in the pricing engine: up to ±600 basis points; random events are not enabled in Beta-1.
+- Event modifier allowance in the pricing engine: up to ±600 basis points. Eleven deterministic market events rotate by market period.
 - Market cash budget: `10 × (1,500 + 60 × E) coins` per period, where `E` is the sum of all owned enterprise levels in the world. The market's per-good demand allowances and baseline abstract supply/demand volumes are also scaled by 10×, so the larger demand is backed by proportionally deeper stock and cash capacity.
 - Per-good demand allowance: `floor(baseAllowance × min(1.30, 1 + 0.015 × E))`.
 - Unused demand and budget expire at the end of the period.
@@ -119,6 +119,11 @@ Upgrade money costs:
 | Farm | 72 coins | 108 coins |
 | Sawmill | 108 coins | 162 coins |
 | Bakery | 390 coins | 585 coins |
+| Brickworks | 132 coins | 198 coins |
+| Glassworks | 144 coins | 216 coins |
+| Charcoal kiln | 96 coins | 144 coins |
+| Paper mill | 114 coins | 171 coins |
+| Stoneworks | 126 coins | 189 coins |
 
 Resource costs:
 - Level 2: 16 oak logs + 8 cobblestone.
@@ -133,13 +138,12 @@ These mechanics remain post-beta or require another balance pass:
 - Automatic sales plans / standing orders.
 - Direct enterprise-sale tariff tiers and their UI.
 - Manual market purchases.
-- T3/T4 daily maintenance taxes.
 - T3/T4 daily maintenance taxes and seasonal simulation.
 - The remaining long-term enterprise catalogue and deeper progression gates.
 - The full long-term commodity catalogue beyond the thirteen currently tradable goods.
 - Profitability smart-pause based on forecast market revenue.
 
-The first beta prioritizes a small, testable loop over exposing every proposed mechanic at once.
+The current playable scope expands the original beta loop while keeping the economy batch-oriented and the production catalogue deliberately bounded.
 
 ## 6. Validation boundaries
 
