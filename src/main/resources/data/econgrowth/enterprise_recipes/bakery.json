@@ -1,0 +1,11 @@
+{
+  "id": "econgrowth:bakery",
+  "enterprise": "econgrowth:bakery",
+  "cycle_cost": 1000,
+  "inputs": [
+    { "item": "minecraft:wheat", "count": 18 }
+  ],
+  "outputs": [
+    { "item": "minecraft:bread", "count": 6 }
+  ]
+}
