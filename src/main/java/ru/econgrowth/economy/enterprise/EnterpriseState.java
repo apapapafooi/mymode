@@ -12,19 +12,26 @@ public final class EnterpriseState {
     private final UUID ownerId;
     private final String definitionId;
     private int level;
+    private long cycleDurationTicks;
+    private int outputMultiplierBasisPoints;
     private Status status;
     private StopReason stopReason;
     private long nextCycleTick;
     private Upgrade upgrade;
 
-    public EnterpriseState(UUID id, UUID ownerId, String definitionId, int level, long currentServerTick) {
+    public EnterpriseState(
+            UUID id, UUID ownerId, String definitionId, int level,
+            long cycleDurationTicks, int outputMultiplierBasisPoints, long currentServerTick) {
         this.id = Objects.requireNonNull(id, "id");
         this.ownerId = Objects.requireNonNull(ownerId, "ownerId");
         this.definitionId = requireIdentifier(definitionId);
-        if (level < 1 || currentServerTick < 0) {
+        if (level < 1 || cycleDurationTicks <= 0 || outputMultiplierBasisPoints < 10_000
+                || currentServerTick < 0) {
             throw new IllegalArgumentException("Invalid enterprise initial state");
         }
         this.level = level;
+        this.cycleDurationTicks = cycleDurationTicks;
+        this.outputMultiplierBasisPoints = outputMultiplierBasisPoints;
         this.status = Status.STOPPED;
         this.stopReason = StopReason.DISABLED;
         this.nextCycleTick = -1;
@@ -34,6 +41,8 @@ public final class EnterpriseState {
     public UUID ownerId() { return ownerId; }
     public String definitionId() { return definitionId; }
     public int level() { return level; }
+    public long cycleDurationTicks() { return cycleDurationTicks; }
+    public int outputMultiplierBasisPoints() { return outputMultiplierBasisPoints; }
     public Status status() { return status; }
     public StopReason stopReason() { return stopReason; }
     public long nextCycleTick() { return nextCycleTick; }
@@ -49,11 +58,10 @@ public final class EnterpriseState {
      */
     public ResumeResult resume(
             long serverTick,
-            long cycleDurationTicks,
             boolean funded,
             boolean inputsAvailable,
             boolean outputCapacityAvailable) {
-        if (serverTick < 0 || cycleDurationTicks <= 0) {
+        if (serverTick < 0) {
             throw new IllegalArgumentException("Invalid production schedule");
         }
         if (upgrade != null) {
@@ -95,11 +103,11 @@ public final class EnterpriseState {
      * The next deadline is based on the actual completion tick, not an old
      * deadline, so downtime never creates a catch-up production burst.
      */
-    public void onCycleCommitted(long completionServerTick, long cycleDurationTicks) {
+    public void onCycleCommitted(long completionServerTick) {
         if (status != Status.RUNNING || upgrade != null) {
             throw new IllegalStateException("Enterprise is not producing");
         }
-        if (completionServerTick < 0 || cycleDurationTicks <= 0) {
+        if (completionServerTick < 0) {
             throw new IllegalArgumentException("Invalid production completion time");
         }
         if (completionServerTick < nextCycleTick) {
@@ -136,6 +144,8 @@ public final class EnterpriseState {
             return false;
         }
         level = upgrade.plan().targetLevel();
+        cycleDurationTicks = upgrade.plan().nextCycleDurationTicks();
+        outputMultiplierBasisPoints = upgrade.plan().outputMultiplierBasisPoints();
         upgrade = null;
         status = Status.STOPPED;
         stopReason = StopReason.WAITING_FOR_RESUME;
@@ -148,14 +158,15 @@ public final class EnterpriseState {
     }
 
     public Snapshot snapshot() {
-        return new Snapshot(id, ownerId, definitionId, level, status, stopReason,
-                nextCycleTick, upgrade);
+        return new Snapshot(id, ownerId, definitionId, level, cycleDurationTicks,
+                outputMultiplierBasisPoints, status, stopReason, nextCycleTick, upgrade);
     }
 
     public static EnterpriseState fromSnapshot(Snapshot snapshot) {
         Objects.requireNonNull(snapshot, "snapshot");
         EnterpriseState state = new EnterpriseState(
-                snapshot.id(), snapshot.ownerId(), snapshot.definitionId(), snapshot.level(), 0);
+                snapshot.id(), snapshot.ownerId(), snapshot.definitionId(), snapshot.level(),
+                snapshot.cycleDurationTicks(), snapshot.outputMultiplierBasisPoints(), 0);
         state.status = Objects.requireNonNull(snapshot.status(), "status");
         state.stopReason = snapshot.stopReason();
         state.nextCycleTick = snapshot.nextCycleTick();
@@ -220,6 +231,8 @@ public final class EnterpriseState {
             UUID ownerId,
             String definitionId,
             int level,
+            long cycleDurationTicks,
+            int outputMultiplierBasisPoints,
             Status status,
             StopReason stopReason,
             long nextCycleTick,
