@@ -40,6 +40,25 @@ public final class MarketPayloads {
         }
     }
 
+    /** Purchase a catalog item; the server resolves its authoritative price and stock. */
+    public record BuyRequest(String itemId, int quantity) implements CustomPayload {
+        public static final Id<BuyRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "market_buy_request"));
+        public static final PacketCodec<PacketByteBuf, BuyRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, BuyRequest::itemId,
+                        PacketCodecs.VAR_INT, BuyRequest::quantity, BuyRequest::new);
+
+        public BuyRequest {
+            if (itemId == null || itemId.isBlank() || itemId.length() > 256
+                    || !itemId.contains(":") || quantity <= 0 || quantity > 1_000_000) {
+                throw new IllegalArgumentException("Invalid market purchase request");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     /** Plain bounded presentation data; the client never supplies market state. */
     public record Snapshot(String text) implements CustomPayload {
         public static final Id<Snapshot> ID =
