@@ -24,7 +24,7 @@ import net.minecraft.util.Identifier;
  * Economic values and operations are not fabricated or mutated on the client.
  */
 public final class EconGrowthScreen extends Screen {
-    private static final String BUILD_TAG = "eg-internal-logistics-1";
+    private static final String BUILD_TAG = "eg-auto-sale-1";
 
     private final Section section;
     private TextFieldWidget recipientField;
@@ -32,6 +32,8 @@ public final class EconGrowthScreen extends Screen {
     private TextFieldWidget enterpriseQuantityField;
     private TextFieldWidget marketQuantityField;
     private TextFieldWidget procurementBudgetField;
+    private TextFieldWidget autoSaleReserveField;
+    private TextFieldWidget autoSaleLimitField;
 
     public EconGrowthScreen() {
         this(Section.HOME);
@@ -198,6 +200,39 @@ public final class EconGrowthScreen extends Screen {
                                 readProcurementBudget(), procurement.targetCycles()))
                         .dimensions(budgetX + budgetWidth + 5, procurementY, saveWidth, 20).build());
                 }
+                var autoSale = EnterpriseClientState.selectedAutoSale();
+                int autoSaleY = panelTop + 310;
+                int autoSaleStart = panelLeft + 24;
+                int autoSaleWidth = panelWidth() - 48;
+                int autoSaleToggleWidth = Math.min(132, Math.max(100, autoSaleWidth / 3));
+                int reserveWidth = 58;
+                int limitWidth = 66;
+                int autoSaleSaveWidth = Math.max(64,
+                        autoSaleWidth - autoSaleToggleWidth - reserveWidth - limitWidth - 24);
+                addDrawableChild(themedButton(Text.literal(autoSale.enabled()
+                                ? "Автопродажа: ВКЛ" : "Автопродажа: ВЫКЛ"),
+                        button -> sendAutoSaleSettings(!EnterpriseClientState.selectedAutoSale().enabled(),
+                                readAutoSaleReserve(), readAutoSaleLimit()))
+                        .dimensions(autoSaleStart, autoSaleY, autoSaleToggleWidth, 20).build());
+                autoSaleReserveField = new TextFieldWidget(this.textRenderer,
+                        autoSaleStart + autoSaleToggleWidth + 5, autoSaleY, reserveWidth, 20,
+                        Text.literal("Резерв"));
+                autoSaleReserveField.setMaxLength(7);
+                autoSaleReserveField.setText(Integer.toString(autoSale.reservePerGood()));
+                autoSaleReserveField.setPlaceholder(Text.literal("Резерв"));
+                addDrawableChild(autoSaleReserveField);
+                autoSaleLimitField = new TextFieldWidget(this.textRenderer,
+                        autoSaleStart + autoSaleToggleWidth + reserveWidth + 10, autoSaleY,
+                        limitWidth, 20, Text.literal("Лимит"));
+                autoSaleLimitField.setMaxLength(7);
+                autoSaleLimitField.setText(Integer.toString(autoSale.maximumItemsPerCycle()));
+                autoSaleLimitField.setPlaceholder(Text.literal("Лимит"));
+                addDrawableChild(autoSaleLimitField);
+                addDrawableChild(themedButton(Text.literal("Сохранить"),
+                        button -> sendAutoSaleSettings(autoSale.enabled(),
+                                readAutoSaleReserve(), readAutoSaleLimit()))
+                        .dimensions(autoSaleStart + autoSaleToggleWidth + reserveWidth
+                                + limitWidth + 15, autoSaleY, autoSaleSaveWidth, 20).build());
 
                 addDrawableChild(themedButton(Text.literal("Продать со склада"),
                         button -> sellSelectedWarehouseGoods())
@@ -444,6 +479,45 @@ public final class EconGrowthScreen extends Screen {
                 enterpriseId.get().toString(), enabled, maximumSpendUnits, targetCycles));
     }
 
+    private int readAutoSaleReserve() {
+        return readAutoSaleInteger(autoSaleReserveField,
+                EnterpriseClientState.selectedAutoSale().reservePerGood(), 0, "резерв");
+    }
+
+    private int readAutoSaleLimit() {
+        return readAutoSaleInteger(autoSaleLimitField,
+                EnterpriseClientState.selectedAutoSale().maximumItemsPerCycle(), 1, "лимит");
+    }
+
+    private int readAutoSaleInteger(TextFieldWidget field, int fallback, int minimum, String label) {
+        if (field == null) return fallback;
+        try {
+            int value = Integer.parseInt(field.getText().trim());
+            if (value < minimum || value > 1_000_000) throw new NumberFormatException("out of range");
+            return value;
+        } catch (NumberFormatException exception) {
+            if (this.client != null && this.client.player != null) {
+                this.client.player.sendMessage(Text.literal(
+                        "Автопродажа: " + label + " должен быть числом от "
+                                + minimum + " до 1000000."), false);
+            }
+            return -1;
+        }
+    }
+
+    private void sendAutoSaleSettings(boolean enabled, int reservePerGood, int maximumItemsPerCycle) {
+        if (this.client == null || this.client.getNetworkHandler() == null) return;
+        if (reservePerGood < 0 || maximumItemsPerCycle <= 0) return;
+        var enterpriseId = EnterpriseClientState.firstEnterpriseId();
+        if (enterpriseId.isEmpty()) {
+            if (this.client.player != null) this.client.player.sendMessage(
+                    Text.literal("Сначала приобрети предприятие."), false);
+            return;
+        }
+        ClientPlayNetworking.send(new EnterprisePayloads.AutoSaleSettingsRequest(
+                enterpriseId.get().toString(), enabled, reservePerGood, maximumItemsPerCycle));
+    }
+
     private void sellSelectedWarehouseGoods() {
         if (this.client == null || this.client.getNetworkHandler() == null
                 || this.client.player == null) return;
@@ -500,7 +574,7 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int enterpriseOptionStartOffset() {
-        return panelHeight() < 430 ? 283 : 334;
+        return panelHeight() < 430 ? 283 : 356;
     }
 
     private int enterpriseVisibleOptions() {
