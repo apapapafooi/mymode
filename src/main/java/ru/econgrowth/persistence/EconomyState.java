@@ -50,7 +50,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 8;
+    private static final int DATA_VERSION = 9;
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
     public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
@@ -66,6 +66,7 @@ public final class EconomyState extends PersistentState {
     private final Map<UUID, EnterpriseWarehouse> enterpriseWarehouses = new HashMap<>();
     private final Set<UUID> starterGrantsIssued = new HashSet<>();
     private long enterpriseScheduleRevision;
+    private long marketPeriodIndex = -1;
 
     public static EconomyState get(MinecraftServer server) {
         return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE, STORAGE_ID);
@@ -175,6 +176,7 @@ public final class EconomyState extends PersistentState {
                 ledger, turnover, accountId(playerId), marketPeriod, goodId,
                 quantity, unitPrice, commissionPolicy, inGameDay);
         if (result.accepted()) {
+            recordMarketSupply(goodId, quantity);
             markDirty();
         }
         return result;
@@ -192,6 +194,18 @@ public final class EconomyState extends PersistentState {
     public void replaceMarketPeriod(MarketPeriod nextPeriod) {
         this.marketPeriod = java.util.Objects.requireNonNull(nextPeriod, "nextPeriod");
         markDirty();
+    }
+
+    public long marketPeriodIndex() {
+        return marketPeriodIndex;
+    }
+
+    public void setMarketPeriodIndex(long nextIndex) {
+        if (nextIndex < 0) throw new IllegalArgumentException("Market period index cannot be negative");
+        if (marketPeriodIndex != nextIndex) {
+            marketPeriodIndex = nextIndex;
+            markDirty();
+        }
     }
 
     /** Stores the immutable quote revision with the world save. */
@@ -242,6 +256,38 @@ public final class EconomyState extends PersistentState {
         }
         java.util.List<MarketQuote> updated = MarketPriceUpdater.updateBatch(signals, policy);
         replaceMarketPriceBook(new MarketPriceBook(Math.addExact(current.revision(), 1), catalog, updated));
+        marketSignals.beginNextWindow();
+        markDirty();
+        return true;
+    }
+
+    /** Applies per-good bounded price policies in one deterministic batch. */
+    public boolean updateMarketPrices(
+            GoodCatalog catalog,
+            java.util.Map<String, MarketPriceUpdater.Policy> policies,
+            java.util.Map<String, Integer> eventModifiersBasisPoints) {
+        java.util.Objects.requireNonNull(catalog, "catalog");
+        java.util.Objects.requireNonNull(policies, "policies");
+        java.util.Objects.requireNonNull(eventModifiersBasisPoints, "eventModifiersBasisPoints");
+        if (marketPriceSnapshot == null) return false;
+        MarketPriceBook current = MarketPriceBook.fromSnapshot(catalog, marketPriceSnapshot);
+        java.util.Map<String, MarketSignals.Signal> aggregateSnapshot = marketSignals.snapshot();
+        java.util.List<MarketQuote> updated = new java.util.ArrayList<>();
+        for (MarketQuote quote : current.all()) {
+            MarketPriceUpdater.Policy policy = policies.get(quote.goodId());
+            if (policy == null) {
+                throw new IllegalArgumentException("Missing price policy for " + quote.goodId());
+            }
+            MarketSignals.Signal aggregate = aggregateSnapshot.getOrDefault(
+                    quote.goodId(), new MarketSignals.Signal(0, 0));
+            int eventModifier = eventModifiersBasisPoints.getOrDefault(quote.goodId(), 0);
+            updated.add(MarketPriceUpdater.updateOne(
+                    new MarketPriceUpdater.PriceSignal(
+                            quote, aggregate.demand(), aggregate.supply(), eventModifier),
+                    policy));
+        }
+        replaceMarketPriceBook(new MarketPriceBook(
+                Math.addExact(current.revision(), 1), catalog, updated));
         marketSignals.beginNextWindow();
         markDirty();
         return true;
@@ -756,6 +802,7 @@ public final class EconomyState extends PersistentState {
     @Override
     public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
         nbt.putInt("data_version", DATA_VERSION);
+        nbt.putLong("market_period_index", marketPeriodIndex);
 
         NbtList accounts = new NbtList();
         for (Map.Entry<AccountId, Money> entry : ledger.snapshotBalances().entrySet()) {
@@ -890,6 +937,11 @@ public final class EconomyState extends PersistentState {
         }
 
         EconomyState state = new EconomyState();
+        if (version >= 9) {
+            long savedPeriodIndex = nbt.getLong("market_period_index");
+            if (savedPeriodIndex < -1) throw new IllegalStateException("Invalid market period index");
+            state.marketPeriodIndex = savedPeriodIndex;
+        }
         NbtList accounts = nbt.getList("accounts", NbtElement.COMPOUND_TYPE);
         Map<AccountId, Money> balances = new HashMap<>();
         for (int i = 0; i < accounts.size(); i++) {
