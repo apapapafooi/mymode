@@ -58,13 +58,34 @@ class EconomyStateCurrentSaveLoadTest {
         original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
                 supplierId, ownerId, "econgrowth:sawmill", 1, 12_000, 10_000, 0));
         var settings = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
-                true, false, Money.of(375), 3, supplierId);
+                true, false, Money.of(375), 3, supplierId, false);
         assertTrue(original.setProcurementSettings(ownerId, enterpriseId, settings));
 
         NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
         EconomyState restored = EconomyState.fromNbt(saved, registries);
 
         assertEquals(settings, restored.procurementSettings(ownerId, enterpriseId));
+    }
+
+    @Test
+    void versionSixteenProcurementDefaultsToFallbackEnabled() {
+        RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
+        EconomyState original = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000260");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000261");
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        original.setProcurementSettings(ownerId, enterpriseId,
+                new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
+                        true, true, Money.of(250), 2));
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        saved.putInt("data_version", 16);
+        NbtList settings = saved.getList("enterprise_procurement", NbtElement.COMPOUND_TYPE);
+        settings.getCompound(0).remove("fallback_sources_enabled");
+
+        var restored = EconomyState.fromNbt(saved, registries)
+                .procurementSettings(ownerId, enterpriseId);
+        assertTrue(restored.fallbackSourcesEnabled());
     }
 
     @Test
