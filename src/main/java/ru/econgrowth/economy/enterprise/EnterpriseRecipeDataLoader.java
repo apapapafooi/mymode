@@ -4,11 +4,13 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.resource.Resource;
 import net.minecraft.resource.ResourceManager;
+import net.minecraft.resource.ResourceType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Identifier;
 import net.minecraft.registry.Registries;
@@ -19,6 +21,7 @@ import ru.econgrowth.economy.money.Money;
 import java.io.Reader;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -32,15 +35,28 @@ public final class EnterpriseRecipeDataLoader {
     private EnterpriseRecipeDataLoader() {}
 
     public static void register() {
-        ServerLifecycleEvents.SERVER_STARTED.register(EnterpriseRecipeDataLoader::load);
+        ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(
+                new SimpleSynchronousResourceReloadListener() {
+                    @Override
+                    public Identifier getFabricId() {
+                        return Identifier.of("econgrowth", "enterprise_recipes");
+                    }
+
+                    @Override
+                    public void reload(ResourceManager manager) {
+                        load(manager);
+                    }
+                });
     }
 
     public static int load(MinecraftServer server) {
-        EnterpriseRecipeCatalog catalog = EnterpriseRecipeCatalog.global();
-        catalog.clear();
-        ResourceManager manager = server.getResourceManager();
+        return load(server.getResourceManager());
+    }
+
+    public static int load(ResourceManager manager) {
         Map<Identifier, Resource> resources = manager.findResources(
                 "enterprise_recipes", id -> id.getPath().endsWith(".json"));
+        Map<String, EnterpriseRecipeCatalog.Profile> parsed = new LinkedHashMap<>();
         int loaded = 0;
         for (Map.Entry<Identifier, Resource> entry : resources.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey()).toList()) {
@@ -80,15 +96,21 @@ public final class EnterpriseRecipeDataLoader {
                     outputs.add(new ItemStack(item, count));
                 }
 
-                if (catalog.find(enterpriseId).isPresent()) {
+                if (parsed.containsKey(enterpriseId)) {
                     throw new IllegalArgumentException("Duplicate profile for " + enterpriseId);
                 }
                 EnterpriseRecipe recipe = new EnterpriseRecipe(recipeId, inputs, outputs);
-                catalog.register(enterpriseId, recipe, Money.of(cycleCost));
+                parsed.put(enterpriseId, new EnterpriseRecipeCatalog.Profile(recipe, Money.of(cycleCost)));
                 loaded++;
             } catch (Exception exception) {
                 LOGGER.error("Skipping invalid enterprise recipe resource {}", entry.getKey(), exception);
             }
+        }
+        try {
+            EnterpriseRecipeCatalog.global().replaceAll(parsed);
+        } catch (IllegalArgumentException exception) {
+            LOGGER.error("Enterprise recipe reload rejected; retaining previous catalog", exception);
+            return 0;
         }
         LOGGER.info("Loaded {} EconGrowth enterprise production profiles", loaded);
         return loaded;
