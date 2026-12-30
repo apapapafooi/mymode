@@ -79,8 +79,9 @@ The package tree should remain small and grow with implemented features:
 
 - `ru.econgrowth` — Fabric entrypoint and mod-wide wiring.
 - `ru.econgrowth.economy.money` — exact money value types.
-- `ru.econgrowth.economy.ledger` — balances and atomic account operations
-  (not implemented yet).
+- `ru.econgrowth.economy.ledger` — in-memory account balances and atomic
+  server-thread transfers (initial primitive implemented; persistence,
+  authorization, issuance policy and idempotency remain future work).
 - `ru.econgrowth.market` — shared demand, cash budget, quotes, and prices
   (not implemented yet).
 - `ru.econgrowth.enterprise` — production, warehouses, upgrades, and state
@@ -112,7 +113,27 @@ Intentionally not decided here:
 
 The type is a safe arithmetic foundation, not a complete currency system.
 
-## 6. Testing policy
+## 6. Ledger primitive boundaries
+
+The initial `Ledger` is an in-memory, logical-server-thread-confined
+component. It supports account creation with an explicitly supplied opening
+balance, balance lookup, and atomic transfers.
+
+- Account creation/opening balances are a trusted initialization boundary;
+  never expose them directly to clients or player commands.
+- A transfer validates both accounts and available funds, computes both
+  resulting balances with checked arithmetic, and only then mutates either
+  balance.
+- The ledger does not yet decide who owns an account or who may spend from it.
+- It does not define where money comes from, how money is destroyed, or any
+  currency denomination.
+- It does not yet persist balances or provide durable transaction IDs,
+  replay protection, or a transaction journal. Those are required before
+  player-facing financial operations are enabled.
+- All calls currently assume the logical server thread; do not call it from
+  arbitrary worker threads.
+
+## 7. Testing policy
 
 - Pure domain rules should have automated unit tests and should not require a
   running Minecraft world.
