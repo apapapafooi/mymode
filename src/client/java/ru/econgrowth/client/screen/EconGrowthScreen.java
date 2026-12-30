@@ -101,18 +101,20 @@ public final class EconGrowthScreen extends Screen {
                 EnterpriseClientState.reset();
                 ClientPlayNetworking.send(new EnterprisePayloads.RequestSnapshot());
 
+                int actionWidth = 90;
+                int actionGap = 6;
+                int actionStart = this.width / 2
+                        - (actionWidth * 4 + actionGap * 3) / 2 + 33;
+                int actionY = (this.height - panelHeight()) / 2 + 368;
+
+                // Keep the quantity control in the same aligned action row;
+                // screen-centered positioning caused it to overlap the warehouse.
                 enterpriseQuantityField = new TextFieldWidget(this.textRenderer,
-                        this.width / 2 - 34, this.height / 2 + 52, 68, 20,
-                        Text.literal("Количество"));
+                        actionStart - 66, actionY, 60, 20, Text.literal("Количество"));
                 enterpriseQuantityField.setMaxLength(7);
                 enterpriseQuantityField.setText("1");
                 enterpriseQuantityField.setPlaceholder(Text.literal("Кол-во"));
                 addDrawableChild(enterpriseQuantityField);
-
-                int actionWidth = 90;
-                int actionGap = 6;
-                int actionStart = this.width / 2 - (actionWidth * 4 + actionGap * 3) / 2;
-                int actionY = (this.height - panelHeight()) / 2 + 368;
                 addDrawableChild(ButtonWidget.builder(Text.literal("Запустить"), button -> startFirstEnterprise())
                         .dimensions(actionStart, actionY, actionWidth, 22).build());
                 addDrawableChild(ButtonWidget.builder(Text.literal("Следующее предприятие"), button -> {
