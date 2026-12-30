@@ -96,6 +96,22 @@ public final class EnterprisePayloads {
         public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    public record UpgradeRequest(String enterpriseId) implements CustomPayload {
+        public static final Id<UpgradeRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_upgrade_request"));
+        public static final PacketCodec<PacketByteBuf, UpgradeRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, UpgradeRequest::enterpriseId, UpgradeRequest::new);
+
+        public UpgradeRequest {
+            if (enterpriseId == null || enterpriseId.length() > 36) {
+                throw new IllegalArgumentException("Invalid enterprise ID");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     public record StartRequest(String enterpriseId) implements CustomPayload {
         public static final Id<StartRequest> ID =
                 new Id<>(Identifier.of("econgrowth", "enterprise_start_request"));
