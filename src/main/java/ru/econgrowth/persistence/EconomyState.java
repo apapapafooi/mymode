@@ -52,7 +52,7 @@ public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
     private static final int DATA_VERSION = 8;
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
-    public static final long STARTER_GRANT_UNITS = 50_000L;
+    public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
     private static final Type<EconomyState> TYPE =
             new Type<>(EconomyState::new, EconomyState::fromNbt, DataFixTypes.LEVEL);
