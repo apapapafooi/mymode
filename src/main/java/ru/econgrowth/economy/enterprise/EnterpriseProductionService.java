@@ -65,7 +65,8 @@ public final class EnterpriseProductionService {
     public enum Rejection {
         MISSING_INPUTS,
         OUTPUT_CAPACITY,
-        INSUFFICIENT_FUNDS
+        INSUFFICIENT_FUNDS,
+        WAREHOUSE_NOT_FOUND
     }
 
     public record Result(boolean accepted, String recipeId, Money charged, Rejection rejection) {
