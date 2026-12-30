@@ -62,6 +62,7 @@ class EnterpriseStateTest {
         EnterpriseState state = enterprise();
         state.resume(0, 100, true, true, true);
         assertTrue(state.isCycleDue(100));
+        assertThrows(IllegalArgumentException.class, () -> state.onCycleCommitted(99, 100));
 
         state.onCycleCommitted(145, 100);
         assertEquals(245, state.nextCycleTick());
@@ -134,5 +135,12 @@ class EnterpriseStateTest {
                 EnterpriseState.Status.RUNNING, EnterpriseState.StopReason.DISABLED,
                 100, null);
         assertThrows(IllegalArgumentException.class, () -> EnterpriseState.fromSnapshot(invalid));
+
+        EnterpriseState.Snapshot invalidUpgrade = new EnterpriseState.Snapshot(
+                state.id(), state.ownerId(), state.definitionId(), 1,
+                EnterpriseState.Status.UPGRADING, null, -1,
+                new EnterpriseState.Upgrade(upgrade(), 500));
+        assertThrows(IllegalArgumentException.class,
+                () -> EnterpriseState.fromSnapshot(invalidUpgrade));
     }
 }
