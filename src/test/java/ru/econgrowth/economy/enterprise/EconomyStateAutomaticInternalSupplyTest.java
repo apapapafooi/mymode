@@ -50,6 +50,35 @@ class EconomyStateAutomaticInternalSupplyTest {
     }
 
     @Test
+    void fillsConfiguredMultiCycleTargetStock() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID farmId = UUID.randomUUID();
+        UUID bakeryId = UUID.randomUUID();
+        economy.addEnterprise(new EnterpriseState(
+                farmId, owner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        economy.addEnterprise(new EnterpriseState(
+                bakeryId, owner, "econgrowth:bakery", 1, 12_000, 10_000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, farmId, 4));
+        assertTrue(economy.installEnterpriseWarehouse(owner, bakeryId, 4));
+        assertTrue(economy.setProcurementSettings(owner, bakeryId,
+                new EnterpriseProcurementSettings(true, Money.ZERO, 2)));
+        var farm = economy.enterpriseWarehouse(owner, farmId).orElseThrow();
+        var bakery = economy.enterpriseWarehouse(owner, bakeryId).orElseThrow();
+        farm.insert(new ItemStack(Items.WHEAT, 10));
+        bakery.insert(new ItemStack(Items.WHEAT, 1));
+
+        var result = economy.transferRecipeInputsFromOwnedEnterprises(owner, bakeryId,
+                new EnterpriseRecipe("econgrowth:test_bread",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(5L, result.movedItems());
+        assertEquals(5, bakery.count(new ItemStack(Items.WHEAT)));
+        assertEquals(5, farm.count(new ItemStack(Items.WHEAT)));
+    }
+
+    @Test
     void neverMovesGoodsFromAnotherPlayersWarehouse() {
         EconomyState economy = new EconomyState();
         UUID owner = UUID.randomUUID();
