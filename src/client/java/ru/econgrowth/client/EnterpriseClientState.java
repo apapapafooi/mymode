@@ -252,7 +252,16 @@ public final class EnterpriseClientState {
             case "econgrowth:glassworks" -> "Стекольная мастерская";
             case "econgrowth:charcoal_kiln" -> "Угольная печь";
             case "econgrowth:paper_mill" -> "Бумажная фабрика";
-            case "econgrowth:stoneworks" -> "Каменотесная мастерская";
+            case "econgrowth:stoneworks" -> "Каменотёсная мастерская";
+            case "econgrowth:sugar_refinery" -> "Сахарный завод";
+            case "econgrowth:confectionery" -> "Кондитерская";
+            case "econgrowth:smokehouse" -> "Коптильня";
+            case "econgrowth:fish_smokehouse" -> "Рыбная коптильня";
+            case "econgrowth:textile_mill" -> "Текстильная фабрика";
+            case "econgrowth:pottery" -> "Гончарная мастерская";
+            case "econgrowth:bookbindery" -> "Переплётная мастерская";
+            case "econgrowth:mushroom_kitchen" -> "Грибная кухня";
+            case "econgrowth:gold_smelter" -> "Золотоплавильня";
             default -> id;
         };
     }
