@@ -54,7 +54,7 @@ public final class EconGrowthScreen extends Screen {
         int gap = 10;
         int total = buttonWidth * 3 + gap * 2;
         int startX = this.width / 2 - total / 2;
-        int buttonY = this.height / 2 + 28;
+        int buttonY = (this.height - panelHeight()) / 2 + panelHeight() - 64;
 
         if (section == Section.BANK) {
             int bankGap = 8;
