@@ -341,7 +341,7 @@ public final class EconGrowthScreen extends Screen {
         // narrow windows use the compact width. This changes the actual frame size,
         // not merely its clipping behavior.
         int preferredWidth = this.width >= 1100 ? 680 : this.width >= 900 ? 600 : 520;
-        return Math.max(360, Math.min(preferredWidth, this.width - 32));
+        return Math.max(1, Math.min(preferredWidth, this.width - 32));
     }
 
     private int panelHeight() {
