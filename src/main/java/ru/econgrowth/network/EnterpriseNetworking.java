@@ -48,6 +48,33 @@ public final class EnterpriseNetworking {
         PayloadTypeRegistry.playC2S().register(
                 EnterprisePayloads.AutoSaleSettingsRequest.ID,
                 EnterprisePayloads.AutoSaleSettingsRequest.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                EnterprisePayloads.SaleTariffRequest.ID,
+                EnterprisePayloads.SaleTariffRequest.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.SaleTariffRequest.ID,
+                (payload, context) -> {
+                    var player = context.player();
+                    var enterpriseId = parseUuid(payload.enterpriseId());
+                    var tariff = ru.econgrowth.economy.enterprise.EnterpriseSaleTariff
+                            .fromId(payload.tariffId()).orElse(null);
+                    if (enterpriseId == null || tariff == null) {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                "Тариф не изменён: некорректный запрос."), false);
+                        return;
+                    }
+                    EconomyState economy = EconomyState.get(player.getServer());
+                    if (!economy.setEnterpriseSaleTariff(player.getUuid(), enterpriseId, tariff)) {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                "Тариф не изменён: предприятие не найдено или принадлежит другому игроку."), false);
+                    } else {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                "Тариф прямой продажи: " + tariff.displayName()
+                                        + " (" + (tariff.feeBasisPoints() / 100.0) + "%)."), false);
+                    }
+                    ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(),
+                                    player.getServer().getOverworld().getTime())));
+                });
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.AutoSaleSettingsRequest.ID,
                 (payload, context) -> {
                     var player = context.player();
@@ -334,7 +361,7 @@ public final class EnterpriseNetworking {
             return;
         }
         var preview = MarketSalePreview.calculate(
-                quote, period, BetaMarketService.enterpriseDirectSaleCommission(),
+                quote, period, economy.enterpriseDirectSaleCommission(player.getUuid(), enterpriseId),
                 economy.enterpriseDirectSaleTurnover(), quantity);
         if (!preview.accepted()) {
             player.sendMessage(net.minecraft.text.Text.literal(previewRejection(preview.rejection())), false);
@@ -369,7 +396,7 @@ public final class EnterpriseNetworking {
         var result = economy.sellEnterpriseWarehouseGoods(
                 player.getUuid(), enterpriseId, new net.minecraft.item.ItemStack(item),
                 good.id(), quantity, CoreGoodCatalog.catalog(), prices,
-                BetaMarketService.enterpriseDirectSaleCommission(),
+                economy.enterpriseDirectSaleCommission(player.getUuid(), enterpriseId),
                 player.getServer().getOverworld().getTime() / 24_000L);
         String message;
         if (result.accepted()) {
