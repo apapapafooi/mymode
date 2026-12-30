@@ -113,7 +113,7 @@ public final class EconGrowthScreen extends Screen {
                 // Keep refresh above the navigation row to avoid overlapping Back.
                 addDrawableChild(ButtonWidget.builder(Text.literal("Обновить рынок"), button ->
                                 ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot()))
-                        .dimensions(this.width / 2 - 70, marketPanelTop + panelHeight() - 82, 140, 22).build());
+                        .dimensions(this.width / 2 - 70, marketPanelTop + panelHeight() - 154, 140, 22).build());
             } else if (section == Section.ENTERPRISES && this.client != null
                     && this.client.getNetworkHandler() != null) {
                 EnterpriseClientState.reset();
