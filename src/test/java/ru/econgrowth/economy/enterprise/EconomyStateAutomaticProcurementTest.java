@@ -1,0 +1,109 @@
+package ru.econgrowth.economy.enterprise;
+
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import ru.econgrowth.economy.market.CoreGoodCatalog;
+import ru.econgrowth.economy.market.MarketPriceBook;
+import ru.econgrowth.economy.market.MarketQuote;
+import ru.econgrowth.economy.money.Money;
+import ru.econgrowth.persistence.EconomyState;
+
+import java.util.List;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class EconomyStateAutomaticProcurementTest {
+    @BeforeAll
+    static void bootstrapMinecraftRegistries() {
+        MinecraftTestBootstrap.initialize();
+    }
+
+    @Test
+    void buysOnlyTheDeficitUpToConfiguredTargetAndSpendLimit() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        economy.ensurePlayerAccount(owner);
+        economy.addEnterprise(new EnterpriseState(
+                enterpriseId, owner, "econgrowth:farm", 1, 12000L, 10000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 3));
+        var warehouse = economy.enterpriseWarehouse(owner, enterpriseId).orElseThrow();
+        warehouse.insert(new ItemStack(Items.WHEAT, 2));
+        economy.recordMarketSupply("econgrowth:wheat", 20);
+        economy.replaceMarketPriceBook(new MarketPriceBook(1, CoreGoodCatalog.catalog(), List.of(
+                new MarketQuote("econgrowth:wheat", Money.of(2), 100))));
+        assertTrue(economy.setProcurementSettings(owner, enterpriseId,
+                new EnterpriseProcurementSettings(true, Money.of(10), 2)));
+
+        Money before = economy.balanceOfPlayer(owner);
+        var result = economy.procureEnterpriseInputs(owner, enterpriseId,
+                new EnterpriseRecipe("econgrowth:test_recipe",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(4L, result.purchasedItems());
+        assertEquals(Money.of(8), result.spent());
+        assertEquals(6, warehouse.count(new ItemStack(Items.WHEAT)));
+        assertEquals(before.minus(Money.of(8)), economy.balanceOfPlayer(owner));
+        assertEquals(16, economy.marketSignalsSnapshot().get("econgrowth:wheat").supply());
+        assertEquals(4, economy.marketSignalsSnapshot().get("econgrowth:wheat").demand());
+    }
+
+    @Test
+    void disabledProcurementLeavesFundsWarehouseAndMarketUntouched() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        economy.ensurePlayerAccount(owner);
+        economy.addEnterprise(new EnterpriseState(
+                enterpriseId, owner, "econgrowth:farm", 1, 12000L, 10000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 2));
+        economy.recordMarketSupply("econgrowth:wheat", 20);
+        economy.replaceMarketPriceBook(new MarketPriceBook(1, CoreGoodCatalog.catalog(), List.of(
+                new MarketQuote("econgrowth:wheat", Money.of(2), 100))));
+
+        Money before = economy.balanceOfPlayer(owner);
+        var result = economy.procureEnterpriseInputs(owner, enterpriseId,
+                new EnterpriseRecipe("econgrowth:test_recipe",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(0L, result.purchasedItems());
+        assertEquals(Money.ZERO, result.spent());
+        assertEquals(EconomyState.ProcurementStop.DISABLED, result.stop());
+        assertEquals(before, economy.balanceOfPlayer(owner));
+        assertEquals(0, economy.enterpriseWarehouse(owner, enterpriseId)
+                .orElseThrow().count(new ItemStack(Items.WHEAT)));
+        assertEquals(20, economy.marketSignalsSnapshot().get("econgrowth:wheat").supply());
+    }
+
+    @Test
+    void neverExceedsConfiguredSpendLimit() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        economy.ensurePlayerAccount(owner);
+        economy.addEnterprise(new EnterpriseState(
+                enterpriseId, owner, "econgrowth:farm", 1, 12000L, 10000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 3));
+        economy.recordMarketSupply("econgrowth:wheat", 20);
+        economy.replaceMarketPriceBook(new MarketPriceBook(1, CoreGoodCatalog.catalog(), List.of(
+                new MarketQuote("econgrowth:wheat", Money.of(3), 100))));
+        assertTrue(economy.setProcurementSettings(owner, enterpriseId,
+                new EnterpriseProcurementSettings(true, Money.of(5), 2)));
+
+        var result = economy.procureEnterpriseInputs(owner, enterpriseId,
+                new EnterpriseRecipe("econgrowth:test_recipe",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(1L, result.purchasedItems());
+        assertEquals(Money.of(3), result.spent());
+        assertEquals(1, economy.enterpriseWarehouse(owner, enterpriseId)
+                .orElseThrow().count(new ItemStack(Items.WHEAT)));
+        assertTrue(result.spent().compareTo(Money.of(5)) <= 0);
+    }
+}
