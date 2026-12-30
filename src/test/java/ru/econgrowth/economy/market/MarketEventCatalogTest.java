@@ -23,7 +23,8 @@ class MarketEventCatalogTest {
                 "econgrowth:wheat", "econgrowth:bread", "econgrowth:carrot",
                 "econgrowth:potato", "econgrowth:oak_log", "econgrowth:stone",
                 "econgrowth:iron_ingot", "econgrowth:copper_ingot", "econgrowth:bricks",
-                "econgrowth:glass", "econgrowth:charcoal", "econgrowth:paper", "econgrowth:stone_bricks");
+                "econgrowth:glass", "econgrowth:charcoal", "econgrowth:paper", "econgrowth:stone_bricks",
+                "econgrowth:clay_ball", "econgrowth:sand", "econgrowth:coal", "econgrowth:sugar_cane");
         for (long period = 0; period < 11; period++) {
             var event = MarketEventCatalog.forPeriod(period);
             assertTrue(knownGoods.containsAll(event.modifiersBasisPoints().keySet()));
