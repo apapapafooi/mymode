@@ -3,6 +3,7 @@ package ru.econgrowth.network;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import ru.econgrowth.persistence.EconomyState;
+import ru.econgrowth.economy.enterprise.BetaUpgradePolicy;
 
 /** Owner-scoped enterprise UI synchronization. No economic mutation is client-authoritative. */
 public final class EnterpriseNetworking {
@@ -29,6 +30,8 @@ public final class EnterpriseNetworking {
                 EnterprisePayloads.WarehouseTransferRequest.ID, EnterprisePayloads.WarehouseTransferRequest.CODEC);
         PayloadTypeRegistry.playC2S().register(
                 EnterprisePayloads.StartRequest.ID, EnterprisePayloads.StartRequest.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                EnterprisePayloads.UpgradeRequest.ID, EnterprisePayloads.UpgradeRequest.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.RequestSnapshot.ID,
                 (payload, context) -> {
                     var player = context.player();
@@ -141,6 +144,44 @@ public final class EnterpriseNetworking {
                     player.sendMessage(net.minecraft.text.Text.translatable(key), false);
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
                             EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getServer().getOverworld().getTime())));
+                });
+
+        ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.UpgradeRequest.ID,
+                (payload, context) -> {
+                    var player = context.player();
+                    var enterpriseId = parseUuid(payload.enterpriseId());
+                    if (enterpriseId == null) {
+                        player.sendMessage(net.minecraft.text.Text.literal("Не удалось определить предприятие."), false);
+                        return;
+                    }
+                    EconomyState economy = EconomyState.get(player.getServer());
+                    var enterprise = economy.enterprise(player.getUuid(), enterpriseId);
+                    if (enterprise.isEmpty()) {
+                        player.sendMessage(net.minecraft.text.Text.literal("Предприятие не найдено."), false);
+                        return;
+                    }
+                    int targetLevel = enterprise.get().level() + 1;
+                    var plan = BetaUpgradePolicy.nextPlan(enterprise.get().definitionId(), targetLevel);
+                    if (plan.isEmpty()) {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                "В Beta-1 достигнут максимальный уровень этого предприятия."), false);
+                        return;
+                    }
+                    var result = economy.purchaseEnterpriseUpgrade(
+                            player.getUuid(), enterpriseId, player.getInventory(), plan.get(),
+                            player.getServer().getOverworld().getTime());
+                    String message = switch (result) {
+                        case SUCCESS -> "Модернизация началась. Производство временно остановлено.";
+                        case ENTERPRISE_NOT_FOUND -> "Предприятие не найдено.";
+                        case NOT_AVAILABLE -> "Сейчас это улучшение недоступно.";
+                        case INVALID_PLAN, INVALID_RESOURCE -> "План модернизации некорректен.";
+                        case INSUFFICIENT_FUNDS -> "Недостаточно денег для модернизации.";
+                        case MISSING_RESOURCES -> "Не хватает ресурсов для модернизации.";
+                    };
+                    player.sendMessage(net.minecraft.text.Text.literal(message), false);
+                    ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(),
+                                    player.getServer().getOverworld().getTime())));
                 });
     }
 }
