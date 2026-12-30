@@ -24,7 +24,7 @@ import net.minecraft.util.Identifier;
  * Economic values and operations are not fabricated or mutated on the client.
  */
 public final class EconGrowthScreen extends Screen {
-    private static final String BUILD_TAG = "eg-ui-fix-1";
+    private static final String BUILD_TAG = "eg-enterprise-sale-1";
 
     private final Section section;
     private TextFieldWidget recipientField;
@@ -149,15 +149,23 @@ public final class EconGrowthScreen extends Screen {
                         .dimensions(compactActions ? secondRowX + actionWidth + actionGap
                                 : secondRowX + actionWidth + actionGap, secondRowY, actionWidth, 22).build());
 
+                addDrawableChild(themedButton(Text.literal("Продать со склада"),
+                        button -> sellSelectedWarehouseGoods())
+                        .dimensions(this.width / 2 - 146, panelTop + panelHeight() - 76,
+                                140, 20).build());
                 addDrawableChild(themedButton(Text.literal("Следующее предприятие"), button -> {
                             EnterpriseClientState.nextEnterprise();
+                            EnterpriseClientState.selectWarehouseItemId("");
                             if (this.client != null && this.client.player != null) {
                                 this.client.player.sendMessage(Text.literal(
                                         "Выбрано предприятие " + EnterpriseClientState.selectedEnterpriseNumber()
                                                 + " из " + EnterpriseClientState.ownedEnterpriseCount()), false);
                             }
+                            if (this.client != null && this.client.getNetworkHandler() != null) {
+                                ClientPlayNetworking.send(new EnterprisePayloads.RequestSnapshot());
+                            }
                         })
-                         .dimensions(this.width / 2 - 70, panelTop + panelHeight() - 76,
+                         .dimensions(this.width / 2 + 6, panelTop + panelHeight() - 76,
                                 140, 20).build());
             }
             addDrawableChild(themedButton(Text.literal("Назад"),
@@ -323,6 +331,34 @@ public final class EconGrowthScreen extends Screen {
         String itemId = net.minecraft.registry.Registries.ITEM.getId(held.getItem()).toString();
         ClientPlayNetworking.send(new EnterprisePayloads.WarehouseTransferRequest(
                 enterpriseId.get().toString(), itemId, quantity, deposit));
+    }
+
+    private void sellSelectedWarehouseGoods() {
+        if (this.client == null || this.client.getNetworkHandler() == null
+                || this.client.player == null) return;
+        var enterpriseId = EnterpriseClientState.firstEnterpriseId();
+        String itemId = EnterpriseClientState.selectedWarehouseItemId();
+        if (enterpriseId.isEmpty() || itemId.isBlank()) {
+            this.client.player.sendMessage(Text.literal(
+                    "Сначала выбери товар в сетке склада."), false);
+            return;
+        }
+        int quantity;
+        try {
+            quantity = Integer.parseInt(enterpriseQuantityField == null
+                    ? "0" : enterpriseQuantityField.getText().trim());
+        } catch (NumberFormatException exception) {
+            this.client.player.sendMessage(Text.literal(
+                    "Количество должно быть целым числом."), false);
+            return;
+        }
+        if (quantity <= 0 || quantity > 1_000_000) {
+            this.client.player.sendMessage(Text.literal(
+                    "Количество должно быть от 1 до 1000000."), false);
+            return;
+        }
+        ClientPlayNetworking.send(new EnterprisePayloads.WarehouseSaleRequest(
+                enterpriseId.get().toString(), itemId, quantity));
     }
 
     private void open(Section target) {
@@ -681,8 +717,12 @@ public final class EconGrowthScreen extends Screen {
             int cellX = x + column * (cellWidth + 4);
             int cellY = gridY + row * 19;
             context.fill(cellX, cellY, cellX + cellWidth, cellY + 17, 0xA51A2A35);
+            boolean selected = stack != null
+                    && EnterpriseClientState.selectedWarehouseItemId().equals(
+                            Registries.ITEM.getId(stack.getItem()).toString());
             context.drawBorder(cellX, cellY, cellWidth, 17,
-                    contents.containsKey(slot) ? 0xFF718A96 : 0x664A606B);
+                    selected ? 0xFFE0B96C
+                            : contents.containsKey(slot) ? 0xFF718A96 : 0x664A606B);
             ItemStack stack = contents.get(slot);
             if (stack != null) {
                 context.drawItem(stack, cellX + 1, cellY);
@@ -761,6 +801,54 @@ public final class EconGrowthScreen extends Screen {
                     ClientPlayNetworking.send(new EnterprisePayloads.PurchaseRequest(
                             options.get(i).id()));
                     return true;
+                }
+            }
+        }
+        if ((button == 0 || button == 1) && section == Section.ENTERPRISES
+                && this.client != null && this.client.getNetworkHandler() != null) {
+            int panelWidth = panelWidth();
+            int left = (this.width - panelWidth) / 2;
+            int top = (this.height - panelHeight()) / 2;
+            int maxVisibleSlots = panelHeight() < (compactEnterpriseActions() ? 410 : 430) ? 0
+                    : panelHeight() < 430 ? 6 : 12;
+            int columns = 6;
+            int availableWidth = panelWidth - 48;
+            int cellWidth = Math.min(28, Math.max(22, (availableWidth - (columns - 1) * 4) / columns));
+            int gridX = left + 24;
+            int gridY = top + 230 + 13;
+            for (String line : EnterpriseClientState.selectedSnapshot().split("\\n")) {
+                String[] fields = line.split("\\t");
+                if (fields.length != 4 || !fields[0].equals("WAREHOUSE_SLOT")) continue;
+                try {
+                    int slot = Integer.parseInt(fields[3]);
+                    if (slot < 0 || slot >= maxVisibleSlots || slot >= 12) continue;
+                    int cellX = gridX + (slot % columns) * (cellWidth + 4);
+                    int cellY = gridY + (slot / columns) * 19;
+                    if (mouseX < cellX || mouseX > cellX + cellWidth
+                            || mouseY < cellY || mouseY > cellY + 17) continue;
+                    var enterpriseId = EnterpriseClientState.firstEnterpriseId();
+                    if (enterpriseId.isEmpty()) return true;
+                    String itemId = fields[1];
+                    EnterpriseClientState.selectWarehouseItemId(itemId);
+                    int quantity = 1;
+                    try {
+                        quantity = Integer.parseInt(enterpriseQuantityField == null
+                                ? "1" : enterpriseQuantityField.getText().trim());
+                    } catch (NumberFormatException ignored) {
+                        quantity = 0;
+                    }
+                    if (quantity > 0 && quantity <= 1_000_000) {
+                        if (button == 0) {
+                            ClientPlayNetworking.send(new EnterprisePayloads.WarehouseSalePreviewRequest(
+                                    enterpriseId.get().toString(), itemId, quantity));
+                        } else {
+                            ClientPlayNetworking.send(new EnterprisePayloads.WarehouseSaleRequest(
+                                    enterpriseId.get().toString(), itemId, quantity));
+                        }
+                    }
+                    return true;
+                } catch (NumberFormatException ignored) {
+                    // Ignore malformed server presentation rows.
                 }
             }
         }
