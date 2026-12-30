@@ -28,16 +28,16 @@ public record EnterpriseBusinessStats(
     public EnterpriseBusinessStats recordProduction(long outputItems, long costUnits) {
         if (outputItems < 0 || costUnits < 0) throw new IllegalArgumentException("Negative production totals");
         return new EnterpriseBusinessStats(
-                Math.addExact(completedCycles, 1),
-                Math.addExact(producedItems, outputItems),
-                Math.addExact(productionCostUnits, costUnits),
+                add(completedCycles, 1),
+                add(producedItems, outputItems),
+                add(productionCostUnits, costUnits),
                 procurementCostUnits, soldItems, grossSalesUnits, commissionUnits);
     }
 
     public EnterpriseBusinessStats recordProcurement(long costUnits) {
         if (costUnits < 0) throw new IllegalArgumentException("Negative procurement cost");
         return new EnterpriseBusinessStats(completedCycles, producedItems, productionCostUnits,
-                Math.addExact(procurementCostUnits, costUnits), soldItems, grossSalesUnits, commissionUnits);
+                add(procurementCostUnits, costUnits), soldItems, grossSalesUnits, commissionUnits);
     }
 
     public EnterpriseBusinessStats recordSale(long quantity, long grossUnits, long feeUnits) {
@@ -45,14 +45,23 @@ public record EnterpriseBusinessStats(
             throw new IllegalArgumentException("Invalid enterprise sale totals");
         }
         return new EnterpriseBusinessStats(completedCycles, producedItems, productionCostUnits,
-                procurementCostUnits, Math.addExact(soldItems, quantity),
-                Math.addExact(grossSalesUnits, grossUnits),
-                Math.addExact(commissionUnits, feeUnits));
+                procurementCostUnits, add(soldItems, quantity),
+                add(grossSalesUnits, grossUnits),
+                add(commissionUnits, feeUnits));
+    }
+
+    private static long add(long left, long right) {
+        try { return Math.addExact(left, right); }
+        catch (ArithmeticException ignored) { return Long.MAX_VALUE; }
+    }
+
+    private static long subtract(long left, long right) {
+        try { return Math.subtractExact(left, right); }
+        catch (ArithmeticException ignored) { return Long.MIN_VALUE; }
     }
 
     /** Net recorded cash flow; negative values mean recorded costs exceed net sales. */
     public long netResultUnits() {
-        return Math.subtractExact(Math.subtractExact(grossSalesUnits, commissionUnits),
-                Math.addExact(productionCostUnits, procurementCostUnits));
+        return subtract(subtract(grossSalesUnits, commissionUnits), add(productionCostUnits, procurementCostUnits));
     }
 }
