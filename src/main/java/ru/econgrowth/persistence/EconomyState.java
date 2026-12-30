@@ -36,7 +36,12 @@ public final class EconomyState extends PersistentState {
     }
 
     public boolean ensurePlayerAccount(ServerPlayerEntity player) {
-        AccountId id = accountId(player.getUuid());
+        return ensurePlayerAccount(player.getUuid());
+    }
+
+    /** Creates a zero-balance player account if it does not exist. */
+    public boolean ensurePlayerAccount(UUID playerId) {
+        AccountId id = accountId(playerId);
         if (ledger.hasAccount(id)) {
             return false;
         }
