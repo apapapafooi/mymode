@@ -31,6 +31,7 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
     // Provides Fabric Knot classloading and Mixin transformation for Minecraft-backed unit tests.
     testImplementation "net.fabricmc:fabric-loader-junit:${loader_version}"
     // Compile and run registry-backed tests against Loom mapped Minecraft classes.
