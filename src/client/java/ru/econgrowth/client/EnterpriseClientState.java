@@ -129,6 +129,16 @@ public final class EnterpriseClientState {
         return next >= candidates.size() ? "" : candidates.get(next).toString();
     }
 
+    public static boolean selectedFallbackSourcesEnabled() {
+        for (String line : selectedSnapshot().split("\\n")) {
+            String[] fields = line.split("\\t");
+            if (fields.length == 2 && fields[0].equals("INTERNAL_FALLBACK")) {
+                return Boolean.parseBoolean(fields[1]);
+            }
+        }
+        return true;
+    }
+
     public static boolean selectedInternalSupplyEnabled() {
         for (String line : selectedSnapshot().split("\\n")) {
             String[] fields = line.split("\\t");
