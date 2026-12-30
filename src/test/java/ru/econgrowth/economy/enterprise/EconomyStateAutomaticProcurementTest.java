@@ -107,10 +107,37 @@ class EconomyStateAutomaticProcurementTest {
                         List.of(new ItemStack(Items.BREAD))));
 
         assertEquals(1L, result.purchasedItems());
-        assertEquals(Money.of(3), result.spent());
+        assertEquals(Money.of(4), result.spent(), "gross cost plus the minimum 2.5% procurement fee");
         assertEquals(1, economy.enterpriseWarehouse(owner, enterpriseId)
                 .orElseThrow().count(new ItemStack(Items.WHEAT)));
         assertTrue(result.spent().compareTo(Money.of(5)) <= 0);
+    }
+
+    @Test
+    void procurementFeeIsIncludedWhenFittingQuantityToSpendLimit() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        economy.ensurePlayerAccount(owner);
+        economy.addEnterprise(new EnterpriseState(
+                enterpriseId, owner, "econgrowth:farm", 1, 12000L, 10000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 3));
+        economy.recordMarketSupply("econgrowth:wheat", 20);
+        economy.replaceMarketPriceBook(new MarketPriceBook(1, CoreGoodCatalog.catalog(), List.of(
+                new MarketQuote("econgrowth:wheat", Money.of(2), 100))));
+        assertTrue(economy.setProcurementSettings(owner, enterpriseId,
+                new EnterpriseProcurementSettings(true, Money.of(4), 2)));
+
+        var result = economy.procureEnterpriseInputs(owner, enterpriseId,
+                new EnterpriseRecipe("econgrowth:test_recipe",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(1L, result.purchasedItems(),
+                "Two items cost 4 gross plus a 1-unit minimum fee, exceeding the cap");
+        assertEquals(Money.of(3), result.spent());
+        assertEquals(Money.of(2), economy.turnoverOf(
+                ru.econgrowth.economy.commission.RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE));
     }
 
     @Test
