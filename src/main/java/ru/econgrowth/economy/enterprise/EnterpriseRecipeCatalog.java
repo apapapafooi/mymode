@@ -15,7 +15,7 @@ import java.util.Optional;
 public final class EnterpriseRecipeCatalog {
     private static final EnterpriseRecipeCatalog GLOBAL = new EnterpriseRecipeCatalog();
 
-    private final Map<String, Profile> profiles = new HashMap<>();
+    private Map<String, Profile> profiles = new HashMap<>();
     private long revision;
 
     public static EnterpriseRecipeCatalog global() {
@@ -34,6 +34,21 @@ public final class EnterpriseRecipeCatalog {
             profiles.clear();
             revision = Math.addExact(revision, 1);
         }
+    }
+
+    /** Atomically replaces all loaded profiles after a datapack reload. */
+    public void replaceAll(Map<String, Profile> replacements) {
+        Objects.requireNonNull(replacements, "replacements");
+        Map<String, Profile> next = new HashMap<>();
+        replacements.forEach((id, profile) -> {
+            String validId = requireId(id);
+            Objects.requireNonNull(profile, "profile");
+            if (next.putIfAbsent(validId, profile) != null) {
+                throw new IllegalArgumentException("Duplicate enterprise profile: " + validId);
+            }
+        });
+        profiles = next;
+        revision = Math.addExact(revision, 1);
     }
 
     public boolean unregister(String definitionId) {
