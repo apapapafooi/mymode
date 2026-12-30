@@ -6,9 +6,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CoreGoodCatalogTest {
     @Test
-    void exposesThirteenOrdinaryEconomicGoods() {
+    void exposesSeventeenOrdinaryEconomicGoods() {
         GoodCatalog catalog = CoreGoodCatalog.catalog();
-        assertEquals(13, catalog.size());
+        assertEquals(17, catalog.size());
         assertTrue(catalog.findByItem("minecraft:wheat").isPresent());
         assertTrue(catalog.findByItem("minecraft:bread").isPresent());
         assertTrue(catalog.findByItem("minecraft:iron_ingot").isPresent());
@@ -18,6 +18,10 @@ class CoreGoodCatalogTest {
         assertTrue(catalog.findByItem("minecraft:charcoal").isPresent());
         assertTrue(catalog.findByItem("minecraft:paper").isPresent());
         assertTrue(catalog.findByItem("minecraft:stone_bricks").isPresent());
+        assertTrue(catalog.findByItem("minecraft:clay_ball").isPresent());
+        assertTrue(catalog.findByItem("minecraft:sand").isPresent());
+        assertTrue(catalog.findByItem("minecraft:coal").isPresent());
+        assertTrue(catalog.findByItem("minecraft:sugar_cane").isPresent());
         assertTrue(catalog.findByItem("minecraft:diamond").isEmpty());
     }
 }
