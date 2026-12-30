@@ -42,7 +42,7 @@ class MarketReputationTest {
         MarketReputation reputation = MarketReputation.NEWCOMER;
         for (long day = 0; day < 40; day++) reputation = reputation.recordCompletion(day);
         assertEquals(5, reputation.rank());
-        assertEquals(20_000, reputation.nextRewardBonusBasisPoints());
+        assertEquals(2_000, reputation.nextRewardBonusBasisPoints());
         assertEquals(Money.of(1_200), reputation.applyRewardBonus(Money.of(1_000)));
     }
 
