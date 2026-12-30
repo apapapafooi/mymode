@@ -90,6 +90,22 @@ class LedgerTest {
     }
 
     @Test
+    void debitIsAtomicAndNeverAllowsNegativeBalances() {
+        assertTrue(ledger.debit(alice, Money.of(40)));
+        assertEquals(Money.of(60), ledger.balanceOf(alice));
+        assertFalse(ledger.debit(alice, Money.of(61)));
+        assertEquals(Money.of(60), ledger.balanceOf(alice));
+        assertTrue(ledger.debit(alice, Money.ZERO));
+        assertEquals(Money.of(60), ledger.balanceOf(alice));
+    }
+
+    @Test
+    void zeroDebitStillRequiresAnExistingAccount() {
+        assertThrows(IllegalArgumentException.class,
+                () -> ledger.debit(new AccountId("missing"), Money.ZERO));
+    }
+
+    @Test
     void restoresBalancesFromImmutableSnapshot() {
         Ledger restored = Ledger.fromSnapshot(ledger.snapshotBalances());
         assertEquals(Money.of(100), restored.balanceOf(alice));
