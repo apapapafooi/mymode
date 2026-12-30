@@ -499,7 +499,7 @@ public final class EconGrowthScreen extends Screen {
         int columns = 6;
         int cellWidth = Math.min(28, Math.max(22, (availableWidth - (columns - 1) * 4) / columns));
         int gridY = y + 13;
-        int visibleSlots = Math.min(slotCount, 18);
+        int visibleSlots = Math.min(slotCount, 12);
         for (int slot = 0; slot < visibleSlots; slot++) {
             int column = slot % columns;
             int row = slot / columns;
