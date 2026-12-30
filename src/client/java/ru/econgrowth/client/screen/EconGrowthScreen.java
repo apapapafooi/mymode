@@ -199,21 +199,28 @@ public final class EconGrowthScreen extends Screen {
                         button -> sendProcurementSettings(procurement.enabled(),
                                 readProcurementBudget(), procurement.targetCycles()))
                         .dimensions(budgetX + budgetWidth + 5, procurementY, saveWidth, 20).build());
+                int routeControlWidth = panelWidth() - 48;
+                int routeGap = 6;
+                int routeButtonWidth = Math.max(72, (routeControlWidth - routeGap * 2) / 3);
+                int routeButtonY = panelTop + 310;
+                int routeButtonX = panelLeft + 24;
                 addDrawableChild(themedButton(Text.literal(
                                 EnterpriseClientState.selectedInternalSupplyEnabled()
                                         ? "Свои поставки: ВКЛ" : "Свои поставки: ВЫКЛ"),
                         button -> sendInternalSupplyToggle(
                                 !EnterpriseClientState.selectedInternalSupplyEnabled()))
-                        .dimensions(panelLeft + 24, panelTop + 310, 150, 20).build());
+                        .dimensions(routeButtonX, routeButtonY, routeButtonWidth, 20).build());
                 String preferredSourceLabel = EnterpriseClientState.selectedPreferredSourceLabel();
                 addDrawableChild(themedButton(Text.literal(preferredSourceLabel),
                         button -> cyclePreferredSupplier())
-                        .dimensions(panelLeft + 182, panelTop + 310, 142, 20).build());
+                        .dimensions(routeButtonX + routeButtonWidth + routeGap,
+                                routeButtonY, routeButtonWidth, 20).build());
                 addDrawableChild(themedButton(Text.literal(
                                 EnterpriseClientState.selectedFallbackSourcesEnabled()
                                         ? "Резервные склады: ВКЛ" : "Только приоритет"),
                         button -> toggleFallbackSources())
-                        .dimensions(panelLeft + 330, panelTop + 310, 126, 20).build());
+                        .dimensions(routeButtonX + (routeButtonWidth + routeGap) * 2,
+                                routeButtonY, routeButtonWidth, 20).build());
                 var autoSale = EnterpriseClientState.selectedAutoSale();
                 int autoSaleY = panelTop + 334;
                 int autoSaleStart = panelLeft + 24;
