@@ -166,6 +166,42 @@ class EconomyStateAutomaticProcurementTest {
     }
 
     @Test
+    void laterIngredientUsesWalletBalanceAfterEarlierPurchaseWasDebited() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        economy.ensurePlayerAccount(owner);
+        economy.addEnterprise(new EnterpriseState(
+                enterpriseId, owner, "econgrowth:farm", 1, 12000L, 10000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 3));
+        economy.recordMarketSupply("econgrowth:wheat", 20);
+        economy.recordMarketSupply("econgrowth:carrot", 20);
+        economy.replaceMarketPriceBook(new MarketPriceBook(1, CoreGoodCatalog.catalog(), List.of(
+                new MarketQuote("econgrowth:wheat", Money.of(10), 100),
+                new MarketQuote("econgrowth:carrot", Money.of(1), 100))));
+        assertTrue(economy.setProcurementSettings(owner, enterpriseId,
+                new EnterpriseProcurementSettings(true, Money.of(100), 1)));
+        // Wheat costs 30 + 1 fee; carrot costs 1 + 1 fee.
+        assertTrue(economy.chargePlayer(owner, Money.of(
+                EconomyState.STARTER_GRANT_UNITS - 33L)));
+
+        var result = economy.procureEnterpriseInputs(owner, enterpriseId,
+                new EnterpriseRecipe("econgrowth:test_recipe",
+                        List.of(
+                                new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3),
+                                new EnterpriseRecipe.Ingredient(new ItemStack(Items.CARROT), 1)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(4L, result.purchasedItems());
+        assertEquals(Money.of(33), result.spent());
+        assertEquals(Money.ZERO, economy.balanceOfPlayer(owner));
+        assertEquals(3, economy.enterpriseWarehouse(owner, enterpriseId)
+                .orElseThrow().count(new ItemStack(Items.WHEAT)));
+        assertEquals(1, economy.enterpriseWarehouse(owner, enterpriseId)
+                .orElseThrow().count(new ItemStack(Items.CARROT)));
+    }
+
+    @Test
     void procurementFeeIsIncludedWhenFittingQuantityToSpendLimit() {
         EconomyState economy = new EconomyState();
         UUID owner = UUID.randomUUID();
