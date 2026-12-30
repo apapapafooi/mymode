@@ -321,17 +321,22 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int panelWidth() {
-        return Math.min(520, Math.max(300, this.width - 32));
+        return Math.min(460, Math.max(300, this.width - 32));
     }
 
     private int panelHeight() {
         if (section == Section.ENTERPRISES) {
-            return Math.min(560, Math.max(480, this.height - 32));
+            // Enterprise management keeps enough vertical room for the warehouse
+            // and its two-row action area, but no longer grows to near-fullscreen.
+            return Math.min(480, Math.max(440, this.height - 32));
         }
         if (section == Section.MARKET) {
-            return Math.min(480, Math.max(420, this.height - 32));
+            return Math.min(420, Math.max(360, this.height - 32));
         }
-        return Math.min(360, Math.max(300, this.height - 32));
+        if (section == Section.HOME) {
+            return Math.min(320, Math.max(280, this.height - 32));
+        }
+        return Math.min(320, Math.max(280, this.height - 32));
     }
 
     @Override
@@ -367,7 +372,8 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private void drawHome(DrawContext context, int left, int top, int width) {
-        int cardY = top + 94;
+        drawWinterTownBanner(context, left + 18, top + 66, width - 36, 68);
+        int cardY = top + 146;
         int cardWidth = (width - 64) / 3;
         String[] numbers = {"01", "02", "03"};
         String[] names = {"Банк", "Рынок", "Предприятия"};
@@ -375,27 +381,64 @@ public final class EconGrowthScreen extends Screen {
 
         for (int i = 0; i < 3; i++) {
             int x = left + 16 + i * (cardWidth + 8);
-            drawNineSlice(context, CARD, x, cardY, cardWidth, 100, 7);
+            drawNineSlice(context, CARD, x, cardY, cardWidth, 78, 7);
             context.drawText(this.textRenderer, Text.literal(numbers[i]),
-                    x + 14, cardY + 13, 0xE7C879, false);
+                    x + 14, cardY + 9, 0xE7C879, false);
             ItemStack sectionIcon = switch (i) {
                 case 0 -> new ItemStack(Items.GOLD_INGOT);
                 case 1 -> new ItemStack(Items.EMERALD);
                 default -> new ItemStack(Items.BLAST_FURNACE);
             };
-            context.drawItem(sectionIcon, x + cardWidth - 34, cardY + 10);
+            context.drawItem(sectionIcon, x + cardWidth - 34, cardY + 7);
             context.drawText(this.textRenderer, Text.literal(names[i]),
-                    x + 14, cardY + 43, 0xF0F5F7, false);
+                    x + 14, cardY + 34, 0xF0F5F7, false);
             context.drawText(this.textRenderer, Text.literal(descriptions[i]),
-                    x + 14, cardY + 66, 0xB8C8D1, false);
+                    x + 14, cardY + 54, 0xB8C8D1, false);
         }
 
         context.drawText(this.textRenderer,
                 Text.literal("Зимний сезон начинается с больших начинаний."),
-                left + 24, top + 252, 0xE6EEF2, false);
+                left + 24, top + 238, 0xE6EEF2, false);
         context.drawText(this.textRenderer,
                 Text.literal("Продавай ресурсы, чтобы открыть своё первое предприятие."),
-                left + 24, top + 270, 0xA8BAC5, false);
+                left + 24, top + 256, 0xA8BAC5, false);
+    }
+
+    /**
+     * Small native-pixel winter town illustration for the home hero.
+     * It is deliberately drawn with integer-aligned fills so it stays crisp
+     * at every GUI scale and does not depend on stretched low-resolution PNGs.
+     */
+    private void drawWinterTownBanner(DrawContext context, int x, int y, int width, int height) {
+        context.fill(x, y, x + width, y + height, 0xB51B303B);
+        context.fill(x, y + height - 12, x + width, y + height, 0xCC172630);
+        int[] buildingWidths = {34, 48, 30, 56, 38, 44, 32, 52};
+        int[] buildingHeights = {25, 38, 31, 48, 28, 42, 34, 39};
+        int cursor = x + 8;
+        int i = 0;
+        while (cursor < x + width - 12) {
+            int bw = buildingWidths[i % buildingWidths.length];
+            int bh = buildingHeights[i % buildingHeights.length];
+            int bx = Math.min(cursor, x + width - bw - 8);
+            int by = y + height - 12 - bh;
+            context.fill(bx, by, bx + bw, y + height - 12, 0xFF203945);
+            context.fill(bx + 3, by + 3, bx + bw - 3, by + 5, 0xFF6D8792);
+            for (int wx = bx + 7; wx < bx + bw - 5; wx += 10) {
+                for (int wy = by + 10; wy < y + height - 17; wy += 11) {
+                    context.fill(wx, wy, wx + 3, wy + 4, 0xFFE0B96C);
+                }
+            }
+            cursor += bw + 5;
+            i++;
+        }
+        context.fill(x + 8, y + height - 13, x + width - 8, y + height - 11, 0xFFE0B96C);
+        for (int s = 0; s < 18; s++) {
+            int sx = x + 9 + (s * 37) % Math.max(1, width - 18);
+            int sy = y + 5 + (s * 19) % Math.max(1, height - 20);
+            context.fill(sx, sy, sx + 2, sy + 2, 0xFFDCEAF0);
+        }
+        context.drawText(this.textRenderer, Text.literal("ЗИМНИЙ ГОРОД • НОВЫЕ ВОЗМОЖНОСТИ"),
+                x + 10, y + 7, 0xFFEAF1F4, false);
     }
 
     private void drawSection(DrawContext context, int left, int top, int width, int mouseX, int mouseY) {
