@@ -58,6 +58,7 @@ public final class EnterpriseRecipeDataLoader {
                 "enterprise_recipes", id -> id.getPath().endsWith(".json"));
         Map<String, EnterpriseRecipeCatalog.Profile> parsed = new LinkedHashMap<>();
         int loaded = 0;
+        int invalid = 0;
         for (Map.Entry<Identifier, Resource> entry : resources.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey()).toList()) {
             try (Reader reader = entry.getValue().getReader()) {
@@ -105,8 +106,15 @@ public final class EnterpriseRecipeDataLoader {
                 parsed.put(enterpriseId, new EnterpriseRecipeCatalog.Profile(recipe, Money.of(cycleCost)));
                 loaded++;
             } catch (Exception exception) {
-                LOGGER.error("Skipping invalid enterprise recipe resource {}", entry.getKey(), exception);
+                invalid++;
+                LOGGER.error("Invalid enterprise recipe resource {}; rejecting complete datapack snapshot",
+                        entry.getKey(), exception);
             }
+        }
+        if (invalid > 0) {
+            LOGGER.error("Enterprise recipe reload rejected: {} invalid resource(s); retaining previous catalog",
+                    invalid);
+            return 0;
         }
         try {
             EnterpriseRecipeCatalog.global().replaceAll(parsed);
