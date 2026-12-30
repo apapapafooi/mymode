@@ -152,6 +152,17 @@ class EconomyStateAutomaticProcurementTest {
         assertEquals(20, economy.marketSignalsSnapshot().get("econgrowth:carrot").supply());
         assertEquals(Money.ZERO, economy.turnoverOf(
                 ru.econgrowth.economy.commission.RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE));
+
+        var retry = economy.procureEnterpriseInputs(owner, enterpriseId,
+                new EnterpriseRecipe("econgrowth:test_recipe",
+                        List.of(
+                                new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3),
+                                new EnterpriseRecipe.Ingredient(new ItemStack(Items.CARROT), 1)),
+                        List.of(new ItemStack(Items.BREAD))), 200L);
+        assertEquals(EconomyState.ProcurementStop.COOLDOWN, retry.stop());
+        assertEquals(1, economy.procurementEvents(owner, enterpriseId, 3).size(),
+                "A failed funding attempt must not generate repeated journal entries during cooldown");
+        assertEquals(before, economy.balanceOfPlayer(owner));
     }
 
     @Test
