@@ -327,9 +327,11 @@ public final class EconGrowthScreen extends Screen {
         context.drawText(this.textRenderer, Text.literal(section.description),
                 left + 24, top + 116, 0xB8C8D1, false);
         if (section == Section.BANK) {
+            context.fill(left + 18, top + 138, left + width - 18, top + 166, 0xD91A2A35);
+            context.drawBorder(left + 18, top + 138, width - 36, 28, 0xFF526B78);
             context.drawText(this.textRenderer,
                     Text.literal("Баланс: " + formatMoney(BankClientState.balance())),
-                    left + 24, top + 150, 0xE7C879, false);
+                    left + 28, top + 148, 0xFFE7C879, false);
             context.drawText(this.textRenderer, Text.literal(BankClientState.message()),
                     left + 24, top + 174, 0xB8C8D1, false);
             context.drawText(this.textRenderer,
@@ -351,6 +353,8 @@ public final class EconGrowthScreen extends Screen {
                 row++;
             }
         } else if (section == Section.ENTERPRISES) {
+            context.fill(left + 18, top + 134, left + width - 18, top + 207, 0xC914222B);
+            context.drawBorder(left + 18, top + 134, width - 36, 73, 0xFF526B78);
             String[] lines = EnterpriseClientState.selectedSnapshot().split("\\n");
             int lineY = top + 144;
             int displayedLines = 0;
