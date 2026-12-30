@@ -149,6 +149,18 @@ public final class EnterpriseClientState {
         return false;
     }
 
+    public static ru.econgrowth.economy.enterprise.EnterpriseSaleTariff selectedSaleTariff() {
+        for (String line : selectedSnapshot().split("\\n")) {
+            String[] fields = line.split("\\t");
+            if (fields.length == 2 && fields[0].equals("DIRECT_SALE_TARIFF")) {
+                return ru.econgrowth.economy.enterprise.EnterpriseSaleTariff
+                        .fromId(fields[1]).orElse(
+                                ru.econgrowth.economy.enterprise.EnterpriseSaleTariff.ECONOMY);
+            }
+        }
+        return ru.econgrowth.economy.enterprise.EnterpriseSaleTariff.ECONOMY;
+    }
+
     public static AutoSaleView selectedAutoSale() {
         for (String line : selectedSnapshot().split("\\n")) {
             String[] fields = line.split("\\t");
