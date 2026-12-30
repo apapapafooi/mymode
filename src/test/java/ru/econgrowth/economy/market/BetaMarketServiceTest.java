@@ -7,6 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class BetaMarketServiceTest {
     @Test
+    void everyCoreGoodHasMarketBalanceAndPricePolicy() {
+        var catalogIds = CoreGoodCatalog.catalog().all().stream()
+                .map(GoodDefinition::id)
+                .collect(java.util.stream.Collectors.toSet());
+        assertEquals(17, catalogIds.size());
+        assertEquals(catalogIds, BetaMarketService.balancedGoodIds());
+    }
+
+    @Test
     void marketEventChangesOnlyAffectedGoodsPurchaseAllowances() {
         var base = java.util.Map.of(
                 "econgrowth:wheat", 1_000L,
