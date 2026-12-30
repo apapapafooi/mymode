@@ -7,8 +7,10 @@ import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import ru.econgrowth.client.BankClientState;
 import ru.econgrowth.client.MarketClientState;
+import ru.econgrowth.client.EnterpriseClientState;
 import ru.econgrowth.network.BankingPayloads;
 import ru.econgrowth.network.MarketPayloads;
+import ru.econgrowth.network.EnterprisePayloads;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -81,6 +83,13 @@ public final class EconGrowthScreen extends Screen {
                 addDrawableChild(ButtonWidget.builder(Text.literal("Обновить рынок"), button ->
                                 ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot()))
                         .dimensions(this.width / 2 - 70, this.height / 2 + 38, 140, 22).build());
+            } else if (section == Section.ENTERPRISES && this.client != null
+                    && this.client.getNetworkHandler() != null) {
+                EnterpriseClientState.reset();
+                ClientPlayNetworking.send(new EnterprisePayloads.RequestSnapshot());
+                addDrawableChild(ButtonWidget.builder(Text.literal("Обновить предприятия"), button ->
+                                ClientPlayNetworking.send(new EnterprisePayloads.RequestSnapshot()))
+                        .dimensions(this.width / 2 - 80, this.height / 2 + 38, 160, 22).build());
             }
             addDrawableChild(ButtonWidget.builder(Text.literal("Назад"),
                     button -> open(Section.HOME))
@@ -202,13 +211,15 @@ public final class EconGrowthScreen extends Screen {
                 context.drawText(this.textRenderer, Text.literal(lines[i]),
                         left + 24, lineY + i * 16, i == 0 ? 0xE7C879 : 0xB8C8D1, false);
             }
-        } else {
-            context.drawText(this.textRenderer,
-                    Text.literal("Экономическая логика и серверные данные ещё не подключены."),
-                    left + 24, top + 154, 0xE7C879, false);
-            context.drawText(this.textRenderer,
-                    Text.literal("Этот экран пока является каркасом интерфейса, а не работающей операцией."),
-                    left + 24, top + 174, 0xA8BAC5, false);
+        } else if (section == Section.ENTERPRISES) {
+            String[] lines = EnterpriseClientState.snapshot().split("\\n");
+            int lineY = top + 144;
+            for (int i = 0; i < Math.min(lines.length, 8); i++) {
+                String line = lines[i];
+                if (line.length() > 68) line = line.substring(0, 65) + "...";
+                context.drawText(this.textRenderer, Text.literal(line),
+                        left + 24, lineY + i * 14, i == 0 ? 0xE7C879 : 0xB8C8D1, false);
+            }
         }
     }
 
