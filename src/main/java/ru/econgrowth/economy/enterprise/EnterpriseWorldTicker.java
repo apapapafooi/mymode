@@ -3,6 +3,7 @@ package ru.econgrowth.economy.enterprise;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.world.World;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.text.Text;
 import ru.econgrowth.persistence.EconomyState;
 
 import java.util.WeakHashMap;
@@ -35,7 +36,7 @@ public final class EnterpriseWorldTicker {
 
         if (runtime.economyRevision != economy.enterpriseScheduleRevision()
                 || runtime.catalogRevision != catalog.revision()) {
-            runtime.scheduler.rebuild(economy.enterpriseScheduleSnapshot());
+            runtime.scheduler.rebuild(economy.enterpriseScheduleSnapshot(), worldTime);
             runtime.economyRevision = economy.enterpriseScheduleRevision();
             runtime.catalogRevision = catalog.revision();
         }
@@ -47,7 +48,14 @@ public final class EnterpriseWorldTicker {
             EnterpriseState enterprise = found.get();
 
             if (task.type() == EnterpriseCycleScheduler.TaskType.UPGRADE) {
-                economy.completeEnterpriseUpgrade(task.enterpriseId(), worldTime);
+                if (economy.completeEnterpriseUpgrade(task.enterpriseId(), worldTime)) {
+                    var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
+                    if (player != null) {
+                        player.sendMessage(Text.translatable(
+                                "message.econgrowth.enterprise_upgrade_complete",
+                                enterprise.definitionId()), false);
+                    }
+                }
                 continue;
             }
 
@@ -55,8 +63,21 @@ public final class EnterpriseWorldTicker {
             if (profile.isEmpty()) {
                 // A definition may be registered after the world is loaded.
                 // Keep the task bounded and retry at the next maintenance slice.
-                runtime.scheduler.defer(task.enterpriseId(),
-                        EnterpriseCycleScheduler.TaskType.PRODUCTION, worldTime + 20L);
+                runtime.scheduler.defer(task.enterpriseId(), task.type(), worldTime + 20L);
+                continue;
+            }
+            if (task.type() == EnterpriseCycleScheduler.TaskType.RESUME_RETRY) {
+                EconomyState.EnterpriseResumeStatus status = economy.resumeEnterprise(
+                        enterprise.ownerId(), enterprise.id(), profile.get().recipe(),
+                        profile.get().cycleCost(), worldTime);
+                if (status == EconomyState.EnterpriseResumeStatus.RESUMED) {
+                    var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
+                    if (player != null) {
+                        player.sendMessage(Text.translatable(
+                                "message.econgrowth.enterprise_resumed",
+                                enterprise.definitionId()), false);
+                    }
+                }
                 continue;
             }
             economy.completeDueEnterpriseCycle(
