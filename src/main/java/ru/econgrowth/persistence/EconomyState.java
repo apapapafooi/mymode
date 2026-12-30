@@ -54,7 +54,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 20;
+    private static final int DATA_VERSION = 21;
     private static final CommissionPolicy ENTERPRISE_INPUT_PURCHASE_COMMISSION =
             new CommissionPolicy(List.of(new CommissionPolicy.Tier(0, 250)), Money.of(1));
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
@@ -75,6 +75,7 @@ public final class EconomyState extends PersistentState {
     private final Map<UUID, ru.econgrowth.economy.enterprise.EnterpriseSaleTariff> enterpriseSaleTariffs = new HashMap<>();
     private final Map<UUID, EnterpriseBusinessStats> enterpriseBusinessStats = new HashMap<>();
     private final Map<UUID, ru.econgrowth.economy.enterprise.EnterpriseSpecialization> enterpriseSpecializations = new HashMap<>();
+    private final Map<UUID, Long> completedMarketContractDays = new HashMap<>();
     private static final int MAX_PROCUREMENT_EVENTS = 128;
     private final java.util.ArrayDeque<ProcurementEvent> procurementEvents = new java.util.ArrayDeque<>();
     private final Map<UUID, Long> procurementNextAllowedTick = new HashMap<>();
@@ -130,6 +131,88 @@ public final class EconomyState extends PersistentState {
             return Money.ZERO;
         }
         return ledger.balanceOf(id);
+    }
+
+    /** Current deterministic daily delivery contract for this player. */
+    public java.util.Optional<ru.econgrowth.economy.market.MarketContract> dailyMarketContract(
+            UUID playerId, long inGameDay) {
+        if (playerId == null || inGameDay < 0 || marketPriceSnapshot == null) return java.util.Optional.empty();
+        try {
+            return java.util.Optional.of(ru.econgrowth.economy.market.MarketContract.generate(
+                    playerId, inGameDay, marketPriceSnapshot));
+        } catch (IllegalStateException | ArithmeticException exception) {
+            return java.util.Optional.empty();
+        }
+    }
+
+    public boolean hasCompletedDailyMarketContract(UUID playerId, long inGameDay) {
+        return completedMarketContractDays.getOrDefault(playerId, -1L) == inGameDay;
+    }
+
+    /**
+     * Delivers the complete daily order from the main inventory and credits its
+     * fixed reward. Inventory, balance and completion marker commit on the server thread.
+     */
+    public MarketContractResult fulfillDailyMarketContract(
+            UUID playerId, PlayerInventory inventory, long inGameDay) {
+        java.util.Objects.requireNonNull(playerId, "playerId");
+        java.util.Objects.requireNonNull(inventory, "inventory");
+        if (inGameDay < 0 || marketPriceSnapshot == null) return MarketContractResult.UNAVAILABLE;
+        if (hasCompletedDailyMarketContract(playerId, inGameDay)) return MarketContractResult.ALREADY_COMPLETED;
+        var contract = dailyMarketContract(playerId, inGameDay).orElse(null);
+        if (contract == null) return MarketContractResult.UNAVAILABLE;
+        var itemId = Identifier.tryParse(contract.itemId());
+        var item = itemId == null ? null : Registries.ITEM.getOrEmpty(itemId).orElse(null);
+        if (item == null) return MarketContractResult.UNAVAILABLE;
+        AccountId account = accountId(playerId);
+        if (!ledger.hasAccount(account)) return MarketContractResult.ACCOUNT_NOT_READY;
+        try {
+            ledger.balanceOf(account).plus(contract.reward());
+        } catch (ArithmeticException exception) {
+            return MarketContractResult.REWARD_OVERFLOW;
+        }
+        long available = 0;
+        for (ItemStack stack : inventory.main) {
+            if (!stack.isEmpty() && stack.isOf(item)) available += stack.getCount();
+        }
+        if (available < contract.quantity()) return MarketContractResult.INSUFFICIENT_ITEMS;
+
+        List<ItemStack> before = new java.util.ArrayList<>(inventory.main.size());
+        for (ItemStack stack : inventory.main) before.add(stack.copy());
+        long remaining = contract.quantity();
+        for (int slot = 0; slot < inventory.main.size() && remaining > 0; slot++) {
+            ItemStack stack = inventory.getStack(slot);
+            if (stack.isEmpty() || !stack.isOf(item)) continue;
+            int take = (int) Math.min(remaining, stack.getCount());
+            ItemStack removed = inventory.removeStack(slot, take);
+            if (removed.getCount() != take || !removed.isOf(item)) {
+                for (int restore = 0; restore < before.size(); restore++) {
+                    inventory.setStack(restore, before.get(restore).copy());
+                }
+                inventory.markDirty();
+                return MarketContractResult.INVENTORY_CHANGED;
+            }
+            remaining -= take;
+        }
+        try {
+            ledger.credit(account, contract.reward());
+        } catch (ArithmeticException exception) {
+            for (int restore = 0; restore < before.size(); restore++) {
+                inventory.setStack(restore, before.get(restore).copy());
+            }
+            inventory.markDirty();
+            return MarketContractResult.REWARD_OVERFLOW;
+        }
+        completedMarketContractDays.put(playerId, inGameDay);
+        marketSignals.recordDemand(contract.goodId(), contract.quantity());
+        inventory.markDirty();
+        markDirty();
+        return MarketContractResult.COMPLETED;
+    }
+
+    public enum MarketContractResult {
+        COMPLETED, ALREADY_COMPLETED, UNAVAILABLE, ACCOUNT_NOT_READY,
+        INSUFFICIENT_ITEMS, INVENTORY_CHANGED, REWARD_OVERFLOW
     }
 
     /** Rolling turnover used by the enterprise direct-sale preview. */
@@ -1790,6 +1873,14 @@ public final class EconomyState extends PersistentState {
             specializationEntries.add(setting);
         });
         nbt.put("enterprise_specializations", specializationEntries);
+        NbtList completedContracts = new NbtList();
+        completedMarketContractDays.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+            NbtCompound completed = new NbtCompound();
+            completed.putString("player_id", entry.getKey().toString());
+            completed.putLong("day", entry.getValue());
+            completedContracts.add(completed);
+        });
+        nbt.put("completed_market_contracts", completedContracts);
         NbtList businessStatsEntries = new NbtList();
         enterpriseBusinessStats.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
             EnterpriseBusinessStats stats = entry.getValue();
@@ -2179,6 +2270,23 @@ public final class EconomyState extends PersistentState {
                 }
             }
         }
+        if (version >= 21) {
+            NbtList completed = nbt.getList("completed_market_contracts", NbtElement.COMPOUND_TYPE);
+            for (int i = 0; i < completed.size(); i++) {
+                NbtCompound entry = completed.getCompound(i);
+                try {
+                    UUID playerId = UUID.fromString(entry.getString("player_id"));
+                    long day = entry.getLong("day");
+                    if (day < 0 || !state.ledger.hasAccount(accountId(playerId))
+                            || state.completedMarketContractDays.putIfAbsent(playerId, day) != null) {
+                        throw new IllegalStateException("Invalid or duplicate completed market contract");
+                    }
+                } catch (IllegalArgumentException | NullPointerException exception) {
+                    throw new IllegalStateException("Invalid persisted completed market contract", exception);
+                }
+            }
+        }
+
         if (version >= 20) {
             NbtList settings = nbt.getList("enterprise_specializations", NbtElement.COMPOUND_TYPE);
             for (int i = 0; i < settings.size(); i++) {
