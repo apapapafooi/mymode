@@ -33,6 +33,18 @@ class BetaUpgradePolicyTest {
     }
 
     @Test
+    void expandedProductionBusinessesHaveLevelTwoAndThreePlans() {
+        for (String id : java.util.List.of(
+                "econgrowth:brickworks", "econgrowth:glassworks",
+                "econgrowth:charcoal_kiln", "econgrowth:paper_mill",
+                "econgrowth:stoneworks")) {
+            assertTrue(BetaUpgradePolicy.nextPlan(id, 2).isPresent(), id);
+            assertTrue(BetaUpgradePolicy.nextPlan(id, 3).isPresent(), id);
+            assertTrue(BetaUpgradePolicy.nextPlan(id, 4).isEmpty(), id);
+        }
+    }
+
+    @Test
     void onlyShippedBetaEnterprisesCanBeUpgraded() {
         assertTrue(BetaUpgradePolicy.nextPlan("econgrowth:unknown", 2).isEmpty());
         assertTrue(BetaUpgradePolicy.nextPlan("econgrowth:bakery", 1).isEmpty());
