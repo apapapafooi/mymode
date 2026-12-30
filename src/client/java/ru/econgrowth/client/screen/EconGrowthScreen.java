@@ -150,6 +150,7 @@ public final class EconGrowthScreen extends Screen {
                         .dimensions(compactActions ? secondRowX + actionWidth + actionGap
                                 : secondRowX + actionWidth + actionGap, secondRowY, actionWidth, 22).build());
 
+                if (panelHeight() >= 430) {
                 var procurement = EnterpriseClientState.selectedProcurement();
                 int procurementY = panelTop + 286;
                 int procurementStart = panelLeft + 24;
@@ -189,6 +190,7 @@ public final class EconGrowthScreen extends Screen {
                         button -> sendProcurementSettings(procurement.enabled(),
                                 readProcurementBudget(), procurement.targetCycles()))
                         .dimensions(budgetX + budgetWidth + 5, procurementY, saveWidth, 20).build());
+                }
 
                 addDrawableChild(themedButton(Text.literal("Продать со склада"),
                         button -> sellSelectedWarehouseGoods())
