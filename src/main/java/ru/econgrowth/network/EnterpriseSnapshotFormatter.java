@@ -65,11 +65,13 @@ final class EnterpriseSnapshotFormatter {
     private static void appendWarehouse(StringBuilder text, EnterpriseWarehouse warehouse) {
         List<ItemStack> slots = warehouse.snapshot();
         int occupied = 0;
+        for (ItemStack stack : slots) {
+            if (!stack.isEmpty()) occupied++;
+        }
         int shown = 0;
         text.append("\\nСклад: ");
         for (ItemStack stack : slots) {
             if (stack.isEmpty()) continue;
-            occupied++;
             if (shown > 0) text.append(", ");
             if (shown == 5) {
                 text.append("…");
