@@ -36,6 +36,16 @@
 - The world may still have baseline autonomous economic activity; not every business or transaction must depend on the player.
 - The balance between autonomous world growth and player-driven growth remains to be designed.
 
+### 3.3a Market price calculation engine — implemented foundation
+
+- Added a deterministic batch price updater consuming aggregate demand and supply signals per good.
+- Demand pressure raises prices; supply pressure lowers them. A bounded event modifier can adjust the result.
+- Each update is clamped by configured maximum movement and absolute minimum/maximum unit prices.
+- Arithmetic uses integer basis points and overflow-safe integer intermediates; no floating-point money calculations.
+- The engine preserves each quote's current available-demand value and does not mutate market stock, cash budget or sales counters.
+- All tuning values are explicit inputs to a policy object. No unapproved default price, volatility, event strength or update interval is silently selected.
+- The engine is pure and batch-oriented; wiring its inputs to persisted world-level demand signals and scheduling remains a separate integration task.
+
 ### 3.3 Dynamic prices — partially accepted
 
 - No continuously simulated market or constant price recalculation is required.
