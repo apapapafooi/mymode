@@ -45,9 +45,9 @@ class EconomyStateAutomaticProcurementTest {
                         List.of(new ItemStack(Items.BREAD))));
 
         assertEquals(4L, result.purchasedItems());
-        assertEquals(Money.of(8), result.spent());
+        assertEquals(Money.of(9), result.spent(), "2.5% fee rounds up to one smallest currency unit");
         assertEquals(6, warehouse.count(new ItemStack(Items.WHEAT)));
-        assertEquals(before.minus(Money.of(8)), economy.balanceOfPlayer(owner));
+        assertEquals(before.minus(Money.of(9)), economy.balanceOfPlayer(owner));
         assertEquals(16, economy.marketSignalsSnapshot().get("econgrowth:wheat").supply());
         assertEquals(4, economy.marketSignalsSnapshot().get("econgrowth:wheat").demand());
         assertEquals(Money.of(8), economy.turnoverOf(
