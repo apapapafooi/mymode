@@ -69,3 +69,20 @@ Example schema (illustrative structure only; not shipped game balance):
 The example values illustrate field types only; they are not approved or bundled gameplay balance. The server validates definitions and registers them deterministically. A purchase succeeds only when both the definition and its production profile are available and the player's persistent account can cover the price. The server atomically debits the account, creates the virtual enterprise and installs its real-item warehouse. Failed creation rolls back the debit.
 
 The Enterprises screen displays server-provided definitions and submits only the selected stable ID. The server remains authoritative for availability, price, ownership and purchase result.
+
+
+## Enterprise resource progression policy
+
+Enterprise outputs are intended for ordinary economic goods: food, farming products,
+wood, stone, common ores/metals, textiles and processed building materials. They are
+not an alternate route through Minecraft progression.
+
+The runtime rejects recipe outputs that manufacture vanilla progression-skipping
+rewards, including diamonds, emeralds, netherite materials, ancient debris, diamond
+or netherite equipment, and selected rare exploration/combat rewards (for example
+elytra, totems, shulker shells, ender pearls and nether stars). This is a safety
+baseline, not a complete balancing catalogue; modded item outputs still require
+content review before being shipped as official recipes.
+
+Enterprises should create an economic supply of ordinary resources and useful goods,
+not replace mining, exploration, boss progression or rare loot acquisition.
