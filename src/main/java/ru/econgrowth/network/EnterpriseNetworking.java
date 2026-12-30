@@ -45,6 +45,32 @@ public final class EnterpriseNetworking {
         PayloadTypeRegistry.playC2S().register(
                 EnterprisePayloads.ProcurementSettingsRequest.ID,
                 EnterprisePayloads.ProcurementSettingsRequest.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                EnterprisePayloads.AutoSaleSettingsRequest.ID,
+                EnterprisePayloads.AutoSaleSettingsRequest.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.AutoSaleSettingsRequest.ID,
+                (payload, context) -> {
+                    var player = context.player();
+                    var enterpriseId = parseUuid(payload.enterpriseId());
+                    if (enterpriseId == null) {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                "Не удалось определить предприятие для настройки автопродажи."), false);
+                        return;
+                    }
+                    EconomyState economy = EconomyState.get(player.getServer());
+                    var settings = new ru.econgrowth.economy.enterprise.EnterpriseAutoSaleSettings(
+                            payload.enabled(), payload.reservePerGood(), payload.maximumItemsPerCycle());
+                    if (!economy.setAutoSaleSettings(player.getUuid(), enterpriseId, settings)) {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                "Настройки автопродажи не изменены: предприятие не найдено или принадлежит другому игроку."), false);
+                    } else {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                payload.enabled() ? "Автопродажа включена." : "Автопродажа выключена."), false);
+                    }
+                    ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(),
+                                    player.getServer().getOverworld().getTime())));
+                });
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.ProcurementSettingsRequest.ID,
                 (payload, context) -> {
                     var player = context.player();
