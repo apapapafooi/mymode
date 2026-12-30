@@ -2,7 +2,7 @@ package ru.econgrowth.economy.enterprise;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import ru.econgrowth.economy.money.Money;
 
@@ -11,9 +11,12 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// Requires Fabric's launched Minecraft runtime; keep out of plain JUnit.
-@Disabled("Requires Fabric GameTest runtime; not a plain unit test")
 class EnterpriseProductionServiceTest {
+    @BeforeAll
+    static void bootstrapMinecraftRegistries() {
+        MinecraftTestBootstrap.initialize();
+    }
+
     private static EnterpriseRecipe breadRecipe() {
         return new EnterpriseRecipe("econgrowth:bread_batch",
                 List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
@@ -81,6 +84,18 @@ class EnterpriseProductionServiceTest {
         assertEquals(before.get(0), warehouse.getStack(0));
         assertEquals(3, warehouse.count(new ItemStack(Items.WHEAT)));
         assertEquals(0, warehouse.count(new ItemStack(Items.BREAD)));
+    }
+
+    @Test
+    void previewValidatesWithoutMutatingWarehouseOrCharging() {
+        EnterpriseWarehouse warehouse = new EnterpriseWarehouse(2);
+        warehouse.insert(new ItemStack(Items.WHEAT, 3));
+        var before = warehouse.snapshot();
+
+        var result = EnterpriseProductionService.preview(warehouse, breadRecipe());
+
+        assertTrue(result.accepted());
+        assertEquals(before, warehouse.snapshot());
     }
 
     @Test
