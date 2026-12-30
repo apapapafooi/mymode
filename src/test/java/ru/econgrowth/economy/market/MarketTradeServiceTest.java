@@ -95,6 +95,22 @@ class MarketTradeServiceTest {
     }
 
     @Test
+    void enterpriseSaleUsesItsOwnTurnoverCategory() {
+        Ledger ledger = ledger(0);
+        RollingTurnover turnover = new RollingTurnover(10);
+        turnover.recordSuccessful(RollingTurnover.Category.MANUAL_MARKET_SALE, 10, Money.of(900));
+        MarketPeriod market = new MarketPeriod(Map.of("minecraft:wheat", 10L), Money.of(500));
+
+        MarketTradeService.SaleResult result = MarketTradeService.sellEnterpriseGoods(
+                ledger, turnover, SELLER, market, "minecraft:wheat", 2, Money.of(10), policy(), 10);
+
+        assertTrue(result.accepted());
+        assertEquals(Money.of(20), turnover.turnover(RollingTurnover.Category.ENTERPRISE_DIRECT_SALE));
+        assertEquals(Money.of(900), turnover.turnover(RollingTurnover.Category.MANUAL_MARKET_SALE));
+        assertEquals(Money.of(19), result.netProceeds());
+    }
+
+    @Test
     void rejectsUnknownSellerWithoutMutatingMarket() {
         Ledger ledger = new Ledger();
         RollingTurnover turnover = new RollingTurnover(10);
