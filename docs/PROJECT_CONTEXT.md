@@ -1,6 +1,6 @@
 # EconGrowth 2.0 — Project Context
 
-> Durable handoff document and source of truth for explicitly accepted project decisions. Proposals and unresolved questions are marked separately. Updated 2026-12-30.
+> Durable handoff document and source of truth for explicitly accepted project decisions. Proposals and unresolved questions are marked separately. Updated 2026-12-31.
 
 ## 1. Project overview
 
