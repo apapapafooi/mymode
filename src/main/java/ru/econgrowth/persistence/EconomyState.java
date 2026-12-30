@@ -276,8 +276,8 @@ public final class EconomyState extends PersistentState {
      */
     public MarketTradeService.SaleResult sellEnterpriseWarehouseGoods(
             UUID ownerId, UUID enterpriseId, ItemStack prototype, String goodId,
-            long quantity, MarketPriceBook priceBook, CommissionPolicy commissionPolicy,
-            long inGameDay) {
+            long quantity, GoodCatalog catalog, MarketPriceBook priceBook,
+            CommissionPolicy commissionPolicy, long inGameDay) {
         java.util.Objects.requireNonNull(prototype, "prototype");
         java.util.Objects.requireNonNull(commissionPolicy, "commissionPolicy");
         if (quantity <= 0 || quantity > Integer.MAX_VALUE) {
@@ -292,6 +292,13 @@ public final class EconomyState extends PersistentState {
         if (marketPeriod == null) {
             return MarketTradeService.SaleResult.rejected(
                     MarketTradeService.Rejection.MARKET_UNAVAILABLE);
+        }
+        if (catalog == null || goodId == null
+                || catalog.findGood(goodId).filter(definition ->
+                        definition.itemId().equals(Registries.ITEM.getId(prototype.getItem()).toString()))
+                        .isEmpty()) {
+            return MarketTradeService.SaleResult.rejected(
+                    MarketTradeService.Rejection.INVALID_REQUEST);
         }
         java.util.Optional<ru.econgrowth.economy.market.MarketQuote> quote =
                 priceBook == null ? java.util.Optional.empty() : priceBook.quote(goodId);
