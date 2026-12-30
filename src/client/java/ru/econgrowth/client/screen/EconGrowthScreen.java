@@ -662,7 +662,7 @@ public final class EconGrowthScreen extends Screen {
             int displayedLines = 0;
             for (String rawLine : lines) {
                 if (rawLine.isBlank() || rawLine.startsWith("ID: ")
-                        || rawLine.startsWith("WAREHOUSE_") || displayedLines >= 5) continue;
+                        || rawLine.startsWith("WAREHOUSE_") || rawLine.startsWith("PROCUREMENT") || displayedLines >= 6) continue;
                 String line = this.textRenderer.trimToWidth(rawLine, width - 64);
                 int color = displayedLines == 0 ? 0xFFE7C879
                         : rawLine.startsWith("Статус: работает") ? 0xFF8FD3A7
