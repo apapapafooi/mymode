@@ -202,6 +202,79 @@ public final class EconomyState extends PersistentState {
         markEnterpriseScheduleChanged();
     }
 
+    /**
+     * Purchases a data-pack-defined enterprise using the owner's personal
+     * account. The enterprise and its warehouse are created as one rollback-
+     * protected server-thread operation.
+     */
+    public EnterprisePurchaseResult purchaseEnterprise(UUID ownerId, String definitionId, long worldTime) {
+        java.util.Objects.requireNonNull(ownerId, "ownerId");
+        java.util.Objects.requireNonNull(definitionId, "definitionId");
+        if (worldTime < 0) return new EnterprisePurchaseResult(
+                EnterprisePurchaseStatus.INVALID_REQUEST, null);
+
+        var definition = ru.econgrowth.economy.enterprise.EnterpriseDefinitionCatalog
+                .global().find(definitionId);
+        if (definition.isEmpty()
+                || ru.econgrowth.economy.enterprise.EnterpriseRecipeCatalog.global()
+                .find(definitionId).isEmpty()) {
+            return new EnterprisePurchaseResult(EnterprisePurchaseStatus.NOT_AVAILABLE, null);
+        }
+
+        AccountId account = accountId(ownerId);
+        if (!ledger.hasAccount(account)) {
+            return new EnterprisePurchaseResult(EnterprisePurchaseStatus.ACCOUNT_NOT_READY, null);
+        }
+        Money cost = definition.get().purchaseCost();
+        if (ledger.balanceOf(account).compareTo(cost) < 0) {
+            return new EnterprisePurchaseResult(EnterprisePurchaseStatus.INSUFFICIENT_FUNDS, null);
+        }
+
+        UUID enterpriseId = UUID.randomUUID();
+        EnterpriseState enterprise;
+        try {
+            enterprise = new EnterpriseState(
+                    enterpriseId, ownerId, definition.get().id(), 1,
+                    definition.get().initialCycleDurationTicks(),
+                    definition.get().initialOutputMultiplierBasisPoints(), worldTime);
+        } catch (IllegalArgumentException | ArithmeticException exception) {
+            return new EnterprisePurchaseResult(EnterprisePurchaseStatus.INVALID_DEFINITION, null);
+        }
+
+        if (!ledger.debit(account, cost)) {
+            return new EnterprisePurchaseResult(EnterprisePurchaseStatus.INSUFFICIENT_FUNDS, null);
+        }
+        try {
+            enterprises.add(enterprise);
+            if (!installEnterpriseWarehouse(ownerId, enterpriseId, definition.get().warehouseSlots())) {
+                throw new IllegalStateException("Could not install enterprise warehouse");
+            }
+        } catch (RuntimeException exception) {
+            enterprises.removeOwned(ownerId, enterpriseId);
+            enterpriseWarehouses.remove(enterpriseId);
+            ledger.credit(account, cost);
+            markDirty();
+            throw exception;
+        }
+        markEnterpriseScheduleChanged();
+        return new EnterprisePurchaseResult(EnterprisePurchaseStatus.PURCHASED, enterpriseId);
+    }
+
+    public enum EnterprisePurchaseStatus {
+        PURCHASED,
+        NOT_AVAILABLE,
+        ACCOUNT_NOT_READY,
+        INSUFFICIENT_FUNDS,
+        INVALID_DEFINITION,
+        INVALID_REQUEST
+    }
+
+    public record EnterprisePurchaseResult(EnterprisePurchaseStatus status, UUID enterpriseId) {
+        public boolean purchased() {
+            return status == EnterprisePurchaseStatus.PURCHASED;
+        }
+    }
+
 
     /**
      * Installs a real ItemStack warehouse for an owned enterprise.
