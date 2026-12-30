@@ -54,7 +54,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 14;
+    private static final int DATA_VERSION = 15;
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
     public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
@@ -803,7 +803,7 @@ public final class EconomyState extends PersistentState {
                     EnterpriseInternalSupplyStatus.DESTINATION_NOT_FOUND);
         }
         var supplySettings = procurementSettings(ownerId, destinationEnterpriseId);
-        if (!supplySettings.enabled()) {
+        if (!supplySettings.internalSupplyEnabled()) {
             return new EnterpriseInternalSupplyResult(0, 0,
                     EnterpriseInternalSupplyStatus.DISABLED);
         }
@@ -1591,6 +1591,7 @@ public final class EconomyState extends PersistentState {
             NbtCompound setting = new NbtCompound();
             setting.putString("enterprise_id", entry.getKey().toString());
             setting.putBoolean("enabled", entry.getValue().enabled());
+            setting.putBoolean("internal_supply_enabled", entry.getValue().internalSupplyEnabled());
             setting.putLong("maximum_spend", entry.getValue().maximumSpendPerCycle().units());
             setting.putInt("target_cycles", entry.getValue().targetCycles());
             procurementEntries.add(setting);
@@ -1917,8 +1918,11 @@ public final class EconomyState extends PersistentState {
                     UUID enterpriseId = UUID.fromString(entry.getString("enterprise_id"));
                     long maximumSpend = entry.getLong("maximum_spend");
                     int targetCycles = entry.getInt("target_cycles");
+                    boolean marketProcurementEnabled = entry.getBoolean("enabled");
+                    boolean internalSupplyEnabled = version >= 15
+                            ? entry.getBoolean("internal_supply_enabled") : marketProcurementEnabled;
                     var setting = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
-                            entry.getBoolean("enabled"), Money.of(maximumSpend), targetCycles);
+                            marketProcurementEnabled, internalSupplyEnabled, Money.of(maximumSpend), targetCycles);
                     if (state.enterprises.find(enterpriseId).isEmpty() || maximumSpend < 0
                             || state.procurementSettings.putIfAbsent(enterpriseId, setting) != null) {
                         throw new IllegalStateException("Invalid or duplicate enterprise procurement setting");
