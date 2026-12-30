@@ -80,6 +80,7 @@ public final class EnterpriseRecipeDataLoader {
                     JsonObject ingredient = element.getAsJsonObject();
                     Item item = resolveItem(requiredString(ingredient, "item"));
                     int count = requiredPositiveInt(ingredient, "count");
+                    validateWarehouseQuantity(item, count, "input");
                     inputs.add(new EnterpriseRecipe.Ingredient(new ItemStack(item), count));
                 }
 
@@ -93,6 +94,7 @@ public final class EnterpriseRecipeDataLoader {
                     }
                     Item item = resolveItem(itemId);
                     int count = requiredPositiveInt(output, "count");
+                    validateWarehouseQuantity(item, count, "output");
                     outputs.add(new ItemStack(item, count));
                 }
 
@@ -147,6 +149,14 @@ public final class EnterpriseRecipeDataLoader {
             throw new IllegalArgumentException("Invalid positive integer field: " + key);
         }
         return (int) value;
+    }
+
+    private static void validateWarehouseQuantity(Item item, int quantity, String role) {
+        long maximum = (long) item.getMaxCount() * 256L;
+        if (quantity > maximum) {
+            throw new IllegalArgumentException(
+                    "Recipe " + role + " quantity exceeds maximum warehouse capacity for " + item);
+        }
     }
 
     private static JsonArray requiredArray(JsonObject json, String key) {
