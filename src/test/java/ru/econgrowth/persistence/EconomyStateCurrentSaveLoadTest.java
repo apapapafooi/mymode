@@ -89,6 +89,28 @@ class EconomyStateCurrentSaveLoadTest {
     }
 
     @Test
+    void versionSeventeenProcurementDefaultsDonorReserveToOneCycle() {
+        RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
+        EconomyState original = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000270");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000271");
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        original.setProcurementSettings(ownerId, enterpriseId,
+                new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
+                        true, true, Money.of(250), 2, null, false));
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        saved.putInt("data_version", 17);
+        NbtList settings = saved.getList("enterprise_procurement", NbtElement.COMPOUND_TYPE);
+        settings.getCompound(0).remove("donor_reserve_cycles");
+
+        var restored = EconomyState.fromNbt(saved, registries)
+                .procurementSettings(ownerId, enterpriseId);
+        assertFalse(restored.fallbackSourcesEnabled());
+        assertEquals(1, restored.donorReserveCycles());
+    }
+
+    @Test
     void legacyProcurementSettingKeepsBothOldSupplyPathsEnabled() {
         RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
         EconomyState original = new EconomyState();
