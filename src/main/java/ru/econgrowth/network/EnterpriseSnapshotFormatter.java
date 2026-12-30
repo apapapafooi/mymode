@@ -47,13 +47,13 @@ final class EnterpriseSnapshotFormatter {
                     .append(" • резерв ").append(autoSale.reservePerGood())
                     .append(" • лимит ").append(autoSale.maximumItemsPerCycle()).append(" предметов за цикл");
             var businessStats = economy.enterpriseBusinessStats(ownerId, enterprise.id());
-            block.append("\\nФинансы за всё время: циклов ").append(businessStats.completedCycles())
+            block.append("\nФинансы за всё время: циклов ").append(businessStats.completedCycles())
                     .append(" • произведено ").append(businessStats.producedItems())
                     .append(" • продано ").append(businessStats.soldItems())
-                    .append("\\nЗатраты: производство ")
+                    .append("\nЗатраты: производство ")
                     .append(formatMoney(businessStats.productionCostUnits()))
                     .append(" + закупки ").append(formatMoney(businessStats.procurementCostUnits()))
-                    .append("\\nПродажи: ").append(formatMoney(businessStats.grossSalesUnits()))
+                    .append("\nПродажи: ").append(formatMoney(businessStats.grossSalesUnits()))
                     .append(" • комиссия ").append(formatMoney(businessStats.commissionUnits()))
                     .append(" • результат ").append(formatSignedMoney(businessStats.netResultUnits()));
             var latestProcurement = economy.procurementEvents(ownerId, enterprise.id(), 1);
