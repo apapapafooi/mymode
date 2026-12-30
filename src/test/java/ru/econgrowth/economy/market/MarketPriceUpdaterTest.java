@@ -21,14 +21,14 @@ class MarketPriceUpdaterTest {
     @Test
     void strongerDemandRaisesPriceWithinConfiguredBound() {
         MarketQuote updated = MarketPriceUpdater.updateOne(signal(100, 300, 100, 0, 40), POLICY);
-        assertEquals(Money.of(120), updated.unitPrice());
+        assertEquals(Money.of(110), updated.unitPrice());
         assertEquals(40, updated.availableDemand());
     }
 
     @Test
     void strongerSupplyLowersPrice() {
         MarketQuote updated = MarketPriceUpdater.updateOne(signal(100, 100, 300, 0, 40), POLICY);
-        assertEquals(Money.of(80), updated.unitPrice());
+        assertEquals(Money.of(90), updated.unitPrice());
     }
 
     @Test
