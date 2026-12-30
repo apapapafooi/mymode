@@ -25,6 +25,17 @@ This section supersedes earlier historical Beta-1 scope snapshots below.
 
 Earlier references to three enterprises, eight goods, or a smaller Beta-1 catalogue are historical implementation checkpoints, not the current release content.
 
+### Enterprise operating specializations — implemented
+
+- Every enterprise unlocks operating specializations after reaching level 2.
+- Standard keeps base output and operating cost.
+- Expansion produces 25% more output and increases per-cycle operating cost by 30%.
+- Economy keeps base output and reduces per-cycle operating cost by 25%.
+- Quality produces 10% more output and increases per-cycle operating cost by 5%.
+- Effects are applied to real recipe output and the actual charged production cost; market prices are not artificially changed.
+- First profile selection costs 12 coins; each later reconfiguration costs 18 coins. The selected profile is owner-scoped and saved with the world.
+- Existing saves without specialization data default to Standard. Server validation enforces ownership, level unlock and available balance.
+
 ## 2. Roles and workflow
 
 - User: project owner and tester.
