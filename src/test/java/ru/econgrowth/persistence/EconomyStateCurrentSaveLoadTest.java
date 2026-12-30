@@ -1,6 +1,8 @@
 package ru.econgrowth.persistence;
 
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtElement;
 import net.minecraft.registry.RegistryWrapper;
 import org.junit.jupiter.api.Test;
 import ru.econgrowth.economy.commission.RollingTurnover;
@@ -56,5 +58,39 @@ class EconomyStateCurrentSaveLoadTest {
         var warehouse = restored.enterpriseWarehouse(ownerId, enterpriseId).orElseThrow();
         assertEquals(18, warehouse.slotCount());
         assertTrue(warehouse.snapshot().stream().allMatch(net.minecraft.item.ItemStack::isEmpty));
+    }
+
+    @Test
+    void currentSaveRejectsWarehouseEntriesForMissingEnterprises() {
+        RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
+        EconomyState original = new EconomyState();
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        NbtList warehouses = saved.getList("enterprise_warehouses", NbtElement.COMPOUND_TYPE);
+        NbtCompound orphan = new NbtCompound();
+        orphan.putString("enterprise_id", "00000000-0000-0000-0000-000000000204");
+        NbtList slots = new NbtList();
+        slots.add(new NbtCompound());
+        orphan.put("slots", slots);
+        warehouses.add(orphan);
+        saved.put("enterprise_warehouses", warehouses);
+
+        assertThrows(IllegalStateException.class, () -> EconomyState.fromNbt(saved, registries));
+    }
+
+    @Test
+    void currentSaveRejectsDuplicateWarehouseEntries() {
+        RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
+        EconomyState original = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000205");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000206");
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        assertTrue(original.installEnterpriseWarehouse(ownerId, enterpriseId, 9));
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        NbtList warehouses = saved.getList("enterprise_warehouses", NbtElement.COMPOUND_TYPE);
+        warehouses.add(warehouses.getCompound(0).copy());
+        saved.put("enterprise_warehouses", warehouses);
+
+        assertThrows(IllegalStateException.class, () -> EconomyState.fromNbt(saved, registries));
     }
 }
