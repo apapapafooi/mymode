@@ -20,6 +20,11 @@ public final class EnterpriseRecipe {
         if (inputs.isEmpty() || outputs.isEmpty()) {
             throw new IllegalArgumentException("Enterprise recipes need inputs and outputs");
         }
+        // A warehouse has at most 256 slots; larger recipe lists add unbounded
+        // per-cycle work while being impossible to represent in one warehouse.
+        if (inputs.size() > 256 || outputs.size() > 256) {
+            throw new IllegalArgumentException("Enterprise recipes cannot exceed 256 input or output entries");
+        }
         this.inputs = List.copyOf(inputs);
         List<ItemStack> copiedOutputs = new ArrayList<>(outputs.size());
         for (ItemStack output : outputs) {
