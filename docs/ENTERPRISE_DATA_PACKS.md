@@ -19,7 +19,7 @@ The current bundled data pack includes these additional production profiles:
 | econgrowth:paper_mill | 12 sugar cane | 12 paper |
 | econgrowth:stoneworks | 8 stone | 8 stone bricks |
 
-Each has a corresponding definition in `data/econgrowth/enterprises` and a production profile in `data/econgrowth/enterprise_recipes`. These are ordinary-resource processing chains; the existing server-side output safety policy still rejects progression-skipping items. The five processed outputs are also registered as tradable market goods, with scheduled demand, bounded price policies and deterministic event modifiers.
+Each has a corresponding definition in `data/econgrowth/enterprises` and a production profile in `data/econgrowth/enterprise_recipes`. These are ordinary-resource processing chains; the existing server-side output safety policy still rejects progression-skipping items. The five processed outputs and four common factory inputs (clay balls, sand, coal and sugar cane) are registered as tradable market goods, with scheduled demand, bounded price policies and deterministic event modifiers. This lets the existing automatic procurement system purchase the new production inputs from the global market.
 
 ## Schema
 
