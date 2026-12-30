@@ -75,6 +75,8 @@ final class EnterpriseSnapshotFormatter {
                     .append(" • маржа ")
                     .append(String.format(java.util.Locale.ROOT, "%+.2f%%",
                             businessStats.netMarginBasisPoints() / 100.0));
+            block.append("\\nРекомендация: ")
+                    .append(operatingAdvice(enterprise, businessStats));
             block.append("\nBUSINESS_SUMMARY").append((char) 9)
                     .append(businessStats.completedCycles()).append((char) 9)
                     .append(businessStats.producedItems()).append((char) 9)
@@ -177,7 +179,34 @@ final class EnterpriseSnapshotFormatter {
         }
     }
 
-    private static String formatMoney(long units) {
+
+    private static String operatingAdvice(
+            EnterpriseState.Snapshot enterprise,
+            ru.econgrowth.economy.enterprise.EnterpriseBusinessStats stats) {
+        if (stats.completedCycles() == 0) {
+            return "соберите статистику после первых производственных циклов";
+        }
+        if (enterprise.status() == EnterpriseState.Status.STOPPED) {
+            return switch (enterprise.stopReason()) {
+                case MISSING_INPUTS -> "пополните склад или настройте автоматическое снабжение";
+                case OUTPUT_FULL -> "освободите склад или настройте автопродажу";
+                case INSUFFICIENT_FUNDS -> "проверьте расходы и доступный баланс";
+                case WAITING_FOR_RESUME -> "модернизация завершена — запустите производство";
+                case DISABLED -> "запустите предприятие, когда будете готовы";
+            };
+        }
+        if (stats.netResultUnits() < 0) {
+            return "операция пока убыточна — проверьте закупочные цены, расходы и тариф продажи";
+        }
+        if (stats.netMarginBasisPoints() < 1_000) {
+            return "низкая маржа — попробуйте снизить расходы или изменить объём автозакупки";
+        }
+        if (stats.netMarginBasisPoints() >= 3_000) {
+            return "прибыльность высокая — рассмотрите расширение или модернизацию";
+        }
+        return "сохраняйте текущий режим и следите за спросом рынка";
+    }
+\n    private static String formatMoney(long units) {
         return String.format(java.util.Locale.ROOT, "%.2f", units / 100.0);
     }
 
