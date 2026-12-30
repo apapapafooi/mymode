@@ -2,5 +2,10 @@
   "key.econgrowth.open_menu": "Открыть меню EconGrowth",
   "category.econgrowth": "EconGrowth",
   "message.econgrowth.enterprise_resumed": "Предприятие %s возобновило производство.",
-  "message.econgrowth.enterprise_upgrade_complete": "Модернизация предприятия %s завершена."
+  "message.econgrowth.enterprise_upgrade_complete": "Модернизация предприятия %s завершена.",
+  "message.econgrowth.enterprise_stopped": "Предприятие %s остановлено: %s",
+  "message.econgrowth.enterprise_reason.missing_inputs": "не хватает ресурсов для производства",
+  "message.econgrowth.enterprise_reason.output_full": "склад заполнен",
+  "message.econgrowth.enterprise_reason.insufficient_funds": "недостаточно средств",
+  "message.econgrowth.enterprise_reason.unavailable": "производство недоступно"
 }
