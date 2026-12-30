@@ -235,3 +235,12 @@ For every issue, send:
 - Added current-version NBT round-trip coverage for player balance, persisted starter-grant ledger, rolling turnover day/category total, market period index, and market demand/supply signals.
 - Beta-1 JAR artifact `18268358653` verified: 264,512 bytes; SHA-256 `e0a0e119fa2f05d71a1a344bd9d14f4ed8785f0277063d17eea660e542fa477d`; archive integrity passes and `fabric.mod.json` is present.
 - Manual real-world save/reload, multiplayer and datapack reload checks remain outstanding.
+
+
+### CI checkpoint — 2026-12-30 (real warehouse item-stack save/load)
+
+- Verified successful GitHub Actions run `52819797202`, commit `dd0ecb1cb5157515692d77f9c321333dd33bf310`; the shared Minecraft registry bootstrap prerequisite also passed in run `52819789896`.
+- JUnit XML report artifact `18269558051`: 152 tests executed, 0 skipped, 0 failures, 0 errors.
+- Added a current-version NBT round-trip test using the initialized Minecraft item registry and real `Items.WHEAT` / `Items.BREAD` stacks. The test stores 23 wheat and 7 bread in an enterprise warehouse, serializes the world economy state, reloads it, and asserts both exact item counts.
+- Beta-1 JAR artifact `18268374168` downloaded and checked: `econgrowth-0.1.0-beta.jar`, 264,525 bytes; ZIP integrity passes; SHA-256 `13d526f7f59af244a0f21af3238755dad723541b96bdd6d1133d9419eacd7d0e`. Metadata confirms mod id `econgrowth`, version `0.1.0-beta`, Minecraft `~1.21.1`, Fabric Loader `>=0.16.9`, and Java `>=21`.
+- This confirms automated real-item NBT round-trip coverage and package integrity. Full real-world save/reload, datapack reload, GUI responsiveness and gameplay acceptance still require the in-game checklist above.
