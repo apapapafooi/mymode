@@ -1,10 +1,7 @@
 package ru.econgrowth.persistence;
 
-import net.minecraft.Bootstrap;
-import net.minecraft.SharedConstants;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryWrapper;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import ru.econgrowth.economy.commission.RollingTurnover;
 import ru.econgrowth.economy.money.Money;
@@ -15,12 +12,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 class EconomyStateCurrentSaveLoadTest {
-    @BeforeAll
-    static void bootstrapMinecraftRegistries() {
-        SharedConstants.createGameVersion();
-        Bootstrap.initialize();
-    }
-
     @Test
     void currentSaveRestoresBalancesGrantLedgerTurnoverAndMarketSignals() {
         RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
