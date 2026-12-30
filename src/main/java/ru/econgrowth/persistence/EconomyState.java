@@ -194,7 +194,21 @@ public final class EconomyState extends PersistentState {
                 }));
         nbt.put("turnover", turnoverEntries);
 
-        if (marketPriceSnapshot != null) {\n            nbt.putLong("market_price_revision", marketPriceSnapshot.revision());\n            NbtList quotes = new NbtList();\n            for (ru.econgrowth.economy.market.MarketQuote quote : marketPriceSnapshot.quotes()) {\n                NbtCompound entry = new NbtCompound();\n                entry.putString("good_id", quote.goodId());\n                entry.putLong("unit_price", quote.unitPrice().units());\n                entry.putLong("available_demand", quote.availableDemand());\n                quotes.add(entry);\n            }\n            nbt.put("market_price_quotes", quotes);\n            nbt.putBoolean("market_price_book_present", true);\n        }\n\n        if (marketPeriod != null) {
+        if (marketPriceSnapshot != null) {
+            nbt.putLong("market_price_revision", marketPriceSnapshot.revision());
+            NbtList quotes = new NbtList();
+            for (ru.econgrowth.economy.market.MarketQuote quote : marketPriceSnapshot.quotes()) {
+                NbtCompound entry = new NbtCompound();
+                entry.putString("good_id", quote.goodId());
+                entry.putLong("unit_price", quote.unitPrice().units());
+                entry.putLong("available_demand", quote.availableDemand());
+                quotes.add(entry);
+            }
+            nbt.put("market_price_quotes", quotes);
+            nbt.putBoolean("market_price_book_present", true);
+        }
+
+        if (marketPeriod != null) {
             MarketPeriod.Snapshot marketSnapshot = marketPeriod.snapshot();
             nbt.putLong("market_cash_remaining", marketSnapshot.remainingCashBudget().units());
             NbtList marketDemand = new NbtList();
@@ -269,7 +283,31 @@ public final class EconomyState extends PersistentState {
             }
         }
 
-        if (version >= 4 && nbt.getBoolean("market_price_book_present")) {\n            long revision = nbt.getLong("market_price_revision");\n            NbtList quoteEntries = nbt.getList("market_price_quotes", NbtElement.COMPOUND_TYPE);\n            java.util.List<ru.econgrowth.economy.market.MarketQuote> quotes = new java.util.ArrayList<>();\n            java.util.Set<String> seenGoods = new java.util.HashSet<>();\n            for (int i = 0; i < quoteEntries.size(); i++) {\n                NbtCompound entry = quoteEntries.getCompound(i);\n                String goodId = entry.getString("good_id");\n                long unitPrice = entry.getLong("unit_price");\n                long demand = entry.getLong("available_demand");\n                if (goodId.isBlank() || !goodId.contains(":") || unitPrice <= 0 || demand < 0\n                        || !seenGoods.add(goodId)) {\n                    throw new IllegalStateException("Invalid persisted market quote");\n                }\n                quotes.add(new ru.econgrowth.economy.market.MarketQuote(\n                        goodId, Money.of(unitPrice), demand));\n            }\n            try {\n                state.marketPriceSnapshot = new MarketPriceBook.Snapshot(revision, quotes);\n            } catch (IllegalArgumentException exception) {\n                throw new IllegalStateException("Invalid persisted market price book", exception);\n            }\n        }\n\n        if (version >= 3 && nbt.getBoolean("market_period_present")) {
+        if (version >= 4 && nbt.getBoolean("market_price_book_present")) {
+            long revision = nbt.getLong("market_price_revision");
+            NbtList quoteEntries = nbt.getList("market_price_quotes", NbtElement.COMPOUND_TYPE);
+            java.util.List<ru.econgrowth.economy.market.MarketQuote> quotes = new java.util.ArrayList<>();
+            java.util.Set<String> seenGoods = new java.util.HashSet<>();
+            for (int i = 0; i < quoteEntries.size(); i++) {
+                NbtCompound entry = quoteEntries.getCompound(i);
+                String goodId = entry.getString("good_id");
+                long unitPrice = entry.getLong("unit_price");
+                long demand = entry.getLong("available_demand");
+                if (goodId.isBlank() || !goodId.contains(":") || unitPrice <= 0 || demand < 0
+                        || !seenGoods.add(goodId)) {
+                    throw new IllegalStateException("Invalid persisted market quote");
+                }
+                quotes.add(new ru.econgrowth.economy.market.MarketQuote(
+                        goodId, Money.of(unitPrice), demand));
+            }
+            try {
+                state.marketPriceSnapshot = new MarketPriceBook.Snapshot(revision, quotes);
+            } catch (IllegalArgumentException exception) {
+                throw new IllegalStateException("Invalid persisted market price book", exception);
+            }
+        }
+
+        if (version >= 3 && nbt.getBoolean("market_period_present")) {
             long cashRemaining = nbt.getLong("market_cash_remaining");
             if (cashRemaining < 0) {
                 throw new IllegalStateException("Negative persisted market cash budget");
