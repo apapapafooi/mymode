@@ -106,4 +106,48 @@ class EconomyStateAutomaticProcurementTest {
                 .orElseThrow().count(new ItemStack(Items.WHEAT)));
         assertTrue(result.spent().compareTo(Money.of(5)) <= 0);
     }
+
+    @Test
+    void recordsMarketUnavailableReasonForPlayerJournal() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        economy.ensurePlayerAccount(owner);
+        economy.addEnterprise(new EnterpriseState(
+                enterpriseId, owner, "econgrowth:farm", 1, 12000L, 10000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 3));
+        assertTrue(economy.setProcurementSettings(owner, enterpriseId,
+                new EnterpriseProcurementSettings(true, Money.of(10), 2)));
+
+        var result = economy.procureEnterpriseInputs(owner, enterpriseId,
+                new EnterpriseRecipe("econgrowth:test_recipe",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))), 24_000L);
+
+        assertEquals(EconomyState.ProcurementStop.MARKET_UNAVAILABLE, result.stop());
+        var events = economy.procurementEvents(owner, enterpriseId, 3);
+        assertEquals(1, events.size());
+        assertEquals(24_000L, events.get(0).worldTime());
+        assertEquals(EconomyState.ProcurementStop.MARKET_UNAVAILABLE, events.get(0).stop());
+    }
+
+    @Test
+    void procurementJournalIsOwnerScoped() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID otherOwner = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        economy.addEnterprise(new EnterpriseState(
+                enterpriseId, owner, "econgrowth:farm", 1, 12000L, 10000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 3));
+        assertTrue(economy.setProcurementSettings(owner, enterpriseId,
+                new EnterpriseProcurementSettings(true, Money.of(10), 2)));
+        economy.procureEnterpriseInputs(owner, enterpriseId,
+                new EnterpriseRecipe("econgrowth:test_recipe",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))), 24_000L);
+
+        assertTrue(economy.procurementEvents(otherOwner, enterpriseId, 3).isEmpty());
+        assertEquals(1, economy.procurementEvents(owner, enterpriseId, 3).size());
+    }
 }
