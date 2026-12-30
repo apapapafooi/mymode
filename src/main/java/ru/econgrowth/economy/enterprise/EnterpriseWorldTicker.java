@@ -82,8 +82,9 @@ public final class EnterpriseWorldTicker {
                 }
 
                 if (task.type() == EnterpriseCycleScheduler.TaskType.RESUME_RETRY) {
-                    economy.procureEnterpriseInputs(
+                    EconomyState.EnterpriseProcurementResult procurement = economy.procureEnterpriseInputs(
                             enterprise.ownerId(), enterprise.id(), profile.get().recipe(), worldTime);
+                    notifyProcurement(server, enterprise, procurement);
                     EconomyState.EnterpriseResumeStatus status = economy.resumeEnterprise(
                             enterprise.ownerId(), enterprise.id(), profile.get().recipe(),
                             profile.get().cycleCost(), worldTime);
@@ -103,8 +104,9 @@ public final class EnterpriseWorldTicker {
                     continue;
                 }
 
-                economy.procureEnterpriseInputs(
-                        enterprise.ownerId(), enterprise.id(), profile.get().recipe());
+                EconomyState.EnterpriseProcurementResult procurement = economy.procureEnterpriseInputs(
+                        enterprise.ownerId(), enterprise.id(), profile.get().recipe(), worldTime);
+                notifyProcurement(server, enterprise, procurement);
                 EnterpriseProductionService.Result production = economy.completeDueEnterpriseCycle(
                         enterprise.ownerId(), enterprise.id(),
                         profile.get().recipe(), profile.get().cycleCost(), worldTime);
@@ -154,6 +156,44 @@ public final class EnterpriseWorldTicker {
         runtime.scheduler.schedule(enterprise.id(),
                 EnterpriseCycleScheduler.TaskType.RESUME_RETRY,
                 Math.addExact(worldTime, RETRY_DELAY_TICKS));
+    }
+
+    private static void notifyProcurement(
+            MinecraftServer server, EnterpriseState enterprise,
+            EconomyState.EnterpriseProcurementResult procurement) {
+        if (procurement.stop() == EconomyState.ProcurementStop.NONE
+                || procurement.stop() == EconomyState.ProcurementStop.DISABLED
+                || procurement.stop() == EconomyState.ProcurementStop.COOLDOWN) {
+            return;
+        }
+        var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
+        if (player == null) return;
+        String reason = switch (procurement.stop()) {
+            case NONE, DISABLED, COOLDOWN -> "";
+            case ENTERPRISE_NOT_FOUND -> "предприятие не найдено";
+            case MARKET_UNAVAILABLE -> "рынок недоступен";
+            case GOOD_NOT_TRADED -> "ресурс не торгуется";
+            case INVALID_TARGET -> "некорректный целевой запас";
+            case QUOTE_UNAVAILABLE -> "нет актуальной цены";
+            case SPEND_LIMIT -> "достигнут лимит расходов";
+            case MARKET_OUT_OF_STOCK -> "на рынке закончился товар";
+            case INSUFFICIENT_FUNDS -> "недостаточно средств";
+            case WAREHOUSE_FULL -> "склад заполнен";
+            case ACCOUNT_NOT_READY -> "счёт предприятия недоступен";
+            case PURCHASE_REJECTED -> "рынок отклонил закупку";
+        };
+        String message;
+        if (procurement.purchasedItems() > 0) {
+            message = "Автоснабжение: куплено " + procurement.purchasedItems()
+                    + " предметов за " + String.format(java.util.Locale.ROOT, "%.2f",
+                    procurement.spent().units() / 100.0) + " монет.";
+            if (procurement.stop() != EconomyState.ProcurementStop.NONE) {
+                message += " Не всё удалось закупить: " + reason + ".";
+            }
+        } else {
+            message = "Автоснабжение не выполнено: " + reason + ".";
+        }
+        player.sendMessage(Text.literal(message), false);
     }
 
     private static void notifyProductionStop(
