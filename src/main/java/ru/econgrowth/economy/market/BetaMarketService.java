@@ -64,13 +64,10 @@ public final class BetaMarketService {
         long worldTime = world.getTime();
         long currentPeriod = worldTime / PERIOD_TICKS;
 
-        if (economy.marketPriceSnapshot().isEmpty()) {
-            List<MarketQuote> initialQuotes = BALANCE.values().stream()
-                    .map(good -> new MarketQuote(good.id(), Money.of(good.basePriceUnits()),
-                            Math.multiplyExact(good.baseAllowance(), MARKET_VOLUME_SCALE)))
-                    .toList();
-            economy.replaceMarketPriceBook(new MarketPriceBook(0, GOODS, initialQuotes));
-        }
+        // Existing saves may contain an earlier, smaller commodity catalogue.
+        // Backfill new quotes and demand buckets without resetting player prices,
+        // consumed demand or the remaining shared cash budget.
+        ensureCurrentCatalogue(economy);
 
         if (economy.marketPeriod() == null) {
             economy.replaceMarketPeriod(new MarketPeriod(allowances(economy), marketBudget(economy)));
@@ -88,6 +85,57 @@ public final class BetaMarketService {
             // No offline catch-up: one fresh period is installed at the first live tick.
             advancePeriod(world, economy, currentPeriod);
         }
+    }
+
+    private static void ensureCurrentCatalogue(EconomyState economy) {
+        Map<String, Long> currentAllowances = allowances(economy);
+        MarketPeriod activePeriod = economy.marketPeriod();
+        Map<String, Long> activeDemand = activePeriod == null
+                ? currentAllowances : activePeriod.snapshotRemainingDemand();
+
+        var snapshot = economy.marketPriceSnapshot();
+        if (snapshot.isEmpty()) {
+            List<MarketQuote> initialQuotes = BALANCE.values().stream()
+                    .map(good -> new MarketQuote(good.id(), Money.of(good.basePriceUnits()),
+                            activeDemand.getOrDefault(good.id(), currentAllowances.get(good.id()))))
+                    .toList();
+            economy.replaceMarketPriceBook(new MarketPriceBook(0, GOODS, initialQuotes));
+        } else {
+            MarketPriceBook migrated = migratePriceBook(snapshot.get(), activeDemand, currentAllowances);
+            boolean changed = migrated.size() != snapshot.get().quotes().size()
+                    || migrated.all().stream().anyMatch(quote -> !snapshot.get().quotes().contains(quote));
+            if (changed) {
+                economy.replaceMarketPriceBook(migrated);
+            }
+        }
+
+        if (activePeriod != null) {
+            Map<String, Long> demand = new LinkedHashMap<>(activePeriod.snapshotRemainingDemand());
+            for (GoodBalance good : BALANCE.values()) {
+                demand.putIfAbsent(good.id(), currentAllowances.get(good.id()));
+            }
+            if (demand.size() != activePeriod.snapshotRemainingDemand().size()) {
+                economy.replaceMarketPeriod(new MarketPeriod(demand, activePeriod.remainingCashBudget()));
+            }
+        }
+    }
+
+    static MarketPriceBook migratePriceBook(
+            MarketPriceBook.Snapshot snapshot,
+            Map<String, Long> remainingDemand,
+            Map<String, Long> currentAllowances) {
+        Map<String, MarketQuote> merged = new LinkedHashMap<>();
+        for (MarketQuote quote : snapshot.quotes()) {
+            if (GOODS.findGood(quote.goodId()).isPresent()) {
+                merged.putIfAbsent(quote.goodId(), quote);
+            }
+        }
+        for (GoodBalance good : BALANCE.values()) {
+            merged.putIfAbsent(good.id(), new MarketQuote(
+                    good.id(), Money.of(good.basePriceUnits()),
+                    remainingDemand.getOrDefault(good.id(), currentAllowances.get(good.id()))));
+        }
+        return new MarketPriceBook(snapshot.revision(), GOODS, merged.values());
     }
 
     private static void advancePeriod(ServerWorld world, EconomyState economy, long periodIndex) {
