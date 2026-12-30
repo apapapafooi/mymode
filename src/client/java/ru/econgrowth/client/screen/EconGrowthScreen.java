@@ -860,6 +860,8 @@ public final class EconGrowthScreen extends Screen {
                 if (rawLine.isBlank() || rawLine.startsWith("ID: ")
                         || rawLine.startsWith("WAREHOUSE_") || rawLine.startsWith("PROCUREMENT")
                         || rawLine.startsWith("INTERNAL_SUPPLY") || rawLine.startsWith("INTERNAL_SOURCE")
+                        || rawLine.startsWith("INTERNAL_FALLBACK") || rawLine.startsWith("DONOR_RESERVE")
+                        || rawLine.startsWith("DIRECT_SALE_TARIFF")
                         || rawLine.startsWith("AUTO_SALE") || rawLine.startsWith("BUSINESS_SUMMARY")
                         || rawLine.startsWith("Финансы за всё время:") || rawLine.startsWith("Затраты:")
                         || rawLine.startsWith("Продажи:") || rawLine.startsWith("Закупки:")
