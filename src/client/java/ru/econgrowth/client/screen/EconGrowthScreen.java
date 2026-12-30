@@ -804,7 +804,7 @@ public final class EconGrowthScreen extends Screen {
                 }
             }
         }
-        if ((button == 0 || button == 1) && section == Section.ENTERPRISES
+        if (button == 0 && section == Section.ENTERPRISES
                 && this.client != null && this.client.getNetworkHandler() != null) {
             int panelWidth = panelWidth();
             int left = (this.width - panelWidth) / 2;
@@ -838,13 +838,8 @@ public final class EconGrowthScreen extends Screen {
                         quantity = 0;
                     }
                     if (quantity > 0 && quantity <= 1_000_000) {
-                        if (button == 0) {
-                            ClientPlayNetworking.send(new EnterprisePayloads.WarehouseSalePreviewRequest(
-                                    enterpriseId.get().toString(), itemId, quantity));
-                        } else {
-                            ClientPlayNetworking.send(new EnterprisePayloads.WarehouseSaleRequest(
-                                    enterpriseId.get().toString(), itemId, quantity));
-                        }
+                        ClientPlayNetworking.send(new EnterprisePayloads.WarehouseSalePreviewRequest(
+                                enterpriseId.get().toString(), itemId, quantity));
                     }
                     return true;
                 } catch (NumberFormatException ignored) {
