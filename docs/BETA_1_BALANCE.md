@@ -14,7 +14,7 @@ Primary mode: singleplayer / world-persistent simulation
 
 ## 2. Beta market
 
-The expanded market trades seventeen goods defined in `CoreGoodCatalog`. The original eight retain their Beta-1 prices; five processed goods and four common factory inputs extend the production economy.
+The release market trades all 42 ordinary goods defined in `CoreGoodCatalog`. The original eight retain their Beta-1 prices; additional raw resources, factory inputs and processed goods support the expanded production catalogue.
 
 | Good | Base price | Demand per 10-minute period | Price floor | Price ceiling |
 |---|---:|---:|---:|---:|
@@ -35,6 +35,31 @@ The expanded market trades seventeen goods defined in `CoreGoodCatalog`. The ori
 | Sand | 0.40 | 2,000 | 0.22 | 0.50 |
 | Coal | 1.20 | 2,000 | 0.66 | 1.50 |
 | Sugar cane | 0.90 | 1,600 | 0.49 | 1.12 |
+| Raw iron | 2.00 | 240 | 1.10 | 2.50 |
+| Raw copper | 1.20 | 240 | 0.66 | 1.50 |
+| Raw gold | 8.50 | 120 | 4.67 | 10.62 |
+| Gold ingot | 12.50 | 120 | 6.87 | 15.62 |
+| Cocoa beans | 1.50 | 600 | 0.82 | 1.87 |
+| Sugar | 2.00 | 1,000 | 1.10 | 2.50 |
+| Cookie | 1.50 | 900 | 0.82 | 1.87 |
+| Raw beef | 3.50 | 600 | 1.92 | 4.37 |
+| Cooked beef | 5.00 | 500 | 2.75 | 6.25 |
+| Raw cod | 2.50 | 800 | 1.37 | 3.12 |
+| Cooked cod | 3.80 | 700 | 2.09 | 4.75 |
+| White wool | 2.00 | 400 | 1.10 | 2.50 |
+| White carpet | 2.50 | 400 | 1.37 | 3.12 |
+| Brick | 1.00 | 1,000 | 0.55 | 1.25 |
+| Flower pot | 6.00 | 300 | 3.30 | 7.50 |
+| Leather | 4.00 | 500 | 2.20 | 5.00 |
+| Book | 18.00 | 300 | 9.90 | 22.50 |
+| Red mushroom | 0.80 | 600 | 0.44 | 1.00 |
+| Brown mushroom | 0.80 | 600 | 0.44 | 1.00 |
+| Bowl | 0.30 | 1,000 | 0.16 | 0.37 |
+| Mushroom stew | 3.50 | 500 | 1.92 | 4.37 |
+| Egg | 0.70 | 1,000 | 0.38 | 0.87 |
+| Pumpkin | 2.00 | 600 | 1.10 | 2.50 |
+| Pumpkin pie | 6.00 | 400 | 3.30 | 7.50 |
+| Raw chicken | 2.50 | 600 | 1.37 | 3.12 |
 
 All prices are stored in the smallest unit. Price limits are calculated from the base price using integer arithmetic.
 
@@ -91,8 +116,17 @@ All enterprises are virtual, world-persistent businesses. Warehouses contain rea
 | Charcoal kiln | 170 coins | 10 min | 4 oak logs | 4 charcoal | 2.50 coins |
 | Paper mill | 195 coins | 10 min | 12 sugar cane | 12 paper | 7 coins |
 | Stoneworks | 210 coins | 10 min | 8 stone | 8 stone bricks | 7.50 coins |
+| Sugar refinery | 210 coins | 10 min | 8 sugar cane | 8 sugar | 4 coins |
+| Confectionery | 280 coins | 10 min | 4 wheat + 2 cocoa beans | 16 cookies | 5 coins |
+| Smokehouse | 320 coins | 10 min | 8 beef + 2 coal | 8 cooked beef | 6 coins |
+| Fish smokehouse | 260 coins | 10 min | 8 cod + 2 coal | 8 cooked cod | 4 coins |
+| Textile mill | 240 coins | 10 min | 8 white wool | 12 white carpets | 6 coins |
+| Pottery | 180 coins | 10 min | 9 bricks | 3 flower pots | 2.50 coins |
+| Bookbindery | 300 coins | 10 min | 3 paper + 1 leather | 1 book | 2 coins |
+| Mushroom kitchen | 170 coins | 10 min | 1 red + 1 brown mushroom + 1 bowl | 1 stew + 1 bowl | 1.50 coins |
+| Gold smelter | 480 coins | 10 min | 4 raw gold + 2 coal | 4 gold ingots | 6 coins |
 
-All eight definitions and recipes are bundled under `data/econgrowth/enterprises` and `data/econgrowth/enterprise_recipes`.
+All seventeen definitions and recipes are bundled under `data/econgrowth/enterprises` and `data/econgrowth/enterprise_recipes`.
 - Per-player enterprise cap: 40.
 
 ### Beta production loop
@@ -108,7 +142,7 @@ No individual NPC wallets or physical NPC business entities are simulated. Enter
 
 ## 4. Beta upgrades
 
-The expanded content pack ships levels 1–3 for all eight included enterprises.
+The release content pack ships levels 1–3 for all seventeen included enterprises.
 
 | Level | Output multiplier | Cycle duration | Upgrade duration |
 |---|---:|---:|---:|
@@ -128,6 +162,15 @@ Upgrade money costs:
 | Charcoal kiln | 96 coins | 144 coins |
 | Paper mill | 114 coins | 171 coins |
 | Stoneworks | 126 coins | 189 coins |
+| Sugar refinery | 126 coins | 189 coins |
+| Confectionery | 168 coins | 252 coins |
+| Smokehouse | 192 coins | 288 coins |
+| Fish smokehouse | 156 coins | 234 coins |
+| Textile mill | 144 coins | 216 coins |
+| Pottery | 108 coins | 162 coins |
+| Bookbindery | 180 coins | 270 coins |
+| Mushroom kitchen | 102 coins | 153 coins |
+| Gold smelter | 264 coins | 396 coins |
 
 Resource costs:
 - Level 2: 16 oak logs + 8 cobblestone.
@@ -139,8 +182,7 @@ An upgrade consumes the money and real inventory resources atomically, pauses pr
 
 These mechanics remain post-beta or require another balance pass:
 - T3/T4 daily maintenance taxes and seasonal simulation.
-- The remaining long-term enterprise catalogue and deeper progression gates.
-- The full long-term commodity catalogue beyond the seventeen currently tradable goods.
+- Deeper progression gates beyond enterprise level 3.
 - Profitability smart-pause based on forecast market revenue.
 
 The current playable scope expands the original beta loop while keeping the economy batch-oriented and the production catalogue deliberately bounded.
