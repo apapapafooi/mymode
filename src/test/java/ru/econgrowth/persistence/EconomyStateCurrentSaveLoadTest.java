@@ -58,7 +58,7 @@ class EconomyStateCurrentSaveLoadTest {
         original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
                 supplierId, ownerId, "econgrowth:sawmill", 1, 12_000, 10_000, 0));
         var settings = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
-                true, false, Money.of(375), 3, supplierId, false);
+                true, false, Money.of(375), 3, supplierId, false, 3);
         assertTrue(original.setProcurementSettings(ownerId, enterpriseId, settings));
 
         NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
