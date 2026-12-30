@@ -205,9 +205,7 @@ public final class EconGrowthScreen extends Screen {
                         button -> sendInternalSupplyToggle(
                                 !EnterpriseClientState.selectedInternalSupplyEnabled()))
                         .dimensions(panelLeft + 24, panelTop + 310, 150, 20).build());
-                String preferredSourceLabel = EnterpriseClientState.selectedPreferredSourceId()
-                        .map(id -> "Приоритет: " + id.toString().substring(0, 4))
-                        .orElse("Приоритет: авто");
+                String preferredSourceLabel = EnterpriseClientState.selectedPreferredSourceLabel();
                 addDrawableChild(themedButton(Text.literal(preferredSourceLabel),
                         button -> cyclePreferredSupplier())
                         .dimensions(panelLeft + 182, panelTop + 310, 142, 20).build());
