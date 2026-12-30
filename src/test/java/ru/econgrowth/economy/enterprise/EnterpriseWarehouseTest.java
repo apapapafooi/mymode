@@ -2,14 +2,17 @@ package ru.econgrowth.economy.enterprise;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// Requires Fabric's launched Minecraft runtime; keep out of plain JUnit.
-@Disabled("Requires Fabric GameTest runtime; not a plain unit test")
 class EnterpriseWarehouseTest {
+    @BeforeAll
+    static void bootstrapMinecraftRegistries() {
+        MinecraftTestBootstrap.initialize();
+    }
+
     @Test
     void insertsAndExtractsRealItemStacksAcrossSlots() {
         EnterpriseWarehouse warehouse = new EnterpriseWarehouse(2);
@@ -76,5 +79,8 @@ class EnterpriseWarehouseTest {
         assertThrows(IllegalArgumentException.class, () -> new EnterpriseWarehouse(0));
         EnterpriseWarehouse warehouse = new EnterpriseWarehouse(2);
         assertThrows(IllegalArgumentException.class, () -> warehouse.restore(java.util.List.of()));
+        assertThrows(IllegalArgumentException.class, () -> warehouse.restore(java.util.List.of(
+                new ItemStack(Items.WHEAT, 65), ItemStack.EMPTY)));
+        assertTrue(warehouse.getStack(0).isEmpty(), "Invalid snapshots must not partially mutate the warehouse.");
     }
 }
