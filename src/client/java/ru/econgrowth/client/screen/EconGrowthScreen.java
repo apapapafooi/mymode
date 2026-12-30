@@ -578,7 +578,8 @@ public final class EconGrowthScreen extends Screen {
             }
 
             drawWarehouseGrid(context, lines, left + 24, top + 230, width - 48,
-                    panelHeight() < 430 ? 6 : 12);
+                    panelHeight() < (compactEnterpriseActions() ? 410 : 430) ? 0
+                            : panelHeight() < 430 ? 6 : 12);
             int optionStart = enterpriseOptionStartOffset();
             context.drawText(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
                     left + 24, optionStart - 16, 0xE7C879, false);
