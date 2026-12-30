@@ -450,8 +450,8 @@ This section records code that exists in the repository; it does not imply full 
 ### Expanded production and commodity content — 2026-12-31
 
 - The bundled playable catalogue now contains eight virtual enterprises: farm, sawmill, bakery, brickworks, glassworks, charcoal kiln, paper mill and stoneworks.
-- Five additional real-item market goods are supported: bricks, glass, charcoal, paper and stone bricks. Together with the original eight, the global market currently exposes thirteen tradable goods.
-- New production chains consume ordinary Minecraft resources and fuel: clay balls + coal to bricks, sand + coal to glass, oak logs to charcoal, sugar cane to paper, and stone to stone bricks.
+- Nine additional real-item market goods are supported: bricks, glass, charcoal, paper, stone bricks, clay balls, sand, coal and sugar cane. Together with the original eight, the global market currently exposes seventeen tradable goods.
+- New production chains consume ordinary Minecraft resources and fuel: clay balls + coal to bricks, sand + coal to glass, oak logs to charcoal, sugar cane to paper, and stone to stone bricks. Common factory inputs are also market goods, so the existing player-funded procurement system can restock these production lines automatically.
 - New enterprises use the same persistent real-item warehouses, owner-scoped networking, bounded production scheduler, procurement, auto-sale and direct-sale tariff flows as existing enterprises.
 - All eight enterprises have level 2 and level 3 modernization plans; level 4 remains unavailable. New upgrade costs are initial balance values and require in-game tuning.
 - Market rotation expanded from eight to eleven deterministic periods, including construction, publishing and fuel-demand shocks. Price updates remain periodic and bounded.
