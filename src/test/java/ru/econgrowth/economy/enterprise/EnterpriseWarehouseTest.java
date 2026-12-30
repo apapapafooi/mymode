@@ -12,10 +12,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class EnterpriseWarehouseTest {
-    private static PlayerInventory playerInventory() {
+    private static PlayerInventory playerInventory(boolean creative) {
         PlayerEntity player = mock(PlayerEntity.class);
-        when(player.isInCreativeMode()).thenReturn(false);
+        when(player.isInCreativeMode()).thenReturn(creative);
         return new PlayerInventory(player);
+    }
+
+    private static PlayerInventory playerInventory() {
+        return playerInventory(false);
     }
 
     @BeforeAll
@@ -127,6 +131,19 @@ class EnterpriseWarehouseTest {
 
         assertEquals(0, moved);
         assertEquals(10, warehouse.count(new ItemStack(Items.WHEAT)));
+    }
+
+    @Test
+    void creativeInventoryCannotConsumeWarehouseItemsWithoutStoringThem() {
+        PlayerInventory inventory = playerInventory(true);
+        EnterpriseWarehouse warehouse = new EnterpriseWarehouse(1);
+        warehouse.insert(new ItemStack(Items.WHEAT, 10));
+
+        int moved = warehouse.withdrawToPlayer(inventory, new ItemStack(Items.WHEAT), 10);
+
+        assertEquals(0, moved);
+        assertEquals(10, warehouse.count(new ItemStack(Items.WHEAT)));
+        assertTrue(inventory.main.stream().allMatch(ItemStack::isEmpty));
     }
 
     @Test
