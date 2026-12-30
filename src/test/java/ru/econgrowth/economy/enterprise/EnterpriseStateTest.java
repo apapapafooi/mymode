@@ -61,12 +61,12 @@ class EnterpriseStateTest {
     void nextCycleIsScheduledFromActualCommitTime() {
         EnterpriseState state = enterprise();
         state.resume(0, true, true, true);
-        assertTrue(state.isCycleDue(100));
-        assertThrows(IllegalArgumentException.class, () -> state.onCycleCommitted(99));
+        assertTrue(state.isCycleDue(200));
+        assertThrows(IllegalArgumentException.class, () -> state.onCycleCommitted(199));
 
         state.onCycleCommitted(145);
-        assertEquals(245, state.nextCycleTick());
-        assertFalse(state.isCycleDue(244));
+        assertEquals(445, state.nextCycleTick());
+        assertFalse(state.isCycleDue(444));
     }
 
     @Test
@@ -141,7 +141,8 @@ class EnterpriseStateTest {
         EnterpriseState.Snapshot invalidUpgrade = new EnterpriseState.Snapshot(
                 state.id(), state.ownerId(), state.definitionId(), 1, 200, 10_000,
                 EnterpriseState.Status.UPGRADING, null, -1,
-                new EnterpriseState.Upgrade(upgrade(), 500));
+                new EnterpriseState.Upgrade(new EnterpriseUpgradePlan(
+                        3, 1_200, 700, 13_000, Money.of(900), Map.of()), 500));
         assertThrows(IllegalArgumentException.class,
                 () -> EnterpriseState.fromSnapshot(invalidUpgrade));
     }
