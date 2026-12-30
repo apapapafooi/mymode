@@ -51,6 +51,11 @@ class EconomyStateAutomaticSaleTest {
         assertEquals(6, warehouse.count(new ItemStack(Items.BREAD)));
         assertEquals(20, warehouse.count(new ItemStack(Items.WHEAT)));
         assertTrue(result.netProceeds().units() > 0);
+        var stats = economy.enterpriseBusinessStats(owner, enterpriseId);
+        assertEquals(6L, stats.soldItems());
+        assertTrue(stats.grossSalesUnits() > stats.commissionUnits());
+        assertEquals(result.netProceeds().units(),
+                stats.grossSalesUnits() - stats.commissionUnits());
         assertEquals(94L, economy.marketPeriod().remainingDemand("econgrowth:bread"));
     }
 
