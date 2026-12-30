@@ -149,6 +149,59 @@ class EconomyStateCurrentSaveLoadTest {
     }
 
     @Test
+    void currentSaveRestoresEnterpriseDirectSaleTariff() {
+        RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
+        EconomyState original = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000270");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000271");
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        assertTrue(original.setEnterpriseSaleTariff(ownerId, enterpriseId,
+                ru.econgrowth.economy.enterprise.EnterpriseSaleTariff.PREMIUM));
+
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        EconomyState restored = EconomyState.fromNbt(saved, registries);
+
+        assertEquals(ru.econgrowth.economy.enterprise.EnterpriseSaleTariff.PREMIUM,
+                restored.enterpriseSaleTariff(ownerId, enterpriseId));
+        assertEquals(800, restored.enterpriseDirectSaleCommission(ownerId, enterpriseId)
+                .rateBasisPoints(Money.ZERO));
+    }
+
+    @Test
+    void versionEighteenSaveDefaultsEnterpriseTariffToEconomy() {
+        RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
+        EconomyState original = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000272");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000273");
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        saved.putInt("data_version", 18);
+        saved.remove("enterprise_sale_tariffs");
+
+        EconomyState restored = EconomyState.fromNbt(saved, registries);
+
+        assertEquals(ru.econgrowth.economy.enterprise.EnterpriseSaleTariff.ECONOMY,
+                restored.enterpriseSaleTariff(ownerId, enterpriseId));
+    }
+
+    @Test
+    void foreignOwnerCannotChangeEnterpriseSaleTariff() {
+        EconomyState economy = new EconomyState();
+        UUID ownerId = UUID.randomUUID();
+        UUID otherOwnerId = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        economy.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+
+        assertFalse(economy.setEnterpriseSaleTariff(otherOwnerId, enterpriseId,
+                ru.econgrowth.economy.enterprise.EnterpriseSaleTariff.PREMIUM));
+        assertEquals(ru.econgrowth.economy.enterprise.EnterpriseSaleTariff.ECONOMY,
+                economy.enterpriseSaleTariff(ownerId, enterpriseId));
+    }
+
+    @Test
     void currentSaveRestoresEnterpriseAutomaticSaleSettings() {
         RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
         EconomyState original = new EconomyState();
