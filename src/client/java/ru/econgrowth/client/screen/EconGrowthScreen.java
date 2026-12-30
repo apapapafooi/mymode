@@ -480,18 +480,22 @@ public final class EconGrowthScreen extends Screen {
                     String price = columns.length > 1 ? columns[1] : "";
                     String demand = columns.length > 2 ? columns[2] : "";
                     String stock = columns.length > 3 ? columns[3] : "";
+                    int priceX = left + width - 195;
+                    int demandX = left + width - 130;
+                    int stockX = left + width - 65;
+                    int nameWidth = Math.max(42, priceX - (left + 49) - 6);
                     context.drawText(this.textRenderer,
-                            Text.literal(this.textRenderer.trimToWidth(name, Math.max(50, width - 300))),
+                            Text.literal(this.textRenderer.trimToWidth(name, nameWidth)),
                             left + 49, y, 0xFFE0E8EC, false);
                     context.drawText(this.textRenderer,
-                            Text.literal(this.textRenderer.trimToWidth(price, 74)),
-                            left + width - 242, y, 0xFFE7C879, false);
+                            Text.literal(this.textRenderer.trimToWidth(price, 60)),
+                            priceX, y, 0xFFE7C879, false);
                     context.drawText(this.textRenderer,
-                            Text.literal(this.textRenderer.trimToWidth(demand, 82)),
-                            left + width - 158, y, 0xFF8FD3A7, false);
+                            Text.literal(this.textRenderer.trimToWidth(demand, 60)),
+                            demandX, y, 0xFF8FD3A7, false);
                     context.drawText(this.textRenderer,
-                            Text.literal(this.textRenderer.trimToWidth(stock, 76)),
-                            left + width - 82, y, 0xFFB8C8D1, false);
+                            Text.literal(this.textRenderer.trimToWidth(stock, 60)),
+                            stockX, y, 0xFFB8C8D1, false);
                 } else if (budget) {
                     context.drawText(this.textRenderer, Text.literal(rawLine),
                             left + 28, y, 0xFF8FD3A7, false);
