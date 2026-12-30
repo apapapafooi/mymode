@@ -23,7 +23,7 @@ class EnterpriseCycleSchedulerTest {
         EnterpriseState running = state(runningId, 100, 200);
         EnterpriseState upgrading = state(upgradeId, 0, 100);
         upgrading.beginUpgrade(new EnterpriseUpgradePlan(
-                2, 300, 80, 11_000,
+                2, 200, 80, 11_000,
                 ru.econgrowth.economy.money.Money.ZERO, java.util.Map.of()), 100);
 
         EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
