@@ -2,6 +2,7 @@ package ru.econgrowth.economy.enterprise;
 
 import net.minecraft.item.ItemStack;
 
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -41,6 +42,30 @@ public final class EnterpriseRecipe {
 
     public List<ItemStack> outputs() {
         return outputs.stream().map(ItemStack::copy).toList();
+    }
+
+    /**
+     * Returns a recipe copy with output quantities scaled by an enterprise's
+     * persisted progression multiplier. Integer rounding is downward; each
+     * produced stack is split at its item's legal maximum stack size.
+     */
+    public EnterpriseRecipe withOutputMultiplierBasisPoints(int multiplierBasisPoints) {
+        if (multiplierBasisPoints < 10_000) {
+            throw new IllegalArgumentException("Output multiplier cannot reduce base production");
+        }
+        List<ItemStack> scaled = new ArrayList<>();
+        for (ItemStack output : outputs) {
+            BigInteger amount = BigInteger.valueOf(output.getCount())
+                    .multiply(BigInteger.valueOf(multiplierBasisPoints))
+                    .divide(BigInteger.valueOf(10_000));
+            int remaining = amount.intValueExact();
+            while (remaining > 0) {
+                int count = Math.min(remaining, output.getMaxCount());
+                scaled.add(output.copyWithCount(count));
+                remaining -= count;
+            }
+        }
+        return new EnterpriseRecipe(id, inputs, scaled);
     }
 
     private static String requireId(String value) {
