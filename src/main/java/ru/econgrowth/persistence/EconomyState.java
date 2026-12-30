@@ -293,6 +293,41 @@ public final class EconomyState extends PersistentState {
         markDirty();
     }
 
+    /**
+     * Executes a due production cycle on persistent world time. A successful
+     * cycle schedules the next one from its actual completion time; failures
+     * stop the enterprise without charging or consuming inputs.
+     */
+    public EnterpriseProductionService.Result completeDueEnterpriseCycle(
+            UUID ownerId, UUID enterpriseId, EnterpriseRecipe recipe,
+            Money cycleCost, long worldTime) {
+        java.util.Optional<EnterpriseState> enterprise = enterprises.findOwned(ownerId, enterpriseId);
+        if (enterprise.isEmpty()) {
+            return EnterpriseProductionService.Result.rejected(
+                    EnterpriseProductionService.Rejection.WAREHOUSE_NOT_FOUND);
+        }
+        EnterpriseState state = enterprise.get();
+        if (!state.isCycleDue(worldTime)) {
+            return EnterpriseProductionService.Result.rejected(
+                    EnterpriseProductionService.Rejection.CYCLE_NOT_DUE);
+        }
+        EnterpriseProductionService.Result result = produceEnterprise(
+                ownerId, enterpriseId, recipe, cycleCost);
+        if (result.accepted()) {
+            state.onCycleCommitted(worldTime);
+        } else {
+            EnterpriseState.StopReason reason = switch (result.rejection()) {
+                case MISSING_INPUTS -> EnterpriseState.StopReason.MISSING_INPUTS;
+                case OUTPUT_CAPACITY -> EnterpriseState.StopReason.OUTPUT_FULL;
+                case INSUFFICIENT_FUNDS -> EnterpriseState.StopReason.INSUFFICIENT_FUNDS;
+                case WAREHOUSE_NOT_FOUND, CYCLE_NOT_DUE -> EnterpriseState.StopReason.WAITING_FOR_RESUME;
+            };
+            state.stop(reason);
+        }
+        markDirty();
+        return result;
+    }
+
     public Money turnoverOf(RollingTurnover.Category category) {
         return turnover.turnover(category);
     }
