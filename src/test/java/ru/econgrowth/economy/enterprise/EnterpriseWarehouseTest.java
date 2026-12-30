@@ -1,12 +1,19 @@
 package ru.econgrowth.economy.enterprise;
 
+import net.minecraft.Bootstrap;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class EnterpriseWarehouseTest {
+    @BeforeAll
+    static void bootstrapMinecraftRegistries() {
+        Bootstrap.initialize();
+    }
+
     @Test
     void insertsAndExtractsRealItemStacksAcrossSlots() {
         EnterpriseWarehouse warehouse = new EnterpriseWarehouse(2);
