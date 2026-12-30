@@ -684,6 +684,104 @@ public final class EconomyState extends PersistentState {
         return moved;
     }
 
+    /**
+     * Tops up recipe inputs from the current market quote before a scheduled
+     * production/recovery attempt. Work is bounded by the recipe (max 256
+     * ingredients), targetCycles (1..4), available market stock and spend cap.
+     * Each actual purchase uses the same rollback-protected transaction as a
+     * manual enterprise procurement operation.
+     */
+    public EnterpriseProcurementResult procureEnterpriseInputs(
+            UUID ownerId, UUID enterpriseId, EnterpriseRecipe recipe) {
+        java.util.Objects.requireNonNull(ownerId, "ownerId");
+        java.util.Objects.requireNonNull(enterpriseId, "enterpriseId");
+        java.util.Objects.requireNonNull(recipe, "recipe");
+        var settings = procurementSettings(ownerId, enterpriseId);
+        if (!settings.enabled()) {
+            return new EnterpriseProcurementResult(0, Money.ZERO, ProcurementStop.DISABLED);
+        }
+        var warehouseOptional = enterpriseWarehouse(ownerId, enterpriseId);
+        if (warehouseOptional.isEmpty()) {
+            return new EnterpriseProcurementResult(0, Money.ZERO, ProcurementStop.ENTERPRISE_NOT_FOUND);
+        }
+        var priceBook = marketPriceBook(ru.econgrowth.economy.market.CoreGoodCatalog.catalog()).orElse(null);
+        if (priceBook == null) {
+            return new EnterpriseProcurementResult(0, Money.ZERO, ProcurementStop.MARKET_UNAVAILABLE);
+        }
+
+        EnterpriseWarehouse warehouse = warehouseOptional.get();
+        Money spent = Money.ZERO;
+        int purchasedGoods = 0;
+        ProcurementStop stop = ProcurementStop.NONE;
+        for (EnterpriseRecipe.Ingredient ingredient : recipe.inputs()) {
+            ItemStack prototype = ingredient.prototype();
+            String itemId = Registries.ITEM.getId(prototype.getItem()).toString();
+            var good = ru.econgrowth.economy.market.CoreGoodCatalog.catalog()
+                    .findByItem(itemId).orElse(null);
+            if (good == null) {
+                stop = ProcurementStop.GOOD_NOT_TRADED;
+                continue;
+            }
+            final long target;
+            try {
+                target = Math.multiplyExact((long) ingredient.quantity(), settings.targetCycles());
+            } catch (ArithmeticException exception) {
+                stop = ProcurementStop.INVALID_TARGET;
+                continue;
+            }
+            long current = warehouse.count(prototype);
+            if (current >= target) continue;
+            long deficit = target - current;
+            var quote = priceBook.quote(good.id()).orElse(null);
+            if (quote == null) {
+                stop = ProcurementStop.QUOTE_UNAVAILABLE;
+                continue;
+            }
+            long remainingBudget = settings.maximumSpendPerCycle().units() - spent.units();
+            if (remainingBudget <= 0) {
+                stop = ProcurementStop.SPEND_LIMIT;
+                break;
+            }
+            long affordable = remainingBudget / quote.unitPrice().units();
+            long available = marketSignals.availableSupply(good.id());
+            long quantity = Math.min(deficit, Math.min(available, Math.min(affordable, Integer.MAX_VALUE)));
+            if (quantity <= 0) {
+                stop = available <= 0 ? ProcurementStop.MARKET_OUT_OF_STOCK : ProcurementStop.SPEND_LIMIT;
+                continue;
+            }
+            var purchase = purchaseEnterpriseGoods(
+                    ownerId, enterpriseId, good.id(), quantity, quote.unitPrice(), prototype);
+            if (purchase.status() == EnterpriseMarketPurchaseStatus.PURCHASED) {
+                spent = spent.plus(purchase.total());
+                purchasedGoods = Math.addExact(purchasedGoods, Math.toIntExact(quantity));
+            } else {
+                stop = switch (purchase.status()) {
+                    case INSUFFICIENT_FUNDS -> ProcurementStop.INSUFFICIENT_FUNDS;
+                    case INSUFFICIENT_STOCK -> ProcurementStop.MARKET_OUT_OF_STOCK;
+                    case WAREHOUSE_FULL -> ProcurementStop.WAREHOUSE_FULL;
+                    case ACCOUNT_NOT_READY -> ProcurementStop.ACCOUNT_NOT_READY;
+                    default -> ProcurementStop.PURCHASE_REJECTED;
+                };
+            }
+        }
+        return new EnterpriseProcurementResult(purchasedGoods, spent, stop);
+    }
+
+    public enum ProcurementStop {
+        NONE, DISABLED, ENTERPRISE_NOT_FOUND, MARKET_UNAVAILABLE, GOOD_NOT_TRADED,
+        INVALID_TARGET, QUOTE_UNAVAILABLE, SPEND_LIMIT, MARKET_OUT_OF_STOCK,
+        INSUFFICIENT_FUNDS, WAREHOUSE_FULL, ACCOUNT_NOT_READY, PURCHASE_REJECTED
+    }
+
+    public record EnterpriseProcurementResult(int purchasedItems, Money spent, ProcurementStop stop) {
+        public EnterpriseProcurementResult {
+            if (purchasedItems < 0) throw new IllegalArgumentException("Purchased item count cannot be negative");
+            java.util.Objects.requireNonNull(spent, "spent");
+            java.util.Objects.requireNonNull(stop, "stop");
+        }
+        public boolean purchased() { return purchasedItems > 0; }
+    }
+
     /** Runs one validated production transaction against the persistent world warehouse. */
     public EnterpriseProductionService.Result produceEnterprise(
             UUID ownerId, UUID enterpriseId, EnterpriseRecipe recipe, Money cycleCost) {
