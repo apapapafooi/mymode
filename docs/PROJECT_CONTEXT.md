@@ -76,6 +76,13 @@
 - The enterprise's direct-sale tariff is selected by the player. Current proposed tiers: Economy 4% fee with a lower enterprise-level instant-sale limit; Standard 6% with a higher limit; Premium 8% with no additional enterprise-level limit. These are starting balance values, not final tuning. Market demand limits still apply to every tier.
 - Direct-sale tariff replaces the ordinary manual market-sale fee; fees must not be stacked for the same sale.
 
+### 3.10 Enterprise production progression — accepted direction
+
+- Enterprise progression improves both output quantity per production cycle and production speed (shorter cycle duration).
+- The player does not choose between these two upgrade paths; both improve together according to the enterprise's progression.
+- Exact progression curves, upgrade levels, output multipliers, cycle-time reductions and caps remain to be designed and balanced.
+- Production growth must remain constrained by available inputs, warehouse capacity, market demand and operating costs to avoid runaway output or money creation.
+
 ### 3.9 Enterprise insufficient-funds behavior — accepted
 
 - Enterprises do not borrow money automatically and must not enter a negative balance to pay operating or production costs.
@@ -172,6 +179,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - NPC demand/supply model and how demand is funded without personal NPC wallets.
 - How enterprises account for labor and dispose of outputs beyond the accepted manual/direct-sale paths.
 - Enterprise progression tiers and exact operating-cost values, including the boundary between production-only costs and combined daily maintenance plus per-cycle costs.
+- Exact enterprise production progression curves, levels, output growth, cycle-time reductions and caps.
 - Exact notification delivery and retry behavior for enterprise state changes.
 - Balance between autonomous world growth and player-driven growth.
 - Singleplayer and multiplayer scope.
@@ -218,6 +226,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - 2026-12-30 — Recorded dynamic transaction commission direction: category-specific rolling 30 in-game-day turnover, initial proposed rates and example manual-sale turnover bands; exact tuning remains open.
 - 2026-12-30 — Recorded tiered enterprise operating costs: beginner enterprises pay only per production cycle; advanced enterprises pay daily maintenance plus per-cycle costs. Exact tiers and values remain open.
 - 2026-12-30 — Recorded insufficient-funds behavior: enterprises stop instead of borrowing or going into negative balance; inventory is preserved. Production automatically resumes with player notification when all prerequisites are met; missed cycles are not backfilled.
+- 2026-12-30 — Recorded enterprise production progression direction: progression improves both output per cycle and cycle speed automatically, without a player choice between the two.
 
 ## Maintenance and security
 
