@@ -456,3 +456,5 @@ This section records code that exists in the repository; it does not imply full 
 - All seventeen enterprises have level 2 and level 3 modernization plans; level 4 remains unavailable. New upgrade costs are initial balance values and require in-game tuning.
 - Market rotation expanded to thirteen deterministic periods, including construction, publishing and fuel-demand shocks. Price updates remain periodic and bounded.
 - The original 75-coin starter grant, original eight good prices, server-authoritative transactions, no-debt behavior and chunk-independent simulation remain unchanged.
+
+- Existing world saves with the earlier market catalogue are migrated in place: missing quotes and demand buckets are added at current base policy while existing quotes, consumed demand and remaining cash are preserved.
