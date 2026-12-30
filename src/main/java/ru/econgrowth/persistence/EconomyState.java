@@ -242,16 +242,19 @@ public final class EconomyState extends PersistentState {
             return new MarketPurchaseResult(MarketPurchaseStatus.INSUFFICIENT_STOCK, Money.ZERO);
         }
 
-        long inserted = 0;
+        // Preserve the exact inventory slots before insertion. PlayerInventory may
+        // merge into existing stacks, so removing "matching items" is not a safe
+        // rollback: it could consume items the player owned before this purchase.
+        List<ItemStack> inventoryBefore = new java.util.ArrayList<>(inventory.main.size());
+        for (ItemStack stack : inventory.main) inventoryBefore.add(stack.copy());
         try {
             int remaining = Math.toIntExact(quantity);
             while (remaining > 0) {
                 int batch = Math.min(prototype.getMaxCount(), remaining);
                 ItemStack offered = prototype.copyWithCount(batch);
                 inventory.insertStack(offered);
-                inserted += batch - offered.getCount();
                 if (!offered.isEmpty()) {
-                    removeMatchingItems(inventory, prototype, inserted);
+                    restoreInventory(inventory, inventoryBefore);
                     marketSignals.rollbackMarketPurchase(goodId, quantity);
                     ledger.credit(account, total);
                     return new MarketPurchaseResult(MarketPurchaseStatus.INVENTORY_FULL, Money.ZERO);
@@ -259,7 +262,7 @@ public final class EconomyState extends PersistentState {
                 remaining -= batch;
             }
         } catch (RuntimeException exception) {
-            if (inserted > 0) removeMatchingItems(inventory, prototype, inserted);
+            restoreInventory(inventory, inventoryBefore);
             marketSignals.rollbackMarketPurchase(goodId, quantity);
             ledger.credit(account, total);
             throw exception;
@@ -267,6 +270,16 @@ public final class EconomyState extends PersistentState {
         inventory.markDirty();
         markDirty();
         return new MarketPurchaseResult(MarketPurchaseStatus.PURCHASED, total);
+    }
+
+    private static void restoreInventory(PlayerInventory inventory, List<ItemStack> snapshot) {
+        if (snapshot.size() != inventory.main.size()) {
+            throw new IllegalStateException("Player inventory slot count changed during market purchase");
+        }
+        for (int slot = 0; slot < snapshot.size(); slot++) {
+            inventory.main.set(slot, snapshot.get(slot).copy());
+        }
+        inventory.markDirty();
     }
 
     private static void removeMatchingItems(PlayerInventory inventory, ItemStack prototype, long quantity) {
