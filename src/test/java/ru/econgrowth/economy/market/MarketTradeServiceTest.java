@@ -111,6 +111,41 @@ class MarketTradeServiceTest {
     }
 
     @Test
+    void cashBudgetRejectionLeavesBalanceTurnoverAndDemandUntouched() {
+        Ledger ledger = ledger(0);
+        RollingTurnover turnover = new RollingTurnover(10);
+        MarketPeriod market = new MarketPeriod(Map.of("minecraft:wheat", 10L), Money.of(10));
+
+        MarketTradeService.SaleResult result = MarketTradeService.sellEnterpriseGoods(
+                ledger, turnover, SELLER, market, "minecraft:wheat", 2, Money.of(10), policy(), 10);
+
+        assertFalse(result.accepted());
+        assertEquals(MarketTradeService.Rejection.CASH_BUDGET, result.rejection());
+        assertEquals(Money.ZERO, ledger.balanceOf(SELLER));
+        assertEquals(Money.ZERO, turnover.turnover(RollingTurnover.Category.ENTERPRISE_DIRECT_SALE));
+        assertEquals(10, market.remainingDemand("minecraft:wheat"));
+        assertEquals(Money.of(10), market.remainingCashBudget());
+    }
+
+    @Test
+    void invalidQuantityAndZeroPriceAreRejectedWithoutMarketMutation() {
+        Ledger ledger = ledger(0);
+        RollingTurnover turnover = new RollingTurnover(10);
+        MarketPeriod market = new MarketPeriod(Map.of("minecraft:wheat", 10L), Money.of(500));
+
+        var zeroQuantity = MarketTradeService.sellPlayerGoods(
+                ledger, turnover, SELLER, market, "minecraft:wheat", 0, Money.of(10), policy(), 10);
+        var zeroPrice = MarketTradeService.sellPlayerGoods(
+                ledger, turnover, SELLER, market, "minecraft:wheat", 1, Money.ZERO, policy(), 10);
+
+        assertEquals(MarketTradeService.Rejection.INVALID_REQUEST, zeroQuantity.rejection());
+        assertEquals(MarketTradeService.Rejection.INVALID_REQUEST, zeroPrice.rejection());
+        assertEquals(10, market.remainingDemand("minecraft:wheat"));
+        assertEquals(Money.of(500), market.remainingCashBudget());
+        assertEquals(Money.ZERO, ledger.balanceOf(SELLER));
+    }
+
+    @Test
     void rejectsUnknownSellerWithoutMutatingMarket() {
         Ledger ledger = new Ledger();
         RollingTurnover turnover = new RollingTurnover(10);
