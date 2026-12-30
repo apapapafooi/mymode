@@ -87,7 +87,6 @@ public final class EnterpriseWorldTicker {
                     EconomyState.EnterpriseInternalSupplyResult internalSupply =
                             economy.transferRecipeInputsFromOwnedEnterprises(
                                     enterprise.ownerId(), enterprise.id(), profile.get().recipe());
-                    notifyInternalSupply(server, enterprise, internalSupply);
                     EconomyState.EnterpriseProcurementResult procurement = economy.procureEnterpriseInputs(
                             enterprise.ownerId(), enterprise.id(), profile.get().recipe(), worldTime);
                     notifyProcurement(server, enterprise, procurement);
@@ -113,7 +112,6 @@ public final class EnterpriseWorldTicker {
                 EconomyState.EnterpriseInternalSupplyResult internalSupply =
                         economy.transferRecipeInputsFromOwnedEnterprises(
                                 enterprise.ownerId(), enterprise.id(), profile.get().recipe());
-                notifyInternalSupply(server, enterprise, internalSupply);
                 EconomyState.EnterpriseProcurementResult procurement = economy.procureEnterpriseInputs(
                         enterprise.ownerId(), enterprise.id(), profile.get().recipe(), worldTime);
                 notifyProcurement(server, enterprise, procurement);
@@ -126,7 +124,6 @@ public final class EnterpriseWorldTicker {
                             economy.marketPriceBook(CoreGoodCatalog.catalog()).orElse(null),
                             economy.enterpriseDirectSaleCommission(
                                     enterprise.ownerId(), enterprise.id()), worldTime / 24_000L);
-                    notifyAutoSale(server, enterprise, autoSale);
                     runtime.scheduler.schedule(enterprise.id(),
                             EnterpriseCycleScheduler.TaskType.PRODUCTION,
                             enterprise.nextCycleTick());
@@ -174,20 +171,11 @@ public final class EnterpriseWorldTicker {
                 Math.addExact(worldTime, RETRY_DELAY_TICKS));
     }
 
-    private static void notifyInternalSupply(
-            MinecraftServer server, EnterpriseState enterprise,
-            EconomyState.EnterpriseInternalSupplyResult supply) {
-        if (supply.movedItems() <= 0) return;
-        var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
-        if (player == null) return;
-        player.sendMessage(Text.literal("Внутреннее снабжение: доставлено "
-                + supply.movedItems() + " предметов с " + supply.sourceEnterprises()
-                + " собственных предприятий."), false);
-    }
-
     private static void notifyProcurement(
             MinecraftServer server, EnterpriseState enterprise,
             EconomyState.EnterpriseProcurementResult procurement) {
+        // Successful routine restocks are reflected in enterprise statistics and the UI.
+        // Notify only when procurement is blocked or only partially completed.
         if (procurement.stop() == EconomyState.ProcurementStop.NONE
                 || procurement.stop() == EconomyState.ProcurementStop.DISABLED
                 || procurement.stop() == EconomyState.ProcurementStop.COOLDOWN) {
@@ -221,19 +209,6 @@ public final class EnterpriseWorldTicker {
             message = "Автоснабжение не выполнено: " + reason + ".";
         }
         player.sendMessage(Text.literal(message), false);
-    }
-
-    private static void notifyAutoSale(
-            MinecraftServer server, EnterpriseState enterprise,
-            EconomyState.EnterpriseAutoSaleResult autoSale) {
-        if (autoSale.soldItems() <= 0) return;
-        var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
-        if (player == null) return;
-        String proceeds = String.format(java.util.Locale.ROOT, "%.2f",
-                autoSale.netProceeds().units() / 100.0);
-        player.sendMessage(Text.literal("Автопродажа: продано "
-                + autoSale.soldItems() + " предметов (" + autoSale.goodsSold()
-                + " видов) на " + proceeds + " монет после комиссии."), false);
     }
 
     private static void notifyProductionStop(
