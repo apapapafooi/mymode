@@ -12,5 +12,16 @@
   "message.econgrowth.enterprise_purchase.unavailable": "This enterprise is not available yet: %s",
   "message.econgrowth.enterprise_purchase.account": "Your economy account is not ready.",
   "message.econgrowth.enterprise_purchase.funds": "Not enough money to purchase %s.",
-  "message.econgrowth.enterprise_purchase.invalid": "The enterprise definition is invalid: %s"
+  "message.econgrowth.enterprise_purchase.invalid": "The enterprise definition is invalid: %s",
+  "message.econgrowth.enterprise_transfer.invalid": "Invalid enterprise, item or transfer request.",
+  "message.econgrowth.enterprise_transfer.success": "Transferred %s × %s.",
+  "message.econgrowth.enterprise_transfer.failed": "No items could be transferred (%s: %s).",
+  "message.econgrowth.enterprise_start.invalid": "Invalid enterprise ID.",
+  "message.econgrowth.enterprise_start.not_found": "Enterprise or warehouse not found.",
+  "message.econgrowth.enterprise_start.no_recipe": "No production profile is registered for this enterprise.",
+  "message.econgrowth.enterprise_start.success": "Production is running or already scheduled.",
+  "message.econgrowth.enterprise_start.funds": "Not enough money for the next production cycle.",
+  "message.econgrowth.enterprise_start.inputs": "The warehouse does not contain the required inputs.",
+  "message.econgrowth.enterprise_start.output_full": "There is not enough warehouse capacity for the output.",
+  "message.econgrowth.enterprise_start.upgrading": "The enterprise is currently being upgraded."
 }
