@@ -41,6 +41,8 @@ final class EnterpriseSnapshotFormatter {
                             ? "" : procurement.preferredSourceEnterpriseId().toString())
                     .append("\nINTERNAL_FALLBACK").append((char) 9)
                     .append(procurement.fallbackSourcesEnabled())
+                    .append("\nDONOR_RESERVE").append((char) 9)
+                    .append(procurement.donorReserveCycles())
                     .append("\nЗакупка на рынке: ").append(procurement.enabled() ? "включена" : "выключена")
                     .append(" • лимит ").append(String.format(java.util.Locale.ROOT, "%.2f",
                             procurement.maximumSpendPerCycle().units() / 100.0))
