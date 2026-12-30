@@ -25,7 +25,7 @@ class MarketSnapshotFormatterTest {
         assertTrue(result.contains("ревизия 3"));
         assertTrue(result.contains("Пшеница"));
         assertTrue(result.contains("0.12 мон."));
-        assertTrue(result.contains("спрос: 120"));
+        assertTrue(result.contains("лимит спроса: 120"));
         assertTrue(result.contains("9.00 мон."));
     }
 
