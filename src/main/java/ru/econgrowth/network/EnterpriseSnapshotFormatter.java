@@ -36,6 +36,9 @@ final class EnterpriseSnapshotFormatter {
                     .append((char) 9).append(procurement.maximumSpendPerCycle().units())
                     .append((char) 9).append(procurement.targetCycles())
                     .append("\nINTERNAL_SUPPLY").append((char) 9).append(procurement.internalSupplyEnabled())
+                    .append("\nINTERNAL_SOURCE").append((char) 9)
+                    .append(procurement.preferredSourceEnterpriseId() == null
+                            ? "" : procurement.preferredSourceEnterpriseId().toString())
                     .append("\nЗакупка на рынке: ").append(procurement.enabled() ? "включена" : "выключена")
                     .append(" • лимит ").append(String.format(java.util.Locale.ROOT, "%.2f",
                             procurement.maximumSpendPerCycle().units() / 100.0))
