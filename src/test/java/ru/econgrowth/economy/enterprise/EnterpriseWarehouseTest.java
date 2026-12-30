@@ -2,14 +2,17 @@ package ru.econgrowth.economy.enterprise;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
-import org.junit.jupiter.api.Disabled;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-// Requires initialized Minecraft registries; migrate to Fabric GameTest before enabling.
-@Disabled("Requires a launched Minecraft test environment (Fabric GameTest)")
 class EnterpriseWarehouseTest {
+    @BeforeAll
+    static void bootstrapMinecraftRegistries() {
+        net.minecraft.SharedConstants.createGameVersion();
+        net.minecraft.Bootstrap.initialize();
+    }
     @Test
     void insertsAndExtractsRealItemStacksAcrossSlots() {
         EnterpriseWarehouse warehouse = new EnterpriseWarehouse(2);
