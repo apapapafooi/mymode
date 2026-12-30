@@ -1,15 +1,42 @@
 # EconGrowth
 
-A standalone Fabric mod for Minecraft 1.21.1.
+EconGrowth is a server-authoritative economy mod for **Minecraft 1.21.1** on **Fabric**.
 
-## Development requirements
+> **Current build:** 0.1.0-beta. This is a beta candidate, not a final stable release. Real-world gameplay and save/reload validation are still required.
 
-- Java 21
-- Gradle Wrapper (included)
+## Requirements
+
 - Minecraft 1.21.1
-- Fabric Loader and Fabric API
+- Fabric Loader 0.16.9 or newer
+- Fabric API for Minecraft 1.21.1
+- Java 21
 
-## Build
+## Installation
+
+1. Install Fabric Loader for Minecraft 1.21.1.
+2. Install the matching Fabric API.
+3. Put `econgrowth-0.1.0-beta.jar` into the instance's `mods` folder.
+4. Launch the game and create a new world for the first test.
+5. Press **O** in-game to open the EconGrowth menu.
+
+Back up existing worlds before testing a beta build. The initial 75-coin grant is issued once per player UUID per world; older development worlds may already contain a previous test balance.
+
+## Beta-1 gameplay
+
+- Player accounts and a one-time 75-coin starter grant.
+- One shared world market with eight ordinary goods, scheduled prices, finite per-good demand and a finite cash budget.
+- Manual player-inventory sales with server-side validation and commission.
+- Manual market purchases from recorded market supply.
+- Three virtual enterprises: farm, sawmill and bakery.
+- Real Minecraft item stacks in persistent enterprise warehouses.
+- Manual warehouse transfers, scheduled production and timed level-2/level-3 upgrades.
+- Server-authoritative ownership and economic transactions.
+
+The economy is designed around aggregate, scheduled calculations rather than per-NPC or per-tick simulation.
+
+## Build from source
+
+Requirements: Java 21 and the included Gradle Wrapper.
 
 Linux/macOS:
 
@@ -25,12 +52,21 @@ gradlew.bat build
 
 The remapped mod JAR is produced in `build/libs/`.
 
+## Verification and known beta limitations
+
+- The GitHub Actions build compiles common/client/test code, runs the enabled JUnit suite and packages the mod.
+- The Minecraft registry-dependent warehouse and production test classes are currently disabled in plain JUnit because they require a launched Fabric test environment. They are **not** counted as passing tests.
+- Inventory transfers, production with real ItemStacks, datapack reload, GUI scaling, multiplayer ownership and world save/reload still require in-game verification.
+- Automatic enterprise input purchasing, direct enterprise-sale tariff UI, automatic sales plans, random events/seasons and the expanded enterprise/goods catalog are outside the Beta-1 core scope.
+
+Before reporting a beta issue, include the Minecraft/Fabric versions, reproduction steps and `latest.log`. Use a copy of the world when testing persistence.
+
 ## Project layout
 
-- `src/main/java` — common/server-safe mod code.
+- `src/main/java` — common/server-safe mod and economy code.
 - `src/client/java` — client-only initialization and UI/rendering.
-- `src/main/resources` — Fabric metadata and shared resources.
+- `src/main/resources` — Fabric metadata, translations and shared resources.
+- `docs/BETA_1_TEST_CHECKLIST.md` — owner in-game acceptance checklist.
+- `docs/PROJECT_CONTEXT.md` — accepted project decisions and implementation status.
 
-The economic domain layer is intended to remain separate from Minecraft world,
-entity, and UI code. No code or runtime dependency is taken from other mod
-repositories.
+The economic domain layer is intended to remain separate from Minecraft world, entity and UI code. No code or runtime dependency is taken from other mod repositories.
