@@ -26,6 +26,22 @@ class MarketPriceBookTest {
     }
 
     @Test
+    void snapshotRoundTripPreservesRevisionAndQuotes() {
+        MarketPriceBook original = new MarketPriceBook(19, catalog(), List.of(
+                new MarketQuote("econgrowth:wheat", Money.of(12), 500),
+                new MarketQuote("econgrowth:iron", Money.of(47), 80)));
+
+        MarketPriceBook restored = MarketPriceBook.fromSnapshot(catalog(), original.snapshot());
+
+        assertEquals(19, restored.revision());
+        assertEquals(original.all().size(), restored.all().size());
+        assertEquals(original.quote("econgrowth:wheat"), restored.quote("econgrowth:wheat"));
+        assertEquals(original.quote("econgrowth:iron"), restored.quote("econgrowth:iron"));
+        assertThrows(UnsupportedOperationException.class,
+                () -> original.snapshot().quotes().clear());
+    }
+
+    @Test
     void rejectsUnknownAndDuplicateQuotes() {
         assertThrows(IllegalArgumentException.class, () -> new MarketPriceBook(1, catalog(), List.of(
                 new MarketQuote("econgrowth:unknown", Money.of(1), 1))));
