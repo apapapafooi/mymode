@@ -1,6 +1,6 @@
 package ru.econgrowth.client.screen;
 
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.MinecraftClient;\nimport net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
@@ -22,7 +22,7 @@ final class EconGrowthButtonWidget extends ButtonWidget {
         context.fill(getX() + 2, getY() + 2, getX() + width - 2, getY() + 4,
                 hover ? 0xFFE7C879 : 0xFF607985);
         context.drawBorder(getX(), getY(), width, height, border);
-        context.drawCenteredTextWithShadow(textRenderer, getMessage(),
+        context.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer, getMessage(),
                 getX() + width / 2, getY() + (height - 8) / 2, text);
     }
 }
