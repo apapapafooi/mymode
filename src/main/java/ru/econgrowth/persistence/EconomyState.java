@@ -1095,6 +1095,12 @@ public final class EconomyState extends PersistentState {
                     throw new IllegalStateException("Invalid or duplicate starter grant record: " + playerId);
                 }
             }
+        } else {
+            // Before data version 8, player accounts were created together with the
+            // earlier development starter grant, but the grant ledger was not stored.
+            // Treat every legacy player account as already granted so migration never
+            // issues a second onboarding payment on the next login.
+            migrateLegacyStarterGrants(balances, state.starterGrantsIssued);
         }
 
         if (version >= 2) {
@@ -1304,3 +1310,4 @@ public final class EconomyState extends PersistentState {
         return new AccountId("player:" + playerId);
     }
 }
+
