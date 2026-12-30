@@ -28,8 +28,8 @@ public final class EconGrowth implements ModInitializer {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             EconomyState state = EconomyState.get(server);
             if (state.ensurePlayerAccount(handler.player)) {
-                LOGGER.info("Created zero-balance EconGrowth account for {}",
-                        handler.player.getGameProfile().getName());
+                LOGGER.info("Issued one-time EconGrowth starter grant of {} units to {}",
+                        EconomyState.STARTER_GRANT_UNITS, handler.player.getGameProfile().getName());
             }
         });
         LOGGER.info("EconGrowth initialized.");
