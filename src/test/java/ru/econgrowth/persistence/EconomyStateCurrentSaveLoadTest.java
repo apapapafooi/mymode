@@ -146,6 +146,25 @@ class EconomyStateCurrentSaveLoadTest {
     }
 
     @Test
+    void procurementSettingsRejectForeignPreferredSupplier() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID otherOwner = UUID.randomUUID();
+        UUID destinationId = UUID.randomUUID();
+        UUID foreignSupplierId = UUID.randomUUID();
+        economy.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                destinationId, owner, "econgrowth:bakery", 1, 12_000, 10_000, 0));
+        economy.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                foreignSupplierId, otherOwner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+
+        assertFalse(economy.setProcurementSettings(owner, destinationId,
+                new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
+                        false, true, Money.ZERO, 1, foreignSupplierId)));
+        assertEquals(ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings.disabled(),
+                economy.procurementSettings(owner, destinationId));
+    }
+
+    @Test
     void procurementSettingsCannotBeChangedByAnotherOwner() {
         EconomyState economy = new EconomyState();
         UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000211");
