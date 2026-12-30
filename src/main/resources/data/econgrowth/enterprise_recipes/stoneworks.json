@@ -1,0 +1,11 @@
+{
+  "id": "econgrowth:stoneworks",
+  "enterprise": "econgrowth:stoneworks",
+  "cycle_cost": 750,
+  "inputs": [
+    { "item": "minecraft:stone", "count": 8 }
+  ],
+  "outputs": [
+    { "item": "minecraft:stone_bricks", "count": 8 }
+  ]
+}
