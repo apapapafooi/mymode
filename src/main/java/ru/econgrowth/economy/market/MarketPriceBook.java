@@ -38,6 +38,25 @@ public final class MarketPriceBook {
         this.quotes = Collections.unmodifiableMap(copy);
     }
 
+    public Snapshot snapshot() {
+        return new Snapshot(revision, java.util.List.copyOf(quotes.values()));
+    }
+
+    public static MarketPriceBook fromSnapshot(GoodCatalog catalog, Snapshot snapshot) {
+        Objects.requireNonNull(snapshot, "snapshot");
+        return new MarketPriceBook(snapshot.revision(), catalog, snapshot.quotes());
+    }
+
+    public record Snapshot(long revision, java.util.List<MarketQuote> quotes) {
+        public Snapshot {
+            if (revision < 0) {
+                throw new IllegalArgumentException("Revision cannot be negative");
+            }
+            Objects.requireNonNull(quotes, "quotes");
+            quotes = java.util.List.copyOf(quotes);
+        }
+    }
+
     public long revision() {
         return revision;
     }
