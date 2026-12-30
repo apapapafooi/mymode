@@ -50,6 +50,12 @@ class EconomyStateAutomaticProcurementTest {
         assertEquals(before.minus(Money.of(8)), economy.balanceOfPlayer(owner));
         assertEquals(16, economy.marketSignalsSnapshot().get("econgrowth:wheat").supply());
         assertEquals(4, economy.marketSignalsSnapshot().get("econgrowth:wheat").demand());
+        assertEquals(Money.of(8), economy.turnoverOf(
+                ru.econgrowth.economy.commission.RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE));
+        assertEquals(Money.ZERO, economy.turnoverOf(
+                ru.econgrowth.economy.commission.RollingTurnover.Category.MANUAL_MARKET_SALE));
+        assertEquals(Money.ZERO, economy.turnoverOf(
+                ru.econgrowth.economy.commission.RollingTurnover.Category.ENTERPRISE_DIRECT_SALE));
     }
 
     @Test
