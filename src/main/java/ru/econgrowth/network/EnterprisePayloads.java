@@ -39,4 +39,37 @@ public final class EnterprisePayloads {
             return ID;
         }
     }
+
+    public record PurchaseRequest(String definitionId) implements CustomPayload {
+        public static final Id<PurchaseRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_purchase_request"));
+        public static final PacketCodec<PacketByteBuf, PurchaseRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, PurchaseRequest::definitionId, PurchaseRequest::new);
+
+        public PurchaseRequest {
+            if (definitionId == null || definitionId.isBlank() || definitionId.length() > 256
+                    || !definitionId.contains(":")) {
+                throw new IllegalArgumentException("Invalid enterprise definition ID");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
+    public record CatalogSnapshot(String entries) implements CustomPayload {
+        public static final Id<CatalogSnapshot> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_catalog_snapshot"));
+        public static final PacketCodec<PacketByteBuf, CatalogSnapshot> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, CatalogSnapshot::entries, CatalogSnapshot::new);
+
+        public CatalogSnapshot {
+            if (entries == null || entries.length() > 4096) {
+                throw new IllegalArgumentException("Invalid enterprise catalog snapshot");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
 }
