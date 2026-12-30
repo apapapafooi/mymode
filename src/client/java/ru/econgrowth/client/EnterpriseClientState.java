@@ -19,7 +19,7 @@ public final class EnterpriseClientState {
         List<PurchaseOption> parsed = new ArrayList<>();
         if (encoded != null && !encoded.isBlank()) {
             for (String line : encoded.split("\n")) {
-                String[] fields = line.split("\\t", 2);
+                String[] fields = line.split("\t", 2);
                 if (fields.length != 2 || !fields[0].contains(":")) continue;
                 try {
                     long cost = Long.parseLong(fields[1]);
