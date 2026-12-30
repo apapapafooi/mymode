@@ -29,5 +29,9 @@
   "item.econgrowth.good.glass": "Стекло",
   "item.econgrowth.good.charcoal": "Древесный уголь",
   "item.econgrowth.good.paper": "Бумага",
-  "item.econgrowth.good.stone_bricks": "Каменные кирпичи"
+  "item.econgrowth.good.stone_bricks": "Каменные кирпичи",
+  "item.econgrowth.good.clay_ball": "Глиняные шарики",
+  "item.econgrowth.good.sand": "Песок",
+  "item.econgrowth.good.coal": "Уголь",
+  "item.econgrowth.good.sugar_cane": "Сахарный тростник"
 }
