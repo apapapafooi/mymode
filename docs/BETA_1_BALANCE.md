@@ -4,6 +4,19 @@ Status: implementation baseline for the first playable beta
 Target: Minecraft 1.21.1 · Fabric · Java 21  
 Primary mode: singleplayer / world-persistent simulation
 
+## Enterprise operating profiles
+
+Modernized enterprises (level 2+) may choose one operating profile. The profile applies to every recipe cycle and is persisted per enterprise:
+
+| Profile | Output | Operating cost | First selection |
+|---|---:|---:|---:|
+| Standard | 100% | 100% | Free baseline |
+| Expansion | 125% | 130% | 12 coins |
+| Economy | 100% | 75% | 12 coins |
+| Quality | 110% | 105% | 18 coins |
+
+Reconfiguring an already selected profile costs 18 coins. These multipliers affect actual item output and the cycle charge, not market prices. Standard is the default for existing saves.
+
 ## 1. Approved starting economy
 
 - Starting grant: **75.00 coins = 7,500 smallest units**.
