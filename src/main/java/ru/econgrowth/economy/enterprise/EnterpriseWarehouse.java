@@ -156,20 +156,42 @@ public final class EnterpriseWarehouse {
         if (available == 0) {
             return 0;
         }
-        ItemStack offered = prototype.copyWithCount(available);
-        // PlayerInventory#insertStack performs authoritative component-aware
-        // merging and may accept a partial stack. The remainder is measured after insertion.
-        ItemStack toInsert = offered.copy();
-        inventory.insertStack(toInsert);
-        int accepted = available - toInsert.getCount();
-        if (accepted <= 0) {
-            return 0;
+        // Snapshot both authoritative locations before touching either side.
+        // If the warehouse debit ever diverges after inventory insertion, restore
+        // exact slots rather than attempting an item-count compensation.
+        List<ItemStack> warehouseBefore = snapshot();
+        List<ItemStack> inventoryBefore = new ArrayList<>(inventory.main.size());
+        for (ItemStack stack : inventory.main) inventoryBefore.add(stack.copy());
+        try {
+            ItemStack toInsert = prototype.copyWithCount(available);
+            inventory.insertStack(toInsert);
+            int accepted = available - toInsert.getCount();
+            if (accepted <= 0) {
+                return 0;
+            }
+            ItemStack removed = extract(prototype, accepted);
+            if (removed.isEmpty() || removed.getCount() != accepted) {
+                restore(warehouseBefore);
+                restorePlayerInventory(inventory, inventoryBefore);
+                throw new IllegalStateException("Warehouse changed during server-thread withdrawal");
+            }
+            inventory.markDirty();
+            return accepted;
+        } catch (RuntimeException exception) {
+            restore(warehouseBefore);
+            restorePlayerInventory(inventory, inventoryBefore);
+            throw exception;
         }
-        ItemStack removed = extract(prototype, accepted);
-        if (removed.isEmpty()) {
-            throw new IllegalStateException("Warehouse changed during server-thread withdrawal");
+    }
+
+    private static void restorePlayerInventory(PlayerInventory inventory, List<ItemStack> snapshot) {
+        if (snapshot.size() != inventory.main.size()) {
+            throw new IllegalStateException("Player inventory slot count changed during warehouse withdrawal");
         }
-        return accepted;
+        for (int slot = 0; slot < snapshot.size(); slot++) {
+            inventory.main.set(slot, snapshot.get(slot).copy());
+        }
+        inventory.markDirty();
     }
 
     /** Maximum quantity that can be inserted for this exact item/components pair. */
