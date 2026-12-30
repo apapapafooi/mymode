@@ -34,7 +34,7 @@ public final class EnterpriseNetworking {
                     var player = context.player();
                     EconomyState economy = EconomyState.get(player.getServer());
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
-                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getWorld().getTime())));
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getServer().getOverworld().getTime())));
                     StringBuilder catalog = new StringBuilder();
                     var definitions = ru.econgrowth.economy.enterprise.EnterpriseDefinitionCatalog.global()
                             .all().stream()
@@ -60,7 +60,7 @@ public final class EnterpriseNetworking {
                     var player = context.player();
                     EconomyState economy = EconomyState.get(player.getServer());
                     var result = economy.purchaseEnterprise(
-                            player.getUuid(), payload.definitionId(), player.getWorld().getTime());
+                            player.getUuid(), payload.definitionId(), player.getServer().getOverworld().getTime());
                     String messageKey = switch (result.status()) {
                         case PURCHASED -> "message.econgrowth.enterprise_purchase.success";
                         case NOT_AVAILABLE -> "message.econgrowth.enterprise_purchase.unavailable";
@@ -72,7 +72,7 @@ public final class EnterpriseNetworking {
                     player.sendMessage(net.minecraft.text.Text.translatable(
                             messageKey, payload.definitionId()), false);
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
-                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getWorld().getTime())));
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getServer().getOverworld().getTime())));
                 });
 
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.WarehouseTransferRequest.ID,
@@ -102,7 +102,7 @@ public final class EnterpriseNetworking {
                                     : "message.econgrowth.enterprise_transfer.failed",
                             moved, payload.itemId()), false);
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
-                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getWorld().getTime())));
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getServer().getOverworld().getTime())));
                 });
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.StartRequest.ID,
                 (payload, context) -> {
@@ -128,7 +128,7 @@ public final class EnterpriseNetworking {
                         return;
                     }
                     var status = economy.resumeEnterprise(player.getUuid(), enterpriseId,
-                            profile.get().recipe(), profile.get().cycleCost(), player.getWorld().getTime());
+                            profile.get().recipe(), profile.get().cycleCost(), player.getServer().getOverworld().getTime());
                     String key = switch (status) {
                         case RESUMED, ALREADY_RUNNING -> "message.econgrowth.enterprise_start.success";
                         case INSUFFICIENT_FUNDS -> "message.econgrowth.enterprise_start.funds";
@@ -140,7 +140,7 @@ public final class EnterpriseNetworking {
                     };
                     player.sendMessage(net.minecraft.text.Text.translatable(key), false);
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
-                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getWorld().getTime())));
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getServer().getOverworld().getTime())));
                 });
     }
 }
