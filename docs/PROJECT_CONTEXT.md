@@ -76,6 +76,15 @@
 - The enterprise's direct-sale tariff is selected by the player. Current proposed tiers: Economy 4% fee with a lower enterprise-level instant-sale limit; Standard 6% with a higher limit; Premium 8% with no additional enterprise-level limit. These are starting balance values, not final tuning. Market demand limits still apply to every tier.
 - Direct-sale tariff replaces the ordinary manual market-sale fee; fees must not be stacked for the same sale.
 
+### 3.9 Enterprise insufficient-funds behavior — accepted
+
+- Enterprises do not borrow money automatically and must not enter a negative balance to pay operating or production costs.
+- If the enterprise/player funding source cannot cover a required cost, the enterprise stops production rather than proceeding on credit.
+- Existing warehouse inputs and finished outputs are preserved when production stops for insufficient funds.
+- Production may resume once sufficient funds are available; no debt, automatic loan or insolvency penalty is created by this rule.
+- Beginner enterprises check affordability of per-cycle production costs; advanced enterprises must also meet recurring maintenance costs.
+- Exact notification timing and whether resumption is automatic or requires player confirmation remain to be specified.
+
 ### 3.8 Enterprise operating costs — accepted direction
 
 - The operating-cost model progresses with enterprise tier.
@@ -162,6 +171,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - NPC demand/supply model and how demand is funded without personal NPC wallets.
 - How enterprises account for labor and dispose of outputs beyond the accepted manual/direct-sale paths.
 - Enterprise progression tiers and exact operating-cost values, including the boundary between production-only costs and combined daily maintenance plus per-cycle costs.
+- Enterprise insufficient-funds notification timing and whether production resumes automatically or requires player confirmation.
 - Balance between autonomous world growth and player-driven growth.
 - Singleplayer and multiplayer scope.
 - Offline production, catch-up caps and unloaded-region behavior.
@@ -206,6 +216,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - 2026-12-30 — Recorded enterprise input supply and output sales direction: manual player delivery, optional player-funded automatic purchasing, player withdrawal/manual market sale, and direct enterprise sale with player-selected tariff.
 - 2026-12-30 — Recorded dynamic transaction commission direction: category-specific rolling 30 in-game-day turnover, initial proposed rates and example manual-sale turnover bands; exact tuning remains open.
 - 2026-12-30 — Recorded tiered enterprise operating costs: beginner enterprises pay only per production cycle; advanced enterprises pay daily maintenance plus per-cycle costs. Exact tiers and values remain open.
+- 2026-12-30 — Recorded insufficient-funds behavior: enterprises stop instead of borrowing or going into negative balance; inventory is preserved.
 
 ## Maintenance and security
 
