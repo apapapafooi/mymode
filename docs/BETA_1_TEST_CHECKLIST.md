@@ -115,6 +115,11 @@ Expected: economy state is stored in the overworld persistent state. No offline 
 
 ## 8. UI and stability
 
+- [ ] Check the expanded centered panel at a wide GUI viewport; confirm it is visibly wider than the previous 440-pixel cap.
+- [ ] Check the panel at a medium viewport and confirm it uses the intermediate width without covering the full screen.
+- [ ] Check a narrow viewport; confirm the frame remains within the screen edges.
+- [ ] Check the Enterprises screen at a short viewport; confirm warehouse, catalogue, action controls, Next Enterprise, Back and Close remain reachable and do not overlap.
+
 - [ ] Check Home, Market, Bank and Enterprises sections.
 - [ ] Check the interface at the normal game resolution.
 - [ ] Resize the game window to a narrow and a short layout; check that labels, fields and buttons do not overlap.
