@@ -10,7 +10,12 @@ public final class BetaUpgradePolicy {
     private static final Map<String, long[]> COSTS = Map.of(
             "econgrowth:farm", new long[]{7_200, 10_800},
             "econgrowth:sawmill", new long[]{10_800, 16_200},
-            "econgrowth:bakery", new long[]{39_000, 58_500});
+            "econgrowth:bakery", new long[]{39_000, 58_500},
+            "econgrowth:brickworks", new long[]{13_200, 19_800},
+            "econgrowth:glassworks", new long[]{14_400, 21_600},
+            "econgrowth:charcoal_kiln", new long[]{9_600, 14_400},
+            "econgrowth:paper_mill", new long[]{11_400, 17_100},
+            "econgrowth:stoneworks", new long[]{12_600, 18_900});
 
     private static final Map<String, Long> L2_RESOURCES = Map.of(
             "minecraft:oak_log", 16L,
