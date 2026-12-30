@@ -366,8 +366,8 @@ public final class EconGrowthScreen extends Screen {
                 int row = i / 2;
                 int x = left + 24 + column * (optionWidth + 8);
                 int y = top + 230 + row * 23;
-                context.fill(x, y, x + optionWidth, y + 20, 0xD91B2B34);
-                context.drawBorder(x, y, optionWidth, 20, 0xFF536B78);
+                context.fill(x, y, x + optionWidth, y + 20, 0xE51A2A35);
+                context.drawBorder(x, y, optionWidth, 20, 0xFF718A96);
                 String label = EnterpriseClientState.displayName(option.id());
                 context.drawText(this.textRenderer,
                         Text.literal(label + " • " + EnterpriseClientState.displayCost(option.cost())),
@@ -387,31 +387,20 @@ public final class EconGrowthScreen extends Screen {
 
     private static void drawNineSlice(DrawContext context, Identifier texture,
                                       int x, int y, int width, int height, int border) {
-        int sourceSize = 64;
-        int centerSource = sourceSize - border * 2;
-        int centerWidth = width - border * 2;
-        int centerHeight = height - border * 2;
-
-        // Corners
-        context.drawTexture(texture, x, y, 0, 0, border, border, sourceSize, sourceSize);
-        context.drawTexture(texture, x + width - border, y, sourceSize - border, 0,
-                border, border, sourceSize, sourceSize);
-        context.drawTexture(texture, x, y + height - border, 0, sourceSize - border,
-                border, border, sourceSize, sourceSize);
-        context.drawTexture(texture, x + width - border, y + height - border,
-                sourceSize - border, sourceSize - border, border, border, sourceSize, sourceSize);
-
-        // Edges and center
-        context.drawTexture(texture, x + border, y, border, 0, centerWidth, border,
-                sourceSize, sourceSize);
-        context.drawTexture(texture, x + border, y + height - border, border,
-                sourceSize - border, centerWidth, border, sourceSize, sourceSize);
-        context.drawTexture(texture, x, y + border, 0, border, border, centerHeight,
-                sourceSize, sourceSize);
-        context.drawTexture(texture, x + width - border, y + border,
-                sourceSize - border, border, border, centerHeight, sourceSize, sourceSize);
-        context.drawTexture(texture, x + border, y + border, border, border,
-                centerWidth, centerHeight, sourceSize, sourceSize);
+        // Deliberately render the base surfaces with Minecraft's native fill API.
+        // This avoids missing-texture checkerboards on systems where custom GUI
+        // textures fail to enter the resource atlas or are overridden by packs.
+        boolean mainPanel = texture.equals(PANEL);
+        int surface = mainPanel ? 0xF20D1720 : 0xE51A2A35;
+        int outline = mainPanel ? 0xFF526B78 : 0xFF405966;
+        context.fill(x, y, x + width, y + height, surface);
+        context.drawBorder(x, y, width, height, outline);
+        if (mainPanel) {
+            context.fill(x + 1, y + 1, x + width - 1, y + 3, 0xFFE0B96C);
+            context.fill(x + 12, y + 64, x + width - 12, y + 65, 0x665B7480);
+        } else {
+            context.fill(x + 1, y + 1, x + width - 1, y + 3, 0xFF6D8792);
+        }
     }
 
     @Override
