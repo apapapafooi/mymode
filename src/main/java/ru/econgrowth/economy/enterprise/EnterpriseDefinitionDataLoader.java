@@ -2,8 +2,11 @@ package ru.econgrowth.economy.enterprise;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.resource.Resource;
+import net.minecraft.resource.ResourceManager;
+import net.minecraft.resource.ResourceType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
@@ -12,6 +15,8 @@ import ru.econgrowth.economy.money.Money;
 
 import java.io.Reader;
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /** Loads virtual enterprise definitions from data/<namespace>/enterprises/*.json. */
@@ -21,14 +26,28 @@ public final class EnterpriseDefinitionDataLoader {
     private EnterpriseDefinitionDataLoader() {}
 
     public static void register() {
-        ServerLifecycleEvents.SERVER_STARTED.register(EnterpriseDefinitionDataLoader::load);
+        ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(
+                new SimpleSynchronousResourceReloadListener() {
+                    @Override
+                    public Identifier getFabricId() {
+                        return Identifier.of("econgrowth", "enterprise_definitions");
+                    }
+
+                    @Override
+                    public void reload(ResourceManager manager) {
+                        load(manager);
+                    }
+                });
     }
 
     public static int load(MinecraftServer server) {
-        EnterpriseDefinitionCatalog catalog = EnterpriseDefinitionCatalog.global();
-        catalog.clear();
-        Map<Identifier, Resource> resources = server.getResourceManager().findResources(
+        return load(server.getResourceManager());
+    }
+
+    public static int load(ResourceManager manager) {
+        Map<Identifier, Resource> resources = manager.findResources(
                 "enterprises", id -> id.getPath().endsWith(".json"));
+        List<EnterpriseDefinition> parsed = new ArrayList<>();
         int loaded = 0;
         for (Map.Entry<Identifier, Resource> entry : resources.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey()).toList()) {
@@ -41,11 +60,17 @@ public final class EnterpriseDefinitionDataLoader {
                         integer(json, "initial_cycle_duration_ticks"),
                         Math.toIntExact(integer(json, "initial_output_multiplier_bps")),
                         Math.toIntExact(integer(json, "warehouse_slots")));
-                catalog.register(definition);
+                parsed.add(definition);
                 loaded++;
             } catch (Exception exception) {
                 LOGGER.error("Skipping invalid enterprise definition {}", entry.getKey(), exception);
             }
+        }
+        try {
+            EnterpriseDefinitionCatalog.global().replaceAll(parsed);
+        } catch (IllegalArgumentException exception) {
+            LOGGER.error("Enterprise definition reload rejected; retaining previous catalog", exception);
+            return 0;
         }
         LOGGER.info("Loaded {} EconGrowth enterprise definitions", loaded);
         return loaded;
