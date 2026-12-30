@@ -26,11 +26,13 @@ class EconomyStateInterEnterpriseTransferTest {
                 sourceId, owner, "econgrowth:farm", 1, 12_000, 10_000, 0));
         economy.addEnterprise(new EnterpriseState(
                 destinationId, owner, "econgrowth:bakery", 1, 12_000, 10_000, 0));
+        UUID foreignId = UUID.randomUUID();
         economy.addEnterprise(new EnterpriseState(
-                UUID.randomUUID(), otherOwner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+                foreignId, otherOwner, "econgrowth:farm", 1, 12_000, 10_000, 0));
         assertTrue(economy.installEnterpriseWarehouse(owner, sourceId, 4));
         assertTrue(economy.installEnterpriseWarehouse(owner, destinationId, destinationSlots));
-        return new Fixture(economy, owner, otherOwner, sourceId, destinationId,
+        assertTrue(economy.installEnterpriseWarehouse(otherOwner, foreignId, 4));
+        return new Fixture(economy, owner, otherOwner, sourceId, destinationId, foreignId,
                 economy.enterpriseWarehouse(owner, sourceId).orElseThrow(),
                 economy.enterpriseWarehouse(owner, destinationId).orElseThrow());
     }
@@ -57,17 +59,13 @@ class EconomyStateInterEnterpriseTransferTest {
         Fixture f = fixture(4);
         ItemStack wheat = new ItemStack(Items.WHEAT);
         f.source.insert(new ItemStack(Items.WHEAT, 20));
-        UUID foreignEnterprise = f.economy.enterprise(f.owner, f.destinationId).orElseThrow().id();
-        UUID unknownOwnedId = UUID.randomUUID();
-
         var result = f.economy.transferBetweenEnterpriseWarehouses(
-                f.otherOwner, f.sourceId, foreignEnterprise, wheat, 5);
+                f.owner, f.sourceId, f.foreignId, wheat, 5);
 
         assertEquals(EconomyState.EnterpriseWarehouseTransferStatus.ENTERPRISE_NOT_FOUND,
                 result.status());
         assertEquals(20, f.source.count(wheat));
         assertEquals(0, f.destination.count(wheat));
-        assertEquals(unknownOwnedId.toString().length(), 36);
     }
 
     @Test
@@ -101,6 +99,6 @@ class EconomyStateInterEnterpriseTransferTest {
     }
 
     private record Fixture(EconomyState economy, UUID owner, UUID otherOwner,
-                           UUID sourceId, UUID destinationId,
+                           UUID sourceId, UUID destinationId, UUID foreignId,
                            EnterpriseWarehouse source, EnterpriseWarehouse destination) {}
 }
