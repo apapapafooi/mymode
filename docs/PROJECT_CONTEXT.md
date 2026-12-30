@@ -5,11 +5,14 @@
 ### Daily market delivery contracts — implemented
 
 - Each player receives one deterministic daily delivery contract based on player UUID, in-game day and the current priced goods catalogue.
-- Contract quantities range from 16 to 64 items. The reward is 135% of the current quoted value.
+- Contract quantities range from 16 to 64 items. The base reward is 135% of the current quoted value.
+- Every completed delivery grants persistent market reputation. Five ranks and consecutive-day streaks increase future contract rewards by up to 20%.
+- Reputation points, lifetime completions, current streak and last completion day are saved in world NBT. Existing worlds default to Newcomer without losing balances or market state.
 - Delivery consumes the required ordinary items from the player's main inventory and credits the reward atomically on the server thread.
 - Each player can complete the daily contract once per in-game day. Completion markers persist in world NBT; old worlds migrate with no completed contracts.
 - Contract delivery contributes to aggregate market demand. It does not bypass ownership checks because the contract is personal to the requesting player.
-- The market screen displays the daily order and provides a dedicated fulfillment action.
+- The market screen displays the localized daily order, fulfillment status, reputation rank, points, streak and next reward bonus.
+- Contract fulfillment is server-authoritative; duplicate or older completion days cannot award reputation twice.
 
 ## 1. Project overview
 
