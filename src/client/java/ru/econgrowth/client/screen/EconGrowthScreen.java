@@ -278,13 +278,17 @@ public final class EconGrowthScreen extends Screen {
                         left + 24, lineY + i * 16, i == 0 ? 0xE7C879 : 0xB8C8D1, false);
             }
         } else if (section == Section.ENTERPRISES) {
-            String[] lines = EnterpriseClientState.snapshot().split("\\n");
+            String[] lines = EnterpriseClientState.snapshot().split("\\\\n");
             int lineY = top + 144;
-            for (int i = 0; i < Math.min(lines.length, 5); i++) {
-                String line = lines[i];
+            int displayedLines = 0;
+            for (String rawLine : lines) {
+                if (rawLine.startsWith("ID: ") || displayedLines >= 5) continue;
+                String line = rawLine;
                 if (line.length() > 68) line = line.substring(0, 65) + "...";
                 context.drawText(this.textRenderer, Text.literal(line),
-                        left + 24, lineY + i * 13, i == 0 ? 0xE7C879 : 0xB8C8D1, false);
+                        left + 24, lineY + displayedLines * 13,
+                        displayedLines == 0 ? 0xE7C879 : 0xB8C8D1, false);
+                displayedLines++;
             }
 
             context.drawText(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
