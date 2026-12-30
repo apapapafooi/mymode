@@ -4,6 +4,9 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import ru.econgrowth.persistence.EconomyState;
 import ru.econgrowth.economy.enterprise.BetaUpgradePolicy;
+import ru.econgrowth.economy.market.BetaMarketService;
+import ru.econgrowth.economy.market.CoreGoodCatalog;
+import ru.econgrowth.economy.market.MarketSalePreview;
 
 /** Owner-scoped enterprise UI synchronization. No economic mutation is client-authoritative. */
 public final class EnterpriseNetworking {
@@ -30,6 +33,10 @@ public final class EnterpriseNetworking {
                 EnterprisePayloads.WarehouseTransferRequest.ID, EnterprisePayloads.WarehouseTransferRequest.CODEC);
         PayloadTypeRegistry.playC2S().register(
                 EnterprisePayloads.StartRequest.ID, EnterprisePayloads.StartRequest.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                EnterprisePayloads.WarehouseSalePreviewRequest.ID, EnterprisePayloads.WarehouseSalePreviewRequest.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                EnterprisePayloads.WarehouseSaleRequest.ID, EnterprisePayloads.WarehouseSaleRequest.CODEC);
         PayloadTypeRegistry.playC2S().register(
                 EnterprisePayloads.UpgradeRequest.ID, EnterprisePayloads.UpgradeRequest.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.RequestSnapshot.ID,
@@ -147,6 +154,13 @@ public final class EnterpriseNetworking {
                             EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getServer().getOverworld().getTime())));
                 });
 
+        ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.WarehouseSalePreviewRequest.ID,
+                (payload, context) -> handleWarehouseSalePreview(
+                        context.player(), payload.enterpriseId(), payload.itemId(), payload.quantity()));
+        ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.WarehouseSaleRequest.ID,
+                (payload, context) -> handleWarehouseSale(
+                        context.player(), payload.enterpriseId(), payload.itemId(), payload.quantity()));
+
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.UpgradeRequest.ID,
                 (payload, context) -> {
                     var player = context.player();
@@ -184,5 +198,116 @@ public final class EnterpriseNetworking {
                             EnterpriseSnapshotFormatter.format(economy, player.getUuid(),
                                     player.getServer().getOverworld().getTime())));
                 });
+    }
+
+    private static void handleWarehouseSalePreview(
+            net.minecraft.server.network.ServerPlayerEntity player,
+            String enterpriseIdValue, String itemId, int quantity) {
+        var enterpriseId = parseUuid(enterpriseIdValue);
+        var itemIdentifier = net.minecraft.util.Identifier.tryParse(itemId);
+        if (enterpriseId == null || itemIdentifier == null || quantity <= 0) {
+            player.sendMessage(net.minecraft.text.Text.literal("Не удалось подготовить продажу: неверный запрос."), false);
+            return;
+        }
+        var item = net.minecraft.registry.Registries.ITEM.getOrEmpty(itemIdentifier).orElse(null);
+        var good = CoreGoodCatalog.catalog().findByItem(itemId).orElse(null);
+        EconomyState economy = EconomyState.get(player.getServer());
+        var warehouse = economy.enterpriseWarehouse(player.getUuid(), enterpriseId).orElse(null);
+        var prices = economy.marketPriceBook(CoreGoodCatalog.catalog()).orElse(null);
+        var period = economy.marketPeriod();
+        if (item == null || good == null || warehouse == null || prices == null || period == null) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                    "Этот предмет нельзя продать с выбранного склада."), false);
+            return;
+        }
+        var prototype = new net.minecraft.item.ItemStack(item);
+        if (!warehouse.contains(prototype, quantity)) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                    "На складе недостаточно этого товара."), false);
+            return;
+        }
+        var quote = prices.quote(good.id()).orElse(null);
+        if (quote == null) {
+            player.sendMessage(net.minecraft.text.Text.literal("Для товара нет рыночной цены."), false);
+            return;
+        }
+        var preview = MarketSalePreview.calculate(
+                quote, period, BetaMarketService.manualSaleCommission(),
+                economy.enterpriseDirectSaleTurnover(), quantity);
+        if (!preview.accepted()) {
+            player.sendMessage(net.minecraft.text.Text.literal(previewRejection(preview.rejection())), false);
+            return;
+        }
+        player.sendMessage(net.minecraft.text.Text.literal(
+                "Предпросмотр продажи: " + quantity + " шт. × " + money(preview.unitPrice())
+                        + " = " + money(preview.gross())
+                        + " · комиссия " + money(preview.commission())
+                        + " · к получению " + money(preview.netProceeds())
+                        + ". Нажми «Продать со склада» для подтверждения."), false);
+    }
+
+    private static void handleWarehouseSale(
+            net.minecraft.server.network.ServerPlayerEntity player,
+            String enterpriseIdValue, String itemId, int quantity) {
+        var enterpriseId = parseUuid(enterpriseIdValue);
+        var itemIdentifier = net.minecraft.util.Identifier.tryParse(itemId);
+        if (enterpriseId == null || itemIdentifier == null || quantity <= 0) {
+            player.sendMessage(net.minecraft.text.Text.literal("Продажа отклонена: неверный запрос."), false);
+            return;
+        }
+        var item = net.minecraft.registry.Registries.ITEM.getOrEmpty(itemIdentifier).orElse(null);
+        var good = CoreGoodCatalog.catalog().findByItem(itemId).orElse(null);
+        EconomyState economy = EconomyState.get(player.getServer());
+        var prices = economy.marketPriceBook(CoreGoodCatalog.catalog()).orElse(null);
+        if (item == null || good == null || prices == null) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                    "Этот предмет сейчас нельзя продать на рынке."), false);
+            return;
+        }
+        var result = economy.sellEnterpriseWarehouseGoods(
+                player.getUuid(), enterpriseId, new net.minecraft.item.ItemStack(item),
+                good.id(), quantity, CoreGoodCatalog.catalog(), prices,
+                BetaMarketService.manualSaleCommission(),
+                player.getServer().getOverworld().getTime() / 24_000L);
+        if (result.accepted()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                    "Со склада продано: " + result.quantity() + " шт. Выручка "
+                            + money(result.gross()) + ", комиссия " + money(result.commission())
+                            + ", получено " + money(result.netProceeds()) + "."), false);
+        } else {
+            player.sendMessage(net.minecraft.text.Text.literal(saleRejection(result.rejection())), false);
+        }
+        ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
+                EnterpriseSnapshotFormatter.format(economy, player.getUuid(),
+                        player.getServer().getOverworld().getTime())));
+    }
+
+    private static String previewRejection(MarketSalePreview.Rejection rejection) {
+        return switch (rejection) {
+            case INVALID_QUANTITY -> "Укажи корректное количество.";
+            case DEMAND_LIMIT -> "На рынке недостаточно спроса для такого объёма.";
+            case CASH_BUDGET -> "У рынка закончился денежный бюджет на этот период.";
+            case AMOUNT_OVERFLOW -> "Сумма сделки слишком велика.";
+        };
+    }
+
+    private static String saleRejection(
+            ru.econgrowth.economy.market.MarketTradeService.Rejection rejection) {
+        return switch (rejection) {
+            case WAREHOUSE_NOT_FOUND -> "Предприятие или его склад не найдены.";
+            case INSUFFICIENT_STOCK -> "На складе недостаточно товара.";
+            case MARKET_UNAVAILABLE -> "Рынок ещё запускается. Попробуй позже.";
+            case ACCOUNT_NOT_FOUND -> "Банковский счёт не готов.";
+            case NO_MARKET_DEMAND, DEMAND_LIMIT -> "На рынке временно недостаточно спроса.";
+            case CASH_BUDGET -> "У рынка закончился денежный бюджет на этот период.";
+            case AMOUNT_OVERFLOW -> "Сумма сделки слишком велика.";
+            case INVALID_REQUEST -> "Продажа отклонена: неверный товар или количество.";
+        };
+    }
+
+    private static String money(ru.econgrowth.economy.money.Money amount) {
+        long units = amount.units();
+        return (units / 100) + "." + String.format(java.util.Locale.ROOT, "%02d", units % 100)
+                + " мон.";
     }
 }
