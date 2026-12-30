@@ -89,6 +89,26 @@ class EconomyStateCurrentSaveLoadTest {
     }
 
     @Test
+    void versionTwelveSaveDefaultsAutomaticSalesToDisabled() {
+        RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
+        EconomyState original = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000280");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000281");
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        assertTrue(original.setAutoSaleSettings(ownerId, enterpriseId,
+                new ru.econgrowth.economy.enterprise.EnterpriseAutoSaleSettings(true, 8, 24)));
+
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        saved.putInt("data_version", 12);
+        saved.remove("enterprise_auto_sale");
+
+        var restored = EconomyState.fromNbt(saved, registries)
+                .autoSaleSettings(ownerId, enterpriseId);
+        assertEquals(ru.econgrowth.economy.enterprise.EnterpriseAutoSaleSettings.disabled(), restored);
+    }
+
+    @Test
     void versionSeventeenProcurementDefaultsDonorReserveToOneCycle() {
         RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
         EconomyState original = new EconomyState();
