@@ -1,0 +1,28 @@
+# EconGrowth 2.0 — Market purchases (post-Beta-1 increment)
+
+Status: implemented in the working branch; awaiting CI and in-game validation.
+Target: Minecraft 1.21.1 · Fabric · Java 21.
+
+## Rules
+
+- Beta-1 remains the approved baseline; manual market purchases were explicitly outside its original scope. This document describes the next increment, not a retroactive change to the Beta-1 balance.
+- The player holds the item they want to buy, enters a quantity and chooses **Купить предмет в руке**.
+- The server resolves the item through the stable eight-good catalog. The client never supplies a price, balance, stock value or good identifier.
+- The unit price is the current server-side market quote. No extra markup or purchase commission is introduced in this increment.
+- Available stock is the current aggregate supply signal for that good. The baseline population supply is seeded from the existing per-good balance anchor; committed player sales and enterprise production add supply. Purchases consume supply and record aggregate demand.
+- A purchase is allowed only if the player has sufficient account funds, the market has enough stock, and the player's main inventory has room for the entire quantity.
+- Purchases are all-or-nothing. The server validates the entire request before mutation, debits the account, consumes stock, and inserts real Minecraft ItemStacks. Unexpected insertion failure triggers rollback of stock and funds.
+- Successful purchases add demand pressure to the next scheduled price update. They do not recalculate prices immediately.
+- Supply/demand counters are bounded and already persisted with the world economy state. No per-tick simulation or NPC entities are introduced.
+- The market screen shows the current stock count beside price and remaining sale demand.
+
+## Validation
+
+- Unit tests cover stock-to-demand conversion, insufficient stock, demand-counter capacity and exact rollback.
+- CI compilation and unit tests must pass before a release artifact is offered.
+- In-game testing is still required for inventory insertion, world-save persistence, GUI layout and interaction at multiple GUI scales.
+
+## Known scope limits
+
+- Stock is an abstract aggregate market supply pool, not a physical chest or a per-vendor inventory.
+- This increment does not add automatic enterprise purchasing, standing orders, direct-sale tariffs or the expanded commodity catalog.
