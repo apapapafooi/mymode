@@ -83,16 +83,16 @@ public final class EconGrowthScreen extends Screen {
                 MarketClientState.reset();
                 ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot());
                 marketQuantityField = new TextFieldWidget(this.textRenderer,
-                        this.width / 2 - 70, this.height / 2 + 54, 60, 20,
+                        this.width / 2 - 70, this.height / 2 + 88, 60, 20,
                         Text.literal("Количество"));
                 marketQuantityField.setMaxLength(7);
                 marketQuantityField.setText("64");
                 addDrawableChild(marketQuantityField);
                 addDrawableChild(ButtonWidget.builder(Text.literal("Продать из руки"), button -> sellHeldItem())
-                        .dimensions(this.width / 2 - 4, this.height / 2 + 54, 116, 20).build());
+                        .dimensions(this.width / 2 - 4, this.height / 2 + 88, 116, 20).build());
                 addDrawableChild(ButtonWidget.builder(Text.literal("Обновить рынок"), button ->
                                 ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot()))
-                        .dimensions(this.width / 2 - 70, this.height / 2 + 82, 140, 22).build());
+                        .dimensions(this.width / 2 - 70, this.height / 2 + 116, 140, 22).build());
             } else if (section == Section.ENTERPRISES && this.client != null
                     && this.client.getNetworkHandler() != null) {
                 EnterpriseClientState.reset();
@@ -121,7 +121,7 @@ public final class EconGrowthScreen extends Screen {
                     button -> open(Section.HOME))
                     .dimensions(this.width / 2 - 70,
                             this.height / 2 + (section == Section.ENTERPRISES ? 128
-                                    : section == Section.MARKET ? 112 : 72),
+                                    : section == Section.MARKET ? 146 : 72),
                             140, 28).build());
         }
 
@@ -129,7 +129,7 @@ public final class EconGrowthScreen extends Screen {
                 button -> close())
                 .dimensions(this.width / 2 - 42,
                         this.height / 2 + (section == Section.ENTERPRISES ? 158
-                        : section == Section.MARKET ? 146 : 112),
+                        : section == Section.MARKET ? 178 : 112),
                         84, 20).build());
     }
 
@@ -229,7 +229,7 @@ public final class EconGrowthScreen extends Screen {
             return Math.min(420, Math.max(360, this.height - 32));
         }
         if (section == Section.MARKET) {
-            return Math.min(360, Math.max(320, this.height - 32));
+            return Math.min(420, Math.max(360, this.height - 32));
         }
         return Math.min(300, Math.max(220, this.height - 32));
     }
@@ -308,7 +308,7 @@ public final class EconGrowthScreen extends Screen {
         } else if (section == Section.MARKET) {
             String[] lines = MarketClientState.snapshot().split("\\n");
             int lineY = top + 140;
-            for (int i = 0; i < Math.min(lines.length, 6); i++) {
+            for (int i = 0; i < Math.min(lines.length, 10); i++) {
                 context.drawText(this.textRenderer, Text.literal(lines[i]),
                         left + 24, lineY + i * 16, i == 0 ? 0xE7C879 : 0xB8C8D1, false);
             }
