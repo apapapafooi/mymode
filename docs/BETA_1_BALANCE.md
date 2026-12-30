@@ -18,14 +18,14 @@ The beta market trades the eight goods already defined in `CoreGoodCatalog`.
 
 | Good | Base price | Demand per 10-minute period | Price floor | Price ceiling |
 |---|---:|---:|---:|---:|
-| Wheat | 2.00 | 12 | 1.10 | 2.50 |
-| Bread | 13.00 | 9 | 7.15 | 16.25 |
-| Carrot | 2.20 | 6 | 1.21 | 2.75 |
-| Potato | 1.60 | 16 | 0.88 | 2.00 |
-| Oak log | 3.00 | 12 | 1.65 | 3.75 |
-| Stone | 1.60 | 36 | 0.88 | 2.00 |
-| Iron ingot | 18.00 | 24 | 9.90 | 22.50 |
-| Copper ingot | 4.50 | 24 | 2.47 | 5.62 |
+| Wheat | 2.00 | 120 | 1.10 | 2.50 |
+| Bread | 13.00 | 90 | 7.15 | 16.25 |
+| Carrot | 2.20 | 60 | 1.21 | 2.75 |
+| Potato | 1.60 | 160 | 0.88 | 2.00 |
+| Oak log | 3.00 | 120 | 1.65 | 3.75 |
+| Stone | 1.60 | 360 | 0.88 | 2.00 |
+| Iron ingot | 18.00 | 240 | 9.90 | 22.50 |
+| Copper ingot | 4.50 | 240 | 2.47 | 5.62 |
 
 All prices are stored in the smallest unit. Price limits are calculated from the base price using integer arithmetic.
 
@@ -36,7 +36,7 @@ All prices are stored in the smallest unit. Price limits are calculated from the
 - Maximum price movement: ±1,200 basis points (±12%) per update.
 - Per-good price range: 55%–125% of base price.
 - Event modifier allowance in the pricing engine: up to ±600 basis points; random events are not enabled in Beta-1.
-- Market cash budget: `(1,500 + 60 × E) coins` per period, where `E` is the sum of all owned enterprise levels in the world.
+- Market cash budget: `10 × (1,500 + 60 × E) coins` per period, where `E` is the sum of all owned enterprise levels in the world. The market's per-good demand allowances and baseline abstract supply/demand volumes are also scaled by 10×, so the larger demand is backed by proportionally deeper stock and cash capacity.
 - Per-good demand allowance: `floor(baseAllowance × min(1.30, 1 + 0.015 × E))`.
 - Unused demand and budget expire at the end of the period.
 - The current market period, quote book, signal window and period index are persisted.
@@ -44,7 +44,7 @@ All prices are stored in the smallest unit. Price limits are calculated from the
 
 ### Price stability anchor
 
-The balance draft contained one-sided baseline signals for several goods (for example, wheat demand without baseline supply). Feeding those values into the existing price formula would steadily push prices toward the ceiling even when no player activity occurs.
+The balance draft contained one-sided baseline signals for several goods (for example, wheat demand without baseline supply). Feeding those values into the existing price formula would steadily push prices toward the ceiling even when no player activity occurs. The current baseline anchor is equal demand and supply per commodity; its volume is now 10× the former tuning value, preserving the same neutral price pressure while giving the market a much deeper initial stock and signal buffer.
 
 For Beta-1, the baseline population anchor therefore records equal demand and supply volumes for each commodity. This keeps prices stable in an otherwise inactive world. Player production and player sales add supply pressure; actual purchases/demand sources can add demand pressure in later beta updates.
 
