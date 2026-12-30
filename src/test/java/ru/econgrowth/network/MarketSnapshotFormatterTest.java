@@ -43,6 +43,24 @@ class MarketSnapshotFormatterTest {
     }
 
     @Test
+    void showsAggregateMarketPressureForPlanning() {
+        MarketPriceBook.Snapshot prices = new MarketPriceBook.Snapshot(4, List.of(
+                new MarketQuote("econgrowth:wheat", Money.of(12), 500),
+                new MarketQuote("econgrowth:bread", Money.of(20), 300)));
+        MarketPeriod period = new MarketPeriod(Map.of(
+                "econgrowth:wheat", 120L, "econgrowth:bread", 80L), Money.of(900));
+        Map<String, ru.econgrowth.economy.market.MarketSignals.Signal> signals = Map.of(
+                "econgrowth:wheat", new ru.econgrowth.economy.market.MarketSignals.Signal(900, 400),
+                "econgrowth:bread", new ru.econgrowth.economy.market.MarketSignals.Signal(300, 700));
+
+        String result = MarketSnapshotFormatter.format(prices, period, signals);
+
+        assertTrue(result.contains("спрос выше предложения"));
+        assertTrue(result.contains("избыток предложения"));
+        assertTrue(result.contains("лимит спроса"));
+    }
+
+    @Test
     void formatsMissingMarketConfiguration() {
         String result = MarketSnapshotFormatter.format(null, null);
         assertTrue(result.contains("Рынок загружается"));
