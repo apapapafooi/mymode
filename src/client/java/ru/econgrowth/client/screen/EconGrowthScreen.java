@@ -4,6 +4,8 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import ru.econgrowth.client.BankClientState;
 import ru.econgrowth.client.MarketClientState;
@@ -83,16 +85,16 @@ public final class EconGrowthScreen extends Screen {
                 MarketClientState.reset();
                 ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot());
                 marketQuantityField = new TextFieldWidget(this.textRenderer,
-                        this.width / 2 - 70, this.height / 2 + 88, 60, 20,
+                        this.width / 2 - 70, this.height / 2 + 112, 60, 20,
                         Text.literal("Количество"));
                 marketQuantityField.setMaxLength(7);
                 marketQuantityField.setText("64");
                 addDrawableChild(marketQuantityField);
                 addDrawableChild(ButtonWidget.builder(Text.literal("Продать из руки"), button -> sellHeldItem())
-                        .dimensions(this.width / 2 - 4, this.height / 2 + 88, 116, 20).build());
+                        .dimensions(this.width / 2 - 4, this.height / 2 + 112, 116, 20).build());
                 addDrawableChild(ButtonWidget.builder(Text.literal("Обновить рынок"), button ->
                                 ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot()))
-                        .dimensions(this.width / 2 - 70, this.height / 2 + 116, 140, 22).build());
+                        .dimensions(this.width / 2 - 70, this.height / 2 + 140, 140, 22).build());
             } else if (section == Section.ENTERPRISES && this.client != null
                     && this.client.getNetworkHandler() != null) {
                 EnterpriseClientState.reset();
@@ -259,7 +261,7 @@ public final class EconGrowthScreen extends Screen {
             return Math.min(480, Math.max(420, this.height - 32));
         }
         if (section == Section.MARKET) {
-            return Math.min(420, Math.max(360, this.height - 32));
+            return Math.min(480, Math.max(420, this.height - 32));
         }
         return Math.min(360, Math.max(300, this.height - 32));
     }
@@ -338,18 +340,21 @@ public final class EconGrowthScreen extends Screen {
                     Text.literal("Переводы доступны игрокам, находящимся на сервере."),
                     left + 24, top + 198, 0xA8BAC5, false);
         } else if (section == Section.MARKET) {
-            String[] lines = MarketClientState.snapshot().split("\\n");
+            String[] lines = MarketClientState.snapshot().split("\\\\n");
             int lineY = top + 140;
             int row = 0;
             for (String rawLine : lines) {
-                if (rawLine.isBlank() || row >= 10) continue;
-                int y = lineY + row * 19;
+                if (rawLine.isBlank() || row >= 11) continue;
+                int y = lineY + row * 16;
                 int rowColor = row == 0 ? 0xE83A4B52
                         : (row % 2 == 0 ? 0xA91A2A35 : 0x8F13212B);
-                context.fill(left + 20, y - 3, left + width - 20, y + 14, rowColor);
-                context.drawText(this.textRenderer, Text.literal(rawLine),
-                        left + 28, y, row == 0 ? 0xFFE7C879
-                                : rawLine.startsWith("Бюджет") ? 0xFF8FD3A7 : 0xFFE0E8EC, false);
+                context.fill(left + 20, y - 2, left + width - 20, y + 13, rowColor);
+                ItemStack icon = marketIcon(rawLine);
+                if (!icon.isEmpty()) context.drawItem(icon, left + 27, y - 2);
+                int textX = icon.isEmpty() ? left + 28 : left + 49;
+                int color = row == 0 ? 0xFFE7C879
+                        : rawLine.startsWith("Бюджет") ? 0xFF8FD3A7 : 0xFFE0E8EC;
+                context.drawText(this.textRenderer, Text.literal(rawLine), textX, y, color, false);
                 row++;
             }
         } else if (section == Section.ENTERPRISES) {
@@ -395,6 +400,18 @@ public final class EconGrowthScreen extends Screen {
                         left + 24, top + 278, 0x879AA6, false);
             }
         }
+    }
+
+    private static ItemStack marketIcon(String line) {
+        if (line.startsWith("Пшеница")) return new ItemStack(Items.WHEAT);
+        if (line.startsWith("Хлеб")) return new ItemStack(Items.BREAD);
+        if (line.startsWith("Морковь")) return new ItemStack(Items.CARROT);
+        if (line.startsWith("Картофель")) return new ItemStack(Items.POTATO);
+        if (line.startsWith("Дубовое бревно")) return new ItemStack(Items.OAK_LOG);
+        if (line.startsWith("Камень")) return new ItemStack(Items.STONE);
+        if (line.startsWith("Железный слиток")) return new ItemStack(Items.IRON_INGOT);
+        if (line.startsWith("Медный слиток")) return new ItemStack(Items.COPPER_INGOT);
+        return ItemStack.EMPTY;
     }
 
     private static void drawNineSlice(DrawContext context, Identifier texture,
