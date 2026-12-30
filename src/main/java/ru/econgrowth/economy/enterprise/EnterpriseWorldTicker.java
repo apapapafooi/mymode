@@ -82,6 +82,10 @@ public final class EnterpriseWorldTicker {
                 }
 
                 if (task.type() == EnterpriseCycleScheduler.TaskType.RESUME_RETRY) {
+                    EconomyState.EnterpriseInternalSupplyResult internalSupply =
+                            economy.transferRecipeInputsFromOwnedEnterprises(
+                                    enterprise.ownerId(), enterprise.id(), profile.get().recipe());
+                    notifyInternalSupply(server, enterprise, internalSupply);
                     EconomyState.EnterpriseProcurementResult procurement = economy.procureEnterpriseInputs(
                             enterprise.ownerId(), enterprise.id(), profile.get().recipe(), worldTime);
                     notifyProcurement(server, enterprise, procurement);
@@ -104,6 +108,10 @@ public final class EnterpriseWorldTicker {
                     continue;
                 }
 
+                EconomyState.EnterpriseInternalSupplyResult internalSupply =
+                        economy.transferRecipeInputsFromOwnedEnterprises(
+                                enterprise.ownerId(), enterprise.id(), profile.get().recipe());
+                notifyInternalSupply(server, enterprise, internalSupply);
                 EconomyState.EnterpriseProcurementResult procurement = economy.procureEnterpriseInputs(
                         enterprise.ownerId(), enterprise.id(), profile.get().recipe(), worldTime);
                 notifyProcurement(server, enterprise, procurement);
@@ -156,6 +164,17 @@ public final class EnterpriseWorldTicker {
         runtime.scheduler.schedule(enterprise.id(),
                 EnterpriseCycleScheduler.TaskType.RESUME_RETRY,
                 Math.addExact(worldTime, RETRY_DELAY_TICKS));
+    }
+
+    private static void notifyInternalSupply(
+            MinecraftServer server, EnterpriseState enterprise,
+            EconomyState.EnterpriseInternalSupplyResult supply) {
+        if (supply.movedItems() <= 0) return;
+        var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
+        if (player == null) return;
+        player.sendMessage(Text.literal("Внутреннее снабжение: доставлено "
+                + supply.movedItems() + " предметов с " + supply.sourceEnterprises()
+                + " собственных предприятий."), false);
     }
 
     private static void notifyProcurement(
