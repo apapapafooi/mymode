@@ -1,0 +1,7 @@
+{
+  "id": "econgrowth:stoneworks",
+  "purchase_cost": 21000,
+  "initial_cycle_duration_ticks": 12000,
+  "initial_output_multiplier_bps": 10000,
+  "warehouse_slots": 16
+}
