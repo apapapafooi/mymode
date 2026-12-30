@@ -60,6 +60,11 @@ public final class EnterpriseWorldTicker {
                                     "message.econgrowth.enterprise_upgrade_complete",
                                     enterprise.definitionId()), false);
                         }
+                        // Modernization deliberately leaves the enterprise stopped.
+                        // Queue the normal prerequisite check so it resumes automatically
+                        // when its funding, inputs and output capacity are all valid.
+                        runtime.scheduler.schedule(task.enterpriseId(),
+                                EnterpriseCycleScheduler.TaskType.RESUME_RETRY, worldTime);
                     } else if (enterprise.status() == EnterpriseState.Status.UPGRADING
                             && enterprise.upgrade() != null) {
                         runtime.scheduler.schedule(task.enterpriseId(), task.type(),
