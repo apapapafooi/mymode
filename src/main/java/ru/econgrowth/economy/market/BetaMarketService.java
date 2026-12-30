@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * First-beta global market policy. All values are server-owned and persisted
+ * Release global market policy. All values are server-owned and persisted
  * through EconomyState; work runs once per 12,000 world ticks, never per NPC.
  */
 public final class BetaMarketService {
