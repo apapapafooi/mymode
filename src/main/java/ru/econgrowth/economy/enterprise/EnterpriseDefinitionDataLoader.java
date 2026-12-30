@@ -49,6 +49,7 @@ public final class EnterpriseDefinitionDataLoader {
                 "enterprises", id -> id.getPath().endsWith(".json"));
         List<EnterpriseDefinition> parsed = new ArrayList<>();
         int loaded = 0;
+        int invalid = 0;
         for (Map.Entry<Identifier, Resource> entry : resources.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey()).toList()) {
             try (Reader reader = entry.getValue().getReader()) {
@@ -63,8 +64,15 @@ public final class EnterpriseDefinitionDataLoader {
                 parsed.add(definition);
                 loaded++;
             } catch (Exception exception) {
-                LOGGER.error("Skipping invalid enterprise definition {}", entry.getKey(), exception);
+                invalid++;
+                LOGGER.error("Invalid enterprise definition {}; rejecting complete datapack snapshot",
+                        entry.getKey(), exception);
             }
+        }
+        if (invalid > 0) {
+            LOGGER.error("Enterprise definition reload rejected: {} invalid resource(s); retaining previous catalog",
+                    invalid);
+            return 0;
         }
         try {
             EnterpriseDefinitionCatalog.global().replaceAll(parsed);
