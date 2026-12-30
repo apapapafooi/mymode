@@ -30,6 +30,13 @@ public final class BetaMarketService {
                     new CommissionPolicy.Tier(500_000, 300),
                     new CommissionPolicy.Tier(1_000_000, 250)),
             Money.of(1));
+    /**
+     * Default Economy tariff for direct enterprise sales. It deliberately does
+     * not reuse the manual-market turnover schedule: enterprise tariffs are a
+     * separate player-facing service choice and will be persisted per enterprise.
+     */
+    private static final CommissionPolicy ENTERPRISE_DIRECT_SALE_COMMISSION =
+            new CommissionPolicy(List.of(new CommissionPolicy.Tier(0, 400)), Money.of(1));
 
     private BetaMarketService() {}
 
@@ -39,6 +46,11 @@ public final class BetaMarketService {
 
     public static CommissionPolicy manualSaleCommission() {
         return MANUAL_SALE_COMMISSION;
+    }
+
+    /** Default Economy tariff until the owner selects another enterprise tariff. */
+    public static CommissionPolicy enterpriseDirectSaleCommission() {
+        return ENTERPRISE_DIRECT_SALE_COMMISSION;
     }
 
     private static void tick(ServerWorld world) {
