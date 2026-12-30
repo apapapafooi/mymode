@@ -163,16 +163,19 @@ public final class EconGrowthScreen extends Screen {
                                 readProcurementBudget(), EnterpriseClientState.selectedProcurement().targetCycles()))
                         .dimensions(procurementStart, procurementY, toggleWidth, 20).build());
                 addDrawableChild(themedButton(Text.literal("−"),
-                        button -> sendProcurementSettings(procurement.enabled(),
-                                readProcurementBudget(), Math.max(1, procurement.targetCycles() - 1)))
+                        button -> sendProcurementSettings(EnterpriseClientState.selectedProcurement().enabled(),
+                                readProcurementBudget(), Math.max(1,
+                                        EnterpriseClientState.selectedProcurement().targetCycles() - 1)))
                         .dimensions(procurementStart + toggleWidth + 5, procurementY, 20, 20).build());
-                addDrawableChild(themedButton(Text.literal(procurement.targetCycles() + " цикла"),
-                        button -> sendProcurementSettings(procurement.enabled(),
-                                readProcurementBudget(), procurement.targetCycles() % 4 + 1))
+                addDrawableChild(themedButton(Text.literal("Циклы"),
+                        button -> sendProcurementSettings(EnterpriseClientState.selectedProcurement().enabled(),
+                                readProcurementBudget(),
+                                EnterpriseClientState.selectedProcurement().targetCycles() % 4 + 1))
                         .dimensions(procurementStart + toggleWidth + 27, procurementY, cycleWidth - 22, 20).build());
                 addDrawableChild(themedButton(Text.literal("+"),
-                        button -> sendProcurementSettings(procurement.enabled(),
-                                readProcurementBudget(), Math.min(4, procurement.targetCycles() + 1)))
+                        button -> sendProcurementSettings(EnterpriseClientState.selectedProcurement().enabled(),
+                                readProcurementBudget(), Math.min(4,
+                                        EnterpriseClientState.selectedProcurement().targetCycles() + 1)))
                         .dimensions(procurementStart + toggleWidth + cycleWidth - 1, procurementY, 20, 20).build());
                 int budgetX = procurementStart + toggleWidth + cycleWidth + 24;
                 procurementBudgetField = new TextFieldWidget(this.textRenderer, budgetX,
@@ -456,7 +459,7 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int enterpriseOptionStartOffset() {
-        return panelHeight() < 430 ? 312 : 334;
+        return panelHeight() < 430 ? 283 : 334;
     }
 
     private int enterpriseVisibleOptions() {
