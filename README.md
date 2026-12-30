@@ -57,7 +57,7 @@ The remapped mod JAR is produced in `build/libs/`.
 - The GitHub Actions build compiles common/client/test code, runs the enabled JUnit suite and packages the mod.
 - The Minecraft registry-dependent warehouse and production test classes are currently disabled in plain JUnit because they require a launched Fabric test environment. They are **not** counted as passing tests.
 - Inventory transfers, production with real ItemStacks, datapack reload, GUI scaling, multiplayer ownership and world save/reload still require in-game verification.
-- Automatic enterprise input purchasing, direct enterprise-sale tariff UI, automatic sales plans, seasonal simulation and advanced progression systems remain outside the current playable scope.
+- Seasonal simulation, T3/T4 daily maintenance, deeper progression gates and the full long-term enterprise/commodity catalogue remain outside the current playable scope. Automatic input procurement, configurable automatic warehouse sales and direct enterprise-sale tariffs are implemented.
 
 Before reporting a beta issue, include the Minecraft/Fabric versions, reproduction steps and `latest.log`. Use a copy of the world when testing persistence.
 
