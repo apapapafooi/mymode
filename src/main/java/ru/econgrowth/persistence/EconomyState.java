@@ -54,7 +54,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 16;
+    private static final int DATA_VERSION = 17;
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
     public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
@@ -814,6 +814,17 @@ public final class EconomyState extends PersistentState {
         long movedItems = 0L;
         Set<UUID> sourcesUsed = new HashSet<>();
         List<EnterpriseState.Snapshot> ownedEnterprises = enterprises.snapshotsForOwner(ownerId);
+        UUID preferredSource = supplySettings.preferredSourceEnterpriseId();
+        List<EnterpriseState.Snapshot> orderedSources = new java.util.ArrayList<>(ownedEnterprises);
+        if (preferredSource != null) {
+            orderedSources.sort(java.util.Comparator
+                    .comparing((EnterpriseState.Snapshot source) -> !source.id().equals(preferredSource))
+                    .thenComparing(EnterpriseState.Snapshot::id));
+        }
+        if (!supplySettings.fallbackSourcesEnabled()) {
+            if (preferredSource == null) orderedSources.clear();
+            else orderedSources.removeIf(source -> !source.id().equals(preferredSource));
+        }
         for (EnterpriseRecipe.Ingredient ingredient : recipe.inputs()) {
             ItemStack prototype = ingredient.prototype();
             int totalRequired = 0;
@@ -826,13 +837,6 @@ public final class EconomyState extends PersistentState {
             int deficit = (int) Math.min(Integer.MAX_VALUE,
                     Math.max(0L, targetStock - destination.count(prototype)));
             if (deficit == 0) continue;
-            UUID preferredSource = supplySettings.preferredSourceEnterpriseId();
-            List<EnterpriseState.Snapshot> orderedSources = new java.util.ArrayList<>(ownedEnterprises);
-            if (preferredSource != null) {
-                orderedSources.sort(java.util.Comparator
-                        .comparing((EnterpriseState.Snapshot source) -> !source.id().equals(preferredSource))
-                        .thenComparing(EnterpriseState.Snapshot::id));
-            }
             for (EnterpriseState.Snapshot sourceState : orderedSources) {
                 if (sourceState.id().equals(destinationEnterpriseId)) continue;
                 EnterpriseWarehouse source = enterpriseWarehouses.get(sourceState.id());
@@ -1604,6 +1608,7 @@ public final class EconomyState extends PersistentState {
             setting.putBoolean("internal_supply_enabled", entry.getValue().internalSupplyEnabled());
             setting.putString("preferred_source_id", entry.getValue().preferredSourceEnterpriseId() == null
                     ? "" : entry.getValue().preferredSourceEnterpriseId().toString());
+            setting.putBoolean("fallback_sources_enabled", entry.getValue().fallbackSourcesEnabled());
             setting.putLong("maximum_spend", entry.getValue().maximumSpendPerCycle().units());
             setting.putInt("target_cycles", entry.getValue().targetCycles());
             procurementEntries.add(setting);
@@ -1935,9 +1940,11 @@ public final class EconomyState extends PersistentState {
                             ? entry.getBoolean("internal_supply_enabled") : marketProcurementEnabled;
                     UUID preferredSource = version >= 16 && !entry.getString("preferred_source_id").isBlank()
                             ? UUID.fromString(entry.getString("preferred_source_id")) : null;
+                    boolean fallbackSourcesEnabled = version < 17
+                            || entry.getBoolean("fallback_sources_enabled");
                     var setting = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
                             marketProcurementEnabled, internalSupplyEnabled, Money.of(maximumSpend),
-                            targetCycles, preferredSource);
+                            targetCycles, preferredSource, fallbackSourcesEnabled);
                     if (state.enterprises.find(enterpriseId).isEmpty() || maximumSpend < 0
                             || (preferredSource != null && (preferredSource.equals(enterpriseId)
                             || state.enterprises.findOwned(state.enterprises.find(enterpriseId)
