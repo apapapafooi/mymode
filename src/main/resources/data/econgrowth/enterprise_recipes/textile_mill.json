@@ -1,0 +1,17 @@
+{
+  "id": "econgrowth:textile_mill",
+  "enterprise": "econgrowth:textile_mill",
+  "cycle_cost": 600,
+  "inputs": [
+    {
+      "item": "minecraft:white_wool",
+      "count": 8
+    }
+  ],
+  "outputs": [
+    {
+      "item": "minecraft:white_carpet",
+      "count": 12
+    }
+  ]
+}
