@@ -120,7 +120,7 @@ public final class EnterpriseWorldTicker {
                                 enterprise.ownerId(), enterprise.id(), profile.get().recipe());
                 EconomyState.EnterpriseProcurementResult procurement = economy.procureEnterpriseInputs(
                         enterprise.ownerId(), enterprise.id(), profile.get().recipe(), worldTime);
-                notifyProcurement(server, enterprise, procurement);
+                notifyProcurement(server, enterprise, procurement, runtime);
                 EnterpriseProductionService.Result production = economy.completeDueEnterpriseCycle(
                         enterprise.ownerId(), enterprise.id(),
                         profile.get().recipe(), profile.get().cycleCost(), worldTime);
