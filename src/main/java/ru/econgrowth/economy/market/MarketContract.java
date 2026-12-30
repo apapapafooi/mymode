@@ -16,6 +16,10 @@ public record MarketContract(long day, String goodId, String itemId, long quanti
         }
     }
 
+    public MarketContract withReward(Money adjustedReward) {
+        return new MarketContract(day, goodId, itemId, quantity, adjustedReward);
+    }
+
     public static MarketContract generate(UUID playerId, long day, MarketPriceBook.Snapshot prices) {
         if (playerId == null || day < 0 || prices == null) throw new IllegalArgumentException("Invalid contract inputs");
         List<GoodDefinition> goods = CoreGoodCatalog.catalog().all().stream()
