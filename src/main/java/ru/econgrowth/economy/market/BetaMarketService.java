@@ -1,0 +1,151 @@
+package ru.econgrowth.economy.market;
+
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.World;
+import ru.econgrowth.economy.commission.CommissionPolicy;
+import ru.econgrowth.economy.money.Money;
+import ru.econgrowth.persistence.EconomyState;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * First-beta global market policy. All values are server-owned and persisted
+ * through EconomyState; work runs once per 12,000 world ticks, never per NPC.
+ */
+public final class BetaMarketService {
+    public static final long PERIOD_TICKS = 12_000L;
+    private static final GoodCatalog GOODS = CoreGoodCatalog.catalog();
+    private static final Map<String, GoodBalance> BALANCE = createBalance();
+    private static final Map<String, MarketPriceUpdater.Policy> PRICE_POLICIES = createPricePolicies();
+    private static final CommissionPolicy MANUAL_SALE_COMMISSION = new CommissionPolicy(
+            List.of(
+                    new CommissionPolicy.Tier(0, 400),
+                    new CommissionPolicy.Tier(50_000, 375),
+                    new CommissionPolicy.Tier(200_000, 350),
+                    new CommissionPolicy.Tier(500_000, 300),
+                    new CommissionPolicy.Tier(1_000_000, 250)),
+            Money.of(1));
+
+    private BetaMarketService() {}
+
+    public static void register() {
+        ServerTickEvents.END_WORLD_TICK.register(BetaMarketService::tick);
+    }
+
+    public static CommissionPolicy manualSaleCommission() {
+        return MANUAL_SALE_COMMISSION;
+    }
+
+    private static void tick(ServerWorld world) {
+        if (!world.getRegistryKey().equals(World.OVERWORLD)) return;
+        EconomyState economy = EconomyState.get(world.getServer());
+        long worldTime = world.getTime();
+        long currentPeriod = worldTime / PERIOD_TICKS;
+
+        if (economy.marketPriceSnapshot().isEmpty()) {
+            List<MarketQuote> initialQuotes = BALANCE.values().stream()
+                    .map(good -> new MarketQuote(good.id(), Money.of(good.basePriceUnits()),
+                            good.baseAllowance()))
+                    .toList();
+            economy.replaceMarketPriceBook(new MarketPriceBook(0, GOODS, initialQuotes));
+        }
+
+        if (economy.marketPeriod() == null) {
+            economy.replaceMarketPeriod(new MarketPeriod(allowances(economy), marketBudget(economy)));
+            recordBaselineSignals(economy);
+            economy.setMarketPeriodIndex(currentPeriod);
+            return;
+        }
+
+        if (economy.marketPeriodIndex() < 0) {
+            economy.setMarketPeriodIndex(currentPeriod);
+            return;
+        }
+
+        if (currentPeriod > economy.marketPeriodIndex()) {
+            // No offline catch-up: one fresh period is installed at the first live tick.
+            advancePeriod(economy, currentPeriod);
+        }
+    }
+
+    private static void advancePeriod(EconomyState economy, long periodIndex) {
+        economy.updateMarketPrices(GOODS, PRICE_POLICIES, Map.of());
+
+        MarketPriceBook current = economy.marketPriceBook(GOODS)
+                .orElseThrow(() -> new IllegalStateException("Beta market price book disappeared"));
+        Map<String, Long> nextAllowances = allowances(economy);
+        List<MarketQuote> refreshedQuotes = current.all().stream()
+                .map(quote -> new MarketQuote(quote.goodId(), quote.unitPrice(),
+                        nextAllowances.getOrDefault(quote.goodId(), 0L)))
+                .toList();
+
+        economy.replaceMarketPriceBook(new MarketPriceBook(
+                current.revision(), GOODS, refreshedQuotes));
+        economy.replaceMarketPeriod(new MarketPeriod(nextAllowances, marketBudget(economy)));
+        recordBaselineSignals(economy);
+        economy.setMarketPeriodIndex(periodIndex);
+    }
+
+    private static Map<String, Long> allowances(EconomyState economy) {
+        long enterpriseLevels = economy.enterpriseScheduleSnapshot().stream()
+                .mapToLong(snapshot -> snapshot.level()).sum();
+        long multiplierBasisPoints = Math.min(13_000L,
+                Math.addExact(10_000L, Math.multiplyExact(150L, enterpriseLevels)));
+        Map<String, Long> result = new LinkedHashMap<>();
+        BALANCE.values().forEach(good -> result.put(good.id(),
+                Math.multiplyExact(good.baseAllowance(), multiplierBasisPoints) / 10_000L));
+        return Map.copyOf(result);
+    }
+
+    private static Money marketBudget(EconomyState economy) {
+        long enterpriseLevels = economy.enterpriseScheduleSnapshot().stream()
+                .mapToLong(snapshot -> snapshot.level()).sum();
+        long coins = Math.addExact(1_500L, Math.multiplyExact(60L, enterpriseLevels));
+        return Money.of(Math.multiplyExact(coins, 100L));
+    }
+
+    /**
+     * Equal baseline demand and supply anchor each commodity at its base price.
+     * Player production/sales then create the actual pressure signal.
+     */
+    private static void recordBaselineSignals(EconomyState economy) {
+        BALANCE.values().forEach(good -> {
+            economy.recordMarketDemand(good.id(), good.baselineVolume());
+            economy.recordMarketSupply(good.id(), good.baselineVolume());
+        });
+    }
+
+    private static Map<String, GoodBalance> createBalance() {
+        Map<String, GoodBalance> values = new LinkedHashMap<>();
+        add(values, "econgrowth:wheat", 200, 12, 8);
+        add(values, "econgrowth:bread", 1_300, 9, 6);
+        add(values, "econgrowth:carrot", 220, 6, 4);
+        add(values, "econgrowth:potato", 160, 16, 10);
+        add(values, "econgrowth:oak_log", 300, 12, 8);
+        add(values, "econgrowth:stone", 160, 36, 24);
+        add(values, "econgrowth:iron_ingot", 1_800, 24, 16);
+        add(values, "econgrowth:copper_ingot", 450, 24, 16);
+        return Map.copyOf(values);
+    }
+
+    private static void add(Map<String, GoodBalance> target,
+                            String id, long basePrice, long allowance, long baselineVolume) {
+        target.put(id, new GoodBalance(id, basePrice, allowance, baselineVolume));
+    }
+
+    private static Map<String, MarketPriceUpdater.Policy> createPricePolicies() {
+        Map<String, MarketPriceUpdater.Policy> policies = new LinkedHashMap<>();
+        BALANCE.values().forEach(good -> policies.put(good.id(),
+                new MarketPriceUpdater.Policy(
+                        Math.max(1L, good.basePriceUnits() * 55L / 100L),
+                        Math.max(1L, good.basePriceUnits() * 125L / 100L),
+                        1_200, 600)));
+        return Map.copyOf(policies);
+    }
+
+    private record GoodBalance(
+            String id, long basePriceUnits, long baseAllowance, long baselineVolume) {}
+}
