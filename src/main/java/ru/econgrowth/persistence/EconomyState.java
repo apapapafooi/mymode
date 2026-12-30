@@ -38,18 +38,21 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.HashSet;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
  * World-persistent account balances and successful transaction turnover.
  *
- * New player accounts start at zero. This deliberately does not define or
- * implement a money-issuance policy; that remains a gameplay decision.
+ * New player accounts receive one persisted first-beta starter grant.
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 7;
+    private static final int DATA_VERSION = 8;
+    /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
+    public static final long STARTER_GRANT_UNITS = 50_000L;
     private static final String STORAGE_ID = "econgrowth_economy";
     private static final Type<EconomyState> TYPE =
             new Type<>(EconomyState::new, EconomyState::fromNbt, DataFixTypes.LEVEL);
@@ -61,6 +64,7 @@ public final class EconomyState extends PersistentState {
     private MarketSignals marketSignals = new MarketSignals(1_000_000_000L);
     private EnterpriseRegistry enterprises = new EnterpriseRegistry();
     private final Map<UUID, EnterpriseWarehouse> enterpriseWarehouses = new HashMap<>();
+    private final Set<UUID> starterGrantsIssued = new HashSet<>();
     private long enterpriseScheduleRevision;
 
     public static EconomyState get(MinecraftServer server) {
@@ -71,13 +75,20 @@ public final class EconomyState extends PersistentState {
         return ensurePlayerAccount(player.getUuid());
     }
 
-    /** Creates a zero-balance player account if it does not exist. */
+    /**
+     * Ensures the account exists and issues the first-beta onboarding grant exactly once.
+     * The grant is persisted per player, so reconnecting or restarting cannot duplicate it.
+     * Existing zero-balance accounts from earlier development builds receive the grant once.
+     */
     public boolean ensurePlayerAccount(UUID playerId) {
         AccountId id = accountId(playerId);
-        if (ledger.hasAccount(id)) {
+        if (!ledger.hasAccount(id)) {
+            ledger.createAccount(id, Money.ZERO);
+        }
+        if (!starterGrantsIssued.add(playerId)) {
             return false;
         }
-        ledger.createAccount(id, Money.ZERO);
+        ledger.credit(id, Money.of(STARTER_GRANT_UNITS));
         markDirty();
         return true;
     }
@@ -755,6 +766,14 @@ public final class EconomyState extends PersistentState {
         }
         nbt.put("accounts", accounts);
 
+        NbtList starterGrants = new NbtList();
+        starterGrantsIssued.stream().sorted().forEach(playerId -> {
+            NbtCompound entry = new NbtCompound();
+            entry.putString("player_id", playerId.toString());
+            starterGrants.add(entry);
+        });
+        nbt.put("starter_grants_issued", starterGrants);
+
         RollingTurnover.Snapshot snapshot = turnover.snapshot();
         nbt.putLong("turnover_current_day", snapshot.currentDay());
         nbt.putLong("turnover_window_days", snapshot.windowDays());
@@ -885,6 +904,16 @@ public final class EconomyState extends PersistentState {
             }
         }
         state.ledger = Ledger.fromSnapshot(balances);
+
+        if (version >= 8) {
+            NbtList starterGrants = nbt.getList("starter_grants_issued", NbtElement.COMPOUND_TYPE);
+            for (int i = 0; i < starterGrants.size(); i++) {
+                UUID playerId = UUID.fromString(starterGrants.getCompound(i).getString("player_id"));
+                if (!balances.containsKey(accountId(playerId)) || !state.starterGrantsIssued.add(playerId)) {
+                    throw new IllegalStateException("Invalid or duplicate starter grant record: " + playerId);
+                }
+            }
+        }
 
         if (version >= 2) {
             long currentDay = nbt.getLong("turnover_current_day");
