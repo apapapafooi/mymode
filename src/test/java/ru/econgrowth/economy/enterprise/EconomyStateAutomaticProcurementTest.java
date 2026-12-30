@@ -123,18 +123,22 @@ class EconomyStateAutomaticProcurementTest {
                 enterpriseId, owner, "econgrowth:farm", 1, 12000L, 10000, 0));
         assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 3));
         economy.recordMarketSupply("econgrowth:wheat", 20);
+        economy.recordMarketSupply("econgrowth:carrot", 20);
         economy.replaceMarketPriceBook(new MarketPriceBook(1, CoreGoodCatalog.catalog(), List.of(
-                new MarketQuote("econgrowth:wheat", Money.of(10), 100))));
+                new MarketQuote("econgrowth:wheat", Money.of(10), 100),
+                new MarketQuote("econgrowth:carrot", Money.of(1), 100))));
         assertTrue(economy.setProcurementSettings(owner, enterpriseId,
                 new EnterpriseProcurementSettings(true, Money.of(100), 1)));
-        // Leave exactly enough for the gross item price, but not its positive fee.
+        // The wallet covers neither the full wheat batch nor the later carrot purchase.
         assertTrue(economy.chargePlayer(owner, Money.of(
                 EconomyState.STARTER_GRANT_UNITS - 30L)));
         Money before = economy.balanceOfPlayer(owner);
 
         var result = economy.procureEnterpriseInputs(owner, enterpriseId,
                 new EnterpriseRecipe("econgrowth:test_recipe",
-                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(
+                                new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3),
+                                new EnterpriseRecipe.Ingredient(new ItemStack(Items.CARROT), 1)),
                         List.of(new ItemStack(Items.BREAD))));
 
         assertEquals(0L, result.purchasedItems());
@@ -142,7 +146,10 @@ class EconomyStateAutomaticProcurementTest {
         assertEquals(before, economy.balanceOfPlayer(owner));
         assertEquals(0, economy.enterpriseWarehouse(owner, enterpriseId)
                 .orElseThrow().count(new ItemStack(Items.WHEAT)));
+        assertEquals(0, economy.enterpriseWarehouse(owner, enterpriseId)
+                .orElseThrow().count(new ItemStack(Items.CARROT)));
         assertEquals(20, economy.marketSignalsSnapshot().get("econgrowth:wheat").supply());
+        assertEquals(20, economy.marketSignalsSnapshot().get("econgrowth:carrot").supply());
         assertEquals(Money.ZERO, economy.turnoverOf(
                 ru.econgrowth.economy.commission.RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE));
     }
