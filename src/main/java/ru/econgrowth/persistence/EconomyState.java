@@ -827,7 +827,7 @@ public final class EconomyState extends PersistentState {
                     Math.max(0L, targetStock - destination.count(prototype)));
             if (deficit == 0) continue;
             UUID preferredSource = supplySettings.preferredSourceEnterpriseId();
-            List<EnterpriseState.Snapshot> orderedSources = new ArrayList<>(ownedEnterprises);
+            List<EnterpriseState.Snapshot> orderedSources = new java.util.ArrayList<>(ownedEnterprises);
             if (preferredSource != null) {
                 orderedSources.sort(java.util.Comparator
                         .comparing((EnterpriseState.Snapshot source) -> !source.id().equals(preferredSource))
