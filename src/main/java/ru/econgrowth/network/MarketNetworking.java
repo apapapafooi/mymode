@@ -84,6 +84,7 @@ public final class MarketNetworking {
 
     private static void sendResult(ServerPlayerEntity player, String message) {
         long balance = EconomyState.get(player.getServer()).balanceOfPlayer(player.getUuid()).units();
+        player.sendMessage(net.minecraft.text.Text.literal(message), false);
         ServerPlayNetworking.send(player, new BankingPayloads.BankUpdate(balance, message));
     }
 
