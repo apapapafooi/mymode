@@ -251,9 +251,14 @@ public final class EconomyState extends PersistentState {
             int remaining = Math.toIntExact(quantity);
             while (remaining > 0) {
                 int batch = Math.min(prototype.getMaxCount(), remaining);
+                int inventoryCountBefore = countPlayerItems(inventory, prototype);
                 ItemStack offered = prototype.copyWithCount(batch);
                 inventory.insertStack(offered);
-                if (!offered.isEmpty()) {
+                int accepted = countPlayerItems(inventory, prototype) - inventoryCountBefore;
+                // PlayerInventory may consume the offered stack without storing it
+                // in creative mode. Commit only when the actual inventory delta
+                // equals this batch; otherwise roll back money, stock and slots.
+                if (!offered.isEmpty() || accepted != batch) {
                     restoreInventory(inventory, inventoryBefore);
                     marketSignals.rollbackMarketPurchase(goodId, quantity);
                     ledger.credit(account, total);
@@ -270,6 +275,16 @@ public final class EconomyState extends PersistentState {
         inventory.markDirty();
         markDirty();
         return new MarketPurchaseResult(MarketPurchaseStatus.PURCHASED, total);
+    }
+
+    private static int countPlayerItems(PlayerInventory inventory, ItemStack prototype) {
+        int count = 0;
+        for (ItemStack stack : inventory.main) {
+            if (ItemStack.areItemsAndComponentsEqual(stack, prototype)) {
+                count = Math.addExact(count, stack.getCount());
+            }
+        }
+        return count;
     }
 
     private static void restoreInventory(PlayerInventory inventory, List<ItemStack> snapshot) {
