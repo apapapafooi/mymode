@@ -51,14 +51,17 @@ batch and adjust the following period's per-good market purchase allowances in
 the same direction. Positive demand shocks let players sell more of an affected
 good to the market; negative shocks reduce that outlet. They do not create or
 consume physical stock, change market cash, or run per tick. When an active event begins, online players receive one global market
-announcement. Event modifiers remain inside the existing price updater caps.
+announcement. `MarketEventCatalog.forecastAfter` exposes an immutable, deterministic
+forecast of up to 16 upcoming periods for a future market bulletin UI; it derives
+forecasts from the same period index and stores no duplicate state. Event
+modifiers remain inside the existing price updater caps.
 
 ## Intentionally not hardcoded
 
 The repository does not yet choose:
 - opening prices or relative price ratios beyond the current Beta-1 profile;
 - balance values beyond the current Beta-1 market profile, including later population scaling and additional autonomous supply/demand sources;
-- event catalogue, durations, probabilities or modifiers;
+- additional event catalogue entries, multi-period event durations, random event probabilities or further modifiers; the current Beta-1 rotation is fixed at one event per market period.
 - a money-issuance/source-and-sink model.
 
 The Beta-1 profile currently uses a 10× market-depth scale for per-good demand allowances, baseline demand/supply signals and the period cash budget. The demand allowances still receive the existing enterprise-level multiplier. These values are tuning choices, not limits of the market engine. Further changes require gameplay balance review; the APIs accept them without rewriting the market core.
