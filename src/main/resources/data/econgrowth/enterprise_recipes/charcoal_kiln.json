@@ -1,0 +1,11 @@
+{
+  "id": "econgrowth:charcoal_kiln",
+  "enterprise": "econgrowth:charcoal_kiln",
+  "cycle_cost": 650,
+  "inputs": [
+    { "item": "minecraft:oak_log", "count": 4 }
+  ],
+  "outputs": [
+    { "item": "minecraft:charcoal", "count": 4 }
+  ]
+}
