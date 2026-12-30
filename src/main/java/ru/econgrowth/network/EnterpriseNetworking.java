@@ -35,14 +35,25 @@ public final class EnterpriseNetworking {
                     EconomyState economy = EconomyState.get(player.getServer());
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
                             EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getWorld().getTime())));
-                    String catalog = ru.econgrowth.economy.enterprise.EnterpriseDefinitionCatalog.global()
+                    StringBuilder catalog = new StringBuilder();
+                    var definitions = ru.econgrowth.economy.enterprise.EnterpriseDefinitionCatalog.global()
                             .all().stream()
                             .sorted(java.util.Comparator.comparing(
                                     ru.econgrowth.economy.enterprise.EnterpriseDefinition::id))
-                            .map(definition -> definition.id() + "\\t"
-                                    + definition.purchaseCost().units())
-                            .collect(java.util.stream.Collectors.joining("\\n"));
-                    ServerPlayNetworking.send(player, new EnterprisePayloads.CatalogSnapshot(catalog));
+                            .toList();
+                    for (var definition : definitions) {
+                        String row = definition.id() + "\t" + definition.purchaseCost().units();
+                        int separatorLength = catalog.isEmpty() ? 0 : 1;
+                        if (catalog.length() + separatorLength + row.length() > 4096) {
+                            break;
+                        }
+                        if (separatorLength != 0) {
+                            catalog.append('\n');
+                        }
+                        catalog.append(row);
+                    }
+                    ServerPlayNetworking.send(player,
+                            new EnterprisePayloads.CatalogSnapshot(catalog.toString()));
                 });
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.PurchaseRequest.ID,
                 (payload, context) -> {
