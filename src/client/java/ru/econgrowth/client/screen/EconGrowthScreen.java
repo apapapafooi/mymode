@@ -613,7 +613,7 @@ public final class EconGrowthScreen extends Screen {
                 context.drawText(this.textRenderer,
                         Text.literal("Нет доступных определений предприятий в datapack."),
                         left + 24, top + optionStart + 2, 0xA8BAC5, false);
-            } else if (visibleOptions == 0) {
+            } else if (visibleOptions == 0 && panelHeight() >= 410) {
                 context.drawText(this.textRenderer,
                         Text.literal("Увеличьте высоту окна для покупки предприятия."),
                         left + 24, top + optionStart + 2, 0xA8BAC5, false);
