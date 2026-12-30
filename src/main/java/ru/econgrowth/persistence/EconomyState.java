@@ -54,7 +54,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 21;
+    private static final int DATA_VERSION = 22;
     private static final CommissionPolicy ENTERPRISE_INPUT_PURCHASE_COMMISSION =
             new CommissionPolicy(List.of(new CommissionPolicy.Tier(0, 250)), Money.of(1));
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
@@ -76,6 +76,7 @@ public final class EconomyState extends PersistentState {
     private final Map<UUID, EnterpriseBusinessStats> enterpriseBusinessStats = new HashMap<>();
     private final Map<UUID, ru.econgrowth.economy.enterprise.EnterpriseSpecialization> enterpriseSpecializations = new HashMap<>();
     private final Map<UUID, Long> completedMarketContractDays = new HashMap<>();
+    private final Map<UUID, ru.econgrowth.economy.market.MarketReputation> marketReputations = new HashMap<>();
     private static final int MAX_PROCUREMENT_EVENTS = 128;
     private final java.util.ArrayDeque<ProcurementEvent> procurementEvents = new java.util.ArrayDeque<>();
     private final Map<UUID, Long> procurementNextAllowedTick = new HashMap<>();
@@ -138,10 +139,27 @@ public final class EconomyState extends PersistentState {
             UUID playerId, long inGameDay) {
         if (playerId == null || inGameDay < 0 || marketPriceSnapshot == null) return java.util.Optional.empty();
         try {
-            return java.util.Optional.of(ru.econgrowth.economy.market.MarketContract.generate(
-                    playerId, inGameDay, marketPriceSnapshot));
+            var contract = ru.econgrowth.economy.market.MarketContract.generate(
+                    playerId, inGameDay, marketPriceSnapshot);
+            return java.util.Optional.of(contract.withReward(
+                    marketReputation(playerId).applyRewardBonus(contract.reward())));
         } catch (IllegalStateException | ArithmeticException exception) {
             return java.util.Optional.empty();
+        }
+    }
+
+    public ru.econgrowth.economy.market.MarketReputation marketReputation(UUID playerId) {
+        if (playerId == null) return ru.econgrowth.economy.market.MarketReputation.NEWCOMER;
+        return marketReputations.getOrDefault(
+                playerId, ru.econgrowth.economy.market.MarketReputation.NEWCOMER);
+    }
+
+    void recordMarketContractCompletion(UUID playerId, long day) {
+        var current = marketReputation(playerId);
+        var updated = current.recordCompletion(day);
+        if (updated != current) {
+            marketReputations.put(playerId, updated);
+            markDirty();
         }
     }
 
@@ -204,6 +222,7 @@ public final class EconomyState extends PersistentState {
             return MarketContractResult.REWARD_OVERFLOW;
         }
         completedMarketContractDays.put(playerId, inGameDay);
+        recordMarketContractCompletion(playerId, inGameDay);
         marketSignals.recordDemand(contract.goodId(), contract.quantity());
         inventory.markDirty();
         markDirty();
@@ -1881,6 +1900,18 @@ public final class EconomyState extends PersistentState {
             completedContracts.add(completed);
         });
         nbt.put("completed_market_contracts", completedContracts);
+        NbtList reputationEntries = new NbtList();
+        marketReputations.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+            var reputation = entry.getValue();
+            NbtCompound saved = new NbtCompound();
+            saved.putString("player_id", entry.getKey().toString());
+            saved.putLong("points", reputation.points());
+            saved.putLong("completed_contracts", reputation.completedContracts());
+            saved.putInt("current_streak", reputation.currentStreak());
+            saved.putLong("last_completed_day", reputation.lastCompletedDay());
+            reputationEntries.add(saved);
+        });
+        nbt.put("market_reputations", reputationEntries);
         NbtList businessStatsEntries = new NbtList();
         enterpriseBusinessStats.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
             EnterpriseBusinessStats stats = entry.getValue();
@@ -2283,6 +2314,30 @@ public final class EconomyState extends PersistentState {
                     }
                 } catch (IllegalArgumentException | NullPointerException exception) {
                     throw new IllegalStateException("Invalid persisted completed market contract", exception);
+                }
+            }
+        }
+
+        if (version >= 22) {
+            NbtList entries = nbt.getList("market_reputations", NbtElement.COMPOUND_TYPE);
+            if (entries.size() > 100_000) {
+                throw new IllegalStateException("Too many persisted market reputation records");
+            }
+            for (int i = 0; i < entries.size(); i++) {
+                NbtCompound entry = entries.getCompound(i);
+                try {
+                    UUID playerId = UUID.fromString(entry.getString("player_id"));
+                    var reputation = new ru.econgrowth.economy.market.MarketReputation(
+                            entry.getLong("points"), entry.getLong("completed_contracts"),
+                            entry.getInt("current_streak"), entry.getLong("last_completed_day"));
+                    if (!state.ledger.hasAccount(accountId(playerId))
+                            || reputation.completedContracts() == 0
+                            || reputation.lastCompletedDay() < 0
+                            || state.marketReputations.putIfAbsent(playerId, reputation) != null) {
+                        throw new IllegalStateException("Invalid or duplicate market reputation");
+                    }
+                } catch (IllegalArgumentException | NullPointerException exception) {
+                    throw new IllegalStateException("Invalid persisted market reputation", exception);
                 }
             }
         }
