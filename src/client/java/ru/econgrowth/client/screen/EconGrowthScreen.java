@@ -385,9 +385,12 @@ public final class EconGrowthScreen extends Screen {
         } else if (section == Section.MARKET) {
             String[] lines = MarketClientState.snapshot().split("\n");
             int lineY = top + 140;
+            // Reserve a dedicated footer area for refresh, selling and navigation.
+            // The number of visible rows shrinks with the panel on short screens.
+            int maxVisibleRows = Math.max(1, Math.min(11, (panelHeight() - 154 - 140) / 16));
             int row = 0;
             for (String rawLine : lines) {
-                if (rawLine.isBlank() || row >= 11) continue;
+                if (rawLine.isBlank() || row >= maxVisibleRows) continue;
                 int y = lineY + row * 16;
                 boolean heading = rawLine.startsWith("ТОВАРЫ И ЦЕНЫ");
                 int rowColor = heading ? 0xE83A4B52
