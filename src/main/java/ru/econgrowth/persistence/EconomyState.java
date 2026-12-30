@@ -54,7 +54,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 18;
+    private static final int DATA_VERSION = 19;
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
     public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
@@ -70,6 +70,7 @@ public final class EconomyState extends PersistentState {
     private final Map<UUID, EnterpriseWarehouse> enterpriseWarehouses = new HashMap<>();
     private final Map<UUID, ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings> procurementSettings = new HashMap<>();
     private final Map<UUID, EnterpriseAutoSaleSettings> autoSaleSettings = new HashMap<>();
+    private final Map<UUID, ru.econgrowth.economy.enterprise.EnterpriseSaleTariff> enterpriseSaleTariffs = new HashMap<>();
     private final Map<UUID, EnterpriseBusinessStats> enterpriseBusinessStats = new HashMap<>();
     private static final int MAX_PROCUREMENT_EVENTS = 128;
     private final java.util.ArrayDeque<ProcurementEvent> procurementEvents = new java.util.ArrayDeque<>();
@@ -676,6 +677,33 @@ public final class EconomyState extends PersistentState {
         return true;
     }
 
+    /** Owner-scoped direct-sale tariff; older worlds default to Economy. */
+    public ru.econgrowth.economy.enterprise.EnterpriseSaleTariff enterpriseSaleTariff(
+            UUID ownerId, UUID enterpriseId) {
+        if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) {
+            return ru.econgrowth.economy.enterprise.EnterpriseSaleTariff.ECONOMY;
+        }
+        return enterpriseSaleTariffs.getOrDefault(enterpriseId,
+                ru.econgrowth.economy.enterprise.EnterpriseSaleTariff.ECONOMY);
+    }
+
+    /** Updates the direct-sale tariff only for the enterprise owner. */
+    public boolean setEnterpriseSaleTariff(
+            UUID ownerId, UUID enterpriseId,
+            ru.econgrowth.economy.enterprise.EnterpriseSaleTariff tariff) {
+        java.util.Objects.requireNonNull(tariff, "tariff");
+        if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) return false;
+        enterpriseSaleTariffs.put(enterpriseId, tariff);
+        markDirty();
+        return true;
+    }
+
+    /** Resolves the selected enterprise tariff to its isolated commission policy. */
+    public ru.econgrowth.economy.commission.CommissionPolicy enterpriseDirectSaleCommission(
+            UUID ownerId, UUID enterpriseId) {
+        return enterpriseSaleTariff(ownerId, enterpriseId).commissionPolicy();
+    }
+
     /** Returns the owner's real warehouse; never exposes another player's storage. */
     public java.util.Optional<EnterpriseWarehouse> enterpriseWarehouse(UUID ownerId, UUID enterpriseId) {
         if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) {
@@ -1256,6 +1284,7 @@ public final class EconomyState extends PersistentState {
             enterpriseWarehouses.remove(enterpriseId);
             procurementSettings.remove(enterpriseId);
             autoSaleSettings.remove(enterpriseId);
+            enterpriseSaleTariffs.remove(enterpriseId);
             enterpriseBusinessStats.remove(enterpriseId);
             procurementNextAllowedTick.remove(enterpriseId);
             procurementEvents.removeIf(event -> event.enterpriseId().equals(enterpriseId));
@@ -1625,6 +1654,14 @@ public final class EconomyState extends PersistentState {
             autoSaleEntries.add(setting);
         });
         nbt.put("enterprise_auto_sale", autoSaleEntries);
+        NbtList tariffEntries = new NbtList();
+        enterpriseSaleTariffs.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+            NbtCompound setting = new NbtCompound();
+            setting.putString("enterprise_id", entry.getKey().toString());
+            setting.putString("tariff", entry.getValue().id());
+            tariffEntries.add(setting);
+        });
+        nbt.put("enterprise_sale_tariffs", tariffEntries);
         NbtList businessStatsEntries = new NbtList();
         enterpriseBusinessStats.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
             EnterpriseBusinessStats stats = entry.getValue();
@@ -1994,6 +2031,23 @@ public final class EconomyState extends PersistentState {
                     }
                 } catch (IllegalArgumentException | NullPointerException exception) {
                     throw new IllegalStateException("Invalid persisted enterprise auto-sale setting", exception);
+                }
+            }
+        }
+        if (version >= 19) {
+            NbtList settings = nbt.getList("enterprise_sale_tariffs", NbtElement.COMPOUND_TYPE);
+            for (int i = 0; i < settings.size(); i++) {
+                NbtCompound entry = settings.getCompound(i);
+                try {
+                    UUID enterpriseId = UUID.fromString(entry.getString("enterprise_id"));
+                    var tariff = ru.econgrowth.economy.enterprise.EnterpriseSaleTariff
+                            .fromId(entry.getString("tariff")).orElseThrow();
+                    if (state.enterprises.find(enterpriseId).isEmpty()
+                            || state.enterpriseSaleTariffs.putIfAbsent(enterpriseId, tariff) != null) {
+                        throw new IllegalStateException("Invalid or duplicate enterprise direct-sale tariff");
+                    }
+                } catch (IllegalArgumentException | NullPointerException exception) {
+                    throw new IllegalStateException("Invalid persisted enterprise direct-sale tariff", exception);
                 }
             }
         }
