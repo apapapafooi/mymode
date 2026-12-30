@@ -92,7 +92,7 @@ public final class BetaMarketService {
 
         MarketPriceBook current = economy.marketPriceBook(GOODS)
                 .orElseThrow(() -> new IllegalStateException("Beta market price book disappeared"));
-        Map<String, Long> nextAllowances = allowances(economy);
+        Map<String, Long> nextAllowances = eventAdjustedAllowances(allowances(economy), event);
         List<MarketQuote> refreshedQuotes = current.all().stream()
                 .map(quote -> new MarketQuote(quote.goodId(), quote.unitPrice(),
                         nextAllowances.getOrDefault(quote.goodId(), 0L)))
@@ -108,6 +108,25 @@ public final class BetaMarketService {
                     Text.literal("§6[Рынок] §e" + event.name() + "§r — " + event.announcement()),
                     false);
         }
+    }
+
+    /**
+     * Market events also alter how much of each commodity the market is
+     * willing to buy during the coming period. Positive demand shocks expand
+     * the sale allowance; negative shocks contract it. Unaffected goods retain
+     * their normal allowance.
+     */
+    private static Map<String, Long> eventAdjustedAllowances(
+            Map<String, Long> baseAllowances, MarketEventCatalog.MarketEvent event) {
+        Map<String, Long> adjusted = new LinkedHashMap<>(baseAllowances);
+        event.modifiersBasisPoints().forEach((goodId, modifier) -> {
+            Long base = baseAllowances.get(goodId);
+            if (base == null) return;
+            long factor = Math.addExact(10_000L, modifier);
+            long value = Math.multiplyExact(base, factor) / 10_000L;
+            adjusted.put(goodId, Math.max(0L, value));
+        });
+        return Map.copyOf(adjusted);
     }
 
     private static Map<String, Long> allowances(EconomyState economy) {
