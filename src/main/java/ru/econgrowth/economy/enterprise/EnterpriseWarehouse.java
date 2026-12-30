@@ -240,7 +240,13 @@ public final class EnterpriseWarehouse {
             throw new IllegalArgumentException("Warehouse snapshot slot count mismatch");
         }
         for (int i = 0; i < slots.size(); i++) {
-            slots.set(i, Objects.requireNonNull(snapshot.get(i), "snapshot stack").copy());
+            ItemStack stack = Objects.requireNonNull(snapshot.get(i), "snapshot stack");
+            if (!stack.isEmpty() && stack.getCount() > stack.getMaxCount()) {
+                throw new IllegalArgumentException("Warehouse snapshot contains an oversized item stack at slot " + i);
+            }
+        }
+        for (int i = 0; i < slots.size(); i++) {
+            slots.set(i, snapshot.get(i).copy());
         }
     }
 
