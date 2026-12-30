@@ -2,6 +2,15 @@
 
 > Durable handoff document and source of truth for explicitly accepted project decisions. Proposals and unresolved questions are marked separately. Updated 2026-12-31.
 
+### Daily market delivery contracts — implemented
+
+- Each player receives one deterministic daily delivery contract based on player UUID, in-game day and the current priced goods catalogue.
+- Contract quantities range from 16 to 64 items. The reward is 135% of the current quoted value.
+- Delivery consumes the required ordinary items from the player's main inventory and credits the reward atomically on the server thread.
+- Each player can complete the daily contract once per in-game day. Completion markers persist in world NBT; old worlds migrate with no completed contracts.
+- Contract delivery contributes to aggregate market demand. It does not bypass ownership checks because the contract is personal to the requesting player.
+- The market screen displays the daily order and provides a dedicated fulfillment action.
+
 ## 1. Project overview
 
 - Minecraft 1.21.1; Fabric; Java 21.
