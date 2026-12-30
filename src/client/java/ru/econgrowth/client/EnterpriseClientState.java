@@ -129,6 +129,21 @@ public final class EnterpriseClientState {
         return next >= candidates.size() ? "" : candidates.get(next).toString();
     }
 
+    public static int selectedDonorReserveCycles() {
+        for (String line : selectedSnapshot().split("\\n")) {
+            String[] fields = line.split("\\t");
+            if (fields.length == 2 && fields[0].equals("DONOR_RESERVE")) {
+                try {
+                    int value = Integer.parseInt(fields[1]);
+                    return value >= 1 && value <= 4 ? value : 1;
+                } catch (NumberFormatException ignored) {
+                    return 1;
+                }
+            }
+        }
+        return 1;
+    }
+
     public static boolean selectedFallbackSourcesEnabled() {
         for (String line : selectedSnapshot().split("\\n")) {
             String[] fields = line.split("\\t");
