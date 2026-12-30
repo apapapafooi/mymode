@@ -27,9 +27,12 @@ Back up existing worlds before testing a beta build. The initial 75-coin grant i
 - One shared world market with 42 ordinary goods (including the new factories' inputs), scheduled prices, finite per-good demand, thirteen deterministic market events and a finite cash budget.
 - Manual player-inventory sales with server-side validation and commission.
 - Manual market purchases from recorded market supply.
+- One personal daily delivery contract per player, with a 135% base payout and persistent reputation bonuses.
+- Five market reputation ranks, consecutive-day delivery streaks and up to 20% additional future contract reward.
 - Seventeen virtual enterprises covering farming, forestry, baking, construction materials, textiles, food processing, paper, pottery, books and metal refining.
 - Real Minecraft item stacks in persistent enterprise warehouses.
 - Manual warehouse transfers, scheduled production and timed level-2/level-3 upgrades.
+- Four level-2 enterprise operating specializations that change real recipe output and operating costs.
 - Server-authoritative ownership and economic transactions.
 
 The economy is designed around aggregate, scheduled calculations rather than per-NPC or per-tick simulation.
