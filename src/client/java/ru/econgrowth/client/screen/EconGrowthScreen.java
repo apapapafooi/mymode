@@ -549,6 +549,7 @@ public final class EconGrowthScreen extends Screen {
                 EnterpriseClientState.selectedInternalSupplyEnabled(),
                 EnterpriseClientState.selectedPreferredSourceId().map(java.util.UUID::toString).orElse(""),
                 EnterpriseClientState.selectedFallbackSourcesEnabled(),
+                EnterpriseClientState.selectedDonorReserveCycles(),
                 maximumSpendUnits, targetCycles));
     }
 
