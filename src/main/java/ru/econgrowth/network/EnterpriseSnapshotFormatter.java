@@ -35,10 +35,13 @@ final class EnterpriseSnapshotFormatter {
             block.append("\nPROCUREMENT").append((char) 9).append(procurement.enabled())
                     .append((char) 9).append(procurement.maximumSpendPerCycle().units())
                     .append((char) 9).append(procurement.targetCycles())
-                    .append("\nАвтоснабжение: ").append(procurement.enabled() ? "включено" : "выключено")
+                    .append("\nINTERNAL_SUPPLY").append((char) 9).append(procurement.internalSupplyEnabled())
+                    .append("\nЗакупка на рынке: ").append(procurement.enabled() ? "включена" : "выключена")
                     .append(" • лимит ").append(String.format(java.util.Locale.ROOT, "%.2f",
                             procurement.maximumSpendPerCycle().units() / 100.0))
-                    .append(" • запас ").append(procurement.targetCycles()).append(" цикла(ов)");
+                    .append(" • запас ").append(procurement.targetCycles()).append(" цикла(ов)")
+                    .append("\nВнутренняя логистика: ")
+                    .append(procurement.internalSupplyEnabled() ? "включена" : "выключена");
             var autoSale = economy.autoSaleSettings(ownerId, enterprise.id());
             block.append("\nAUTO_SALE").append((char) 9).append(autoSale.enabled())
                     .append((char) 9).append(autoSale.reservePerGood())
