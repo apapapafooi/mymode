@@ -24,10 +24,10 @@ Back up existing worlds before testing a beta build. The initial 75-coin grant i
 ## Beta-1 gameplay
 
 - Player accounts and a one-time 75-coin starter grant.
-- One shared world market with eight ordinary goods, scheduled prices, finite per-good demand and a finite cash budget.
+- One shared world market with thirteen ordinary goods, scheduled prices, finite per-good demand and a finite cash budget.
 - Manual player-inventory sales with server-side validation and commission.
 - Manual market purchases from recorded market supply.
-- Three virtual enterprises: farm, sawmill and bakery.
+- Eight virtual enterprises: farm, sawmill, bakery, brickworks, glassworks, charcoal kiln, paper mill and stoneworks.
 - Real Minecraft item stacks in persistent enterprise warehouses.
 - Manual warehouse transfers, scheduled production and timed level-2/level-3 upgrades.
 - Server-authoritative ownership and economic transactions.
@@ -57,7 +57,7 @@ The remapped mod JAR is produced in `build/libs/`.
 - The GitHub Actions build compiles common/client/test code, runs the enabled JUnit suite and packages the mod.
 - The Minecraft registry-dependent warehouse and production test classes are currently disabled in plain JUnit because they require a launched Fabric test environment. They are **not** counted as passing tests.
 - Inventory transfers, production with real ItemStacks, datapack reload, GUI scaling, multiplayer ownership and world save/reload still require in-game verification.
-- Automatic enterprise input purchasing, direct enterprise-sale tariff UI, automatic sales plans, random events/seasons and the expanded enterprise/goods catalog are outside the Beta-1 core scope.
+- Automatic enterprise input purchasing, direct enterprise-sale tariff UI, automatic sales plans, seasonal simulation and advanced progression systems remain outside the current playable scope.
 
 Before reporting a beta issue, include the Minecraft/Fabric versions, reproduction steps and `latest.log`. Use a copy of the world when testing persistence.
 
