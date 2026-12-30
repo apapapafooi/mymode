@@ -112,7 +112,7 @@ public final class EconGrowthScreen extends Screen {
                 int actionWidth = 90;
                 int actionGap = 6;
                 int actionStart = this.width / 2 - (actionWidth * 4 + actionGap * 3) / 2;
-                int actionY = this.height / 2 + 78;
+                int actionY = (this.height - panelHeight()) / 2 + 368;
                 addDrawableChild(ButtonWidget.builder(Text.literal("Запустить"), button -> startFirstEnterprise())
                         .dimensions(actionStart, actionY, actionWidth, 22).build());
                 addDrawableChild(ButtonWidget.builder(Text.literal("Следующее предприятие"), button -> {
@@ -123,7 +123,7 @@ public final class EconGrowthScreen extends Screen {
                                                 + " из " + EnterpriseClientState.ownedEnterpriseCount()), false);
                             }
                         })
-                        .dimensions(this.width / 2 - 70, this.height / 2 + 104, 140, 20).build());
+                        .dimensions(this.width / 2 - 70, (this.height - panelHeight()) / 2 + 394, 140, 20).build());
                 addDrawableChild(ButtonWidget.builder(Text.literal("Положить"), button -> transferHeldItem(true))
                         .dimensions(actionStart + actionWidth + actionGap, actionY, actionWidth, 22).build());
                 addDrawableChild(ButtonWidget.builder(Text.literal("Забрать"), button -> transferHeldItem(false))
@@ -134,16 +134,18 @@ public final class EconGrowthScreen extends Screen {
             addDrawableChild(ButtonWidget.builder(Text.literal("Назад"),
                     button -> open(Section.HOME))
                     .dimensions(this.width / 2 - 70,
-                            this.height / 2 + (section == Section.ENTERPRISES ? 128
-                                    : section == Section.MARKET ? 146 : 72),
+                            section == Section.ENTERPRISES
+                                    ? (this.height - panelHeight()) / 2 + 424
+                                    : this.height / 2 + (section == Section.MARKET ? 146 : 72),
                             140, 28).build());
         }
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"),
                 button -> close())
                 .dimensions(this.width / 2 - 42,
-                        this.height / 2 + (section == Section.ENTERPRISES ? 158
-                        : section == Section.MARKET ? 178 : 112),
+                        section == Section.ENTERPRISES
+                                ? (this.height - panelHeight()) / 2 + 454
+                                : this.height / 2 + (section == Section.MARKET ? 178 : 112),
                         84, 20).build());
     }
 
@@ -259,7 +261,7 @@ public final class EconGrowthScreen extends Screen {
 
     private int panelHeight() {
         if (section == Section.ENTERPRISES) {
-            return Math.min(480, Math.max(420, this.height - 32));
+            return Math.min(560, Math.max(480, this.height - 32));
         }
         if (section == Section.MARKET) {
             return Math.min(480, Math.max(420, this.height - 32));
