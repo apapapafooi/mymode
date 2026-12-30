@@ -120,6 +120,7 @@
 - The first beta uses one shared global market for the entire world, rather than separate regional markets.
 - Each good has a limited amount of market demand available over a defined market period. All players and enterprises draw from the same shared demand pool for that good.
 - Once the available demand for a good is exhausted, further sales of that good to the market are unavailable until demand refreshes.
+- Unused demand expires when the market period ends. It does not carry over or accumulate into the next period; the next period receives its newly configured demand allowance.
 - Example quantities mentioned during discussion are illustrative only. Daily demand amounts must be balanced by good and by the scale of the economy; no specific quantity or refresh interval has been approved yet.
 - The market's demand limits must constrain enterprise direct sales and ordinary player market sales consistently.
 
@@ -199,7 +200,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - Limits for businesses, markets, products, enterprises and scheduled tasks.
 - Enterprise creation, ownership and management capacity.
 - Whether the market also needs a separate finite cash budget in addition to finite per-good demand, and how the two constraints should interact.
-- Exact per-good global demand amounts, refresh period, carry-over behavior and whether unused demand can accumulate.
+- Exact per-good global demand amounts and the market refresh period.
 - Exact item/commodity boundary: which goods are real item stacks, whether any abstract-only goods are allowed, and how modded items are registered.
 - Enterprise warehouse capacity, persistence representation and detailed item transfer UX.
 - Exact automatic input purchasing rules, retry cadence, notification delivery and player-choice handling when funds are insufficient.
@@ -245,6 +246,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - 2026-12-30 — Recorded sequential enterprise upgrades: one modernization at a time; the next level can only begin after the current one finishes.
 - 2026-12-30 — Recorded modernization time behavior: progress continues on server game time while the server runs, including when the player is offline, and pauses during server shutdown.
 - 2026-12-30 — Recorded the first-beta market direction: one shared global market with finite demand per good, shared by all players and enterprises; quantities and refresh rules remain open.
+- 2026-12-30 — Confirmed that unused global market demand expires at the end of each market period and does not carry over.
 
 ## Maintenance and security
 
