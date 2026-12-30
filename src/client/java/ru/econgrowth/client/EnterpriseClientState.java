@@ -18,7 +18,7 @@ public final class EnterpriseClientState {
     public static void updateCatalog(String encoded) {
         List<PurchaseOption> parsed = new ArrayList<>();
         if (encoded != null && !encoded.isBlank()) {
-            for (String line : encoded.split("\\n")) {
+            for (String line : encoded.split("\n")) {
                 String[] fields = line.split("\\t", 2);
                 if (fields.length != 2 || !fields[0].contains(":")) continue;
                 try {
@@ -44,7 +44,7 @@ public final class EnterpriseClientState {
 
     /** Returns only the currently selected enterprise block for a compact screen. */
     public static String selectedSnapshot() {
-        String[] lines = snapshot.split("\\n");
+        String[] lines = snapshot.split("\n");
         List<Integer> idLines = new ArrayList<>();
         for (int i = 0; i < lines.length; i++) {
             if (lines[i].startsWith("ID: ")) idLines.add(i);
@@ -87,7 +87,7 @@ public final class EnterpriseClientState {
 
     private static List<java.util.UUID> ownedEnterpriseIds() {
         List<java.util.UUID> ids = new ArrayList<>();
-        for (String line : snapshot.split("\\n")) {
+        for (String line : snapshot.split("\n")) {
             if (!line.startsWith("ID: ")) continue;
             try {
                 ids.add(java.util.UUID.fromString(line.substring(4).trim()));
