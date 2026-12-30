@@ -82,11 +82,11 @@ public final class BetaMarketService {
 
         if (currentPeriod > economy.marketPeriodIndex()) {
             // No offline catch-up: one fresh period is installed at the first live tick.
-            advancePeriod(economy, currentPeriod);
+            advancePeriod(world, economy, currentPeriod);
         }
     }
 
-    private static void advancePeriod(EconomyState economy, long periodIndex) {
+    private static void advancePeriod(ServerWorld world, EconomyState economy, long periodIndex) {
         MarketEventCatalog.MarketEvent event = MarketEventCatalog.forPeriod(periodIndex);
         economy.updateMarketPrices(GOODS, PRICE_POLICIES, event.modifiersBasisPoints());
 
