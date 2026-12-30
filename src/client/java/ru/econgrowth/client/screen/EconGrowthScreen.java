@@ -174,13 +174,14 @@ public final class EconGrowthScreen extends Screen {
                             140, 28).build());
         }
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"),
-                button -> close())
-                .dimensions(this.width / 2 - 42,
-                        section == Section.ENTERPRISES
-                                ? (this.height - panelHeight()) / 2 + panelHeight() - 46
-                                : this.height / 2 + (section == Section.MARKET ? 178 : 112),
-                        84, 20).build());
+        int closeX = section == Section.ENTERPRISES
+                ? (this.width - panelWidth()) / 2 + panelWidth() - 108
+                : this.width / 2 - 42;
+        int closeY = section == Section.ENTERPRISES
+                ? (this.height - panelHeight()) / 2 + 18
+                : this.height / 2 + (section == Section.MARKET ? 178 : 112);
+        addDrawableChild(ButtonWidget.builder(Text.literal("Закрыть"), button -> close())
+                .dimensions(closeX, closeY, 84, 20).build());
     }
 
     private static String formatMoney(long units) {
