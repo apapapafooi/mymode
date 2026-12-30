@@ -12,5 +12,16 @@
   "message.econgrowth.enterprise_purchase.unavailable": "Это предприятие пока недоступно: %s",
   "message.econgrowth.enterprise_purchase.account": "Экономический счёт ещё не готов.",
   "message.econgrowth.enterprise_purchase.funds": "Недостаточно денег для покупки: %s.",
-  "message.econgrowth.enterprise_purchase.invalid": "Некорректное определение предприятия: %s"
+  "message.econgrowth.enterprise_purchase.invalid": "Некорректное определение предприятия: %s",
+  "message.econgrowth.enterprise_transfer.invalid": "Некорректное предприятие, предмет или запрос перемещения.",
+  "message.econgrowth.enterprise_transfer.success": "Перемещено: %s × %s.",
+  "message.econgrowth.enterprise_transfer.failed": "Не удалось переместить предметы (%s: %s).",
+  "message.econgrowth.enterprise_start.invalid": "Некорректный ID предприятия.",
+  "message.econgrowth.enterprise_start.not_found": "Предприятие или его склад не найдены.",
+  "message.econgrowth.enterprise_start.no_recipe": "Для этого предприятия не зарегистрирован производственный профиль.",
+  "message.econgrowth.enterprise_start.success": "Производство запущено или уже работает.",
+  "message.econgrowth.enterprise_start.funds": "Недостаточно денег для следующего производственного цикла.",
+  "message.econgrowth.enterprise_start.inputs": "На складе нет необходимых ресурсов.",
+  "message.econgrowth.enterprise_start.output_full": "На складе недостаточно места для продукции.",
+  "message.econgrowth.enterprise_start.upgrading": "Предприятие сейчас модернизируется."
 }
