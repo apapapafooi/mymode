@@ -47,8 +47,10 @@ boom, metal demand, harvest festival, agricultural surplus, timber surplus and
 a mining-material order.
 
 Events apply bounded per-good basis-point modifiers to the next normal price
-batch. They do not create or consume physical stock, change market cash, or run
-per tick. When an active event begins, online players receive one global market
+batch and adjust the following period's per-good market purchase allowances in
+the same direction. Positive demand shocks let players sell more of an affected
+good to the market; negative shocks reduce that outlet. They do not create or
+consume physical stock, change market cash, or run per tick. When an active event begins, online players receive one global market
 announcement. Event modifiers remain inside the existing price updater caps.
 
 ## Intentionally not hardcoded
