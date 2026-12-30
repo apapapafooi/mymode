@@ -1,0 +1,12 @@
+{
+  "id": "econgrowth:glassworks",
+  "enterprise": "econgrowth:glassworks",
+  "cycle_cost": 900,
+  "inputs": [
+    { "item": "minecraft:sand", "count": 8 },
+    { "item": "minecraft:coal", "count": 2 }
+  ],
+  "outputs": [
+    { "item": "minecraft:glass", "count": 8 }
+  ]
+}
