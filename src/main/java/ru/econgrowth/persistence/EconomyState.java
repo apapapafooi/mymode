@@ -22,6 +22,9 @@ import ru.econgrowth.economy.money.Money;
 import ru.econgrowth.economy.market.MarketPeriod;
 import ru.econgrowth.economy.market.MarketTradeService;
 import ru.econgrowth.economy.market.MarketPriceBook;
+import ru.econgrowth.economy.market.MarketSignals;
+import ru.econgrowth.economy.market.MarketPriceUpdater;
+import ru.econgrowth.economy.market.MarketQuote;
 import ru.econgrowth.economy.market.GoodCatalog;
 import ru.econgrowth.economy.commission.CommissionPolicy;
 import ru.econgrowth.economy.enterprise.EnterpriseRegistry;
@@ -43,7 +46,7 @@ import java.util.UUID;
  * implement a money-issuance policy; that remains a gameplay decision.
  */
 public final class EconomyState extends PersistentState {
-    private static final int DATA_VERSION = 6;
+    private static final int DATA_VERSION = 7;
     private static final String STORAGE_ID = "econgrowth_economy";
     private static final Type<EconomyState> TYPE =
             new Type<>(EconomyState::new, EconomyState::fromNbt, DataFixTypes.LEVEL);
@@ -52,6 +55,7 @@ public final class EconomyState extends PersistentState {
     private RollingTurnover turnover = new RollingTurnover(0);
     private MarketPeriod marketPeriod;
     private MarketPriceBook.Snapshot marketPriceSnapshot;
+    private MarketSignals marketSignals = new MarketSignals(1_000_000_000L);
     private EnterpriseRegistry enterprises = new EnterpriseRegistry();
     private final Map<UUID, EnterpriseWarehouse> enterpriseWarehouses = new HashMap<>();
     private long enterpriseScheduleRevision;
@@ -181,6 +185,51 @@ public final class EconomyState extends PersistentState {
         java.util.Objects.requireNonNull(priceBook, "priceBook");
         this.marketPriceSnapshot = priceBook.snapshot();
         markDirty();
+    }
+
+    /** Records aggregate baseline/customer demand supplied by the offline world model. */
+    public void recordMarketDemand(String goodId, long quantity) {
+        marketSignals.recordDemand(goodId, quantity);
+        markDirty();
+    }
+
+    /** Records newly produced ordinary goods for the next market pricing window. */
+    public void recordMarketSupply(String goodId, long quantity) {
+        marketSignals.recordSupply(goodId, quantity);
+        markDirty();
+    }
+
+    public java.util.Map<String, MarketSignals.Signal> marketSignalsSnapshot() {
+        return marketSignals.snapshot();
+    }
+
+    /**
+     * Applies one deterministic batch price update to the persisted quote book.
+     * Event modifiers are supplied by the active event system; no cadence or
+     * balance policy is silently selected here.
+     */
+    public boolean updateMarketPrices(
+            GoodCatalog catalog,
+            MarketPriceUpdater.Policy policy,
+            java.util.Map<String, Integer> eventModifiersBasisPoints) {
+        java.util.Objects.requireNonNull(catalog, "catalog");
+        java.util.Objects.requireNonNull(policy, "policy");
+        java.util.Objects.requireNonNull(eventModifiersBasisPoints, "eventModifiersBasisPoints");
+        if (marketPriceSnapshot == null) return false;
+        MarketPriceBook current = MarketPriceBook.fromSnapshot(catalog, marketPriceSnapshot);
+        java.util.List<MarketPriceUpdater.PriceSignal> signals = new java.util.ArrayList<>();
+        for (MarketQuote quote : current.all()) {
+            MarketSignals.Signal aggregate = marketSignals.snapshot().getOrDefault(
+                    quote.goodId(), new MarketSignals.Signal(0, 0));
+            int eventModifier = eventModifiersBasisPoints.getOrDefault(quote.goodId(), 0);
+            signals.add(new MarketPriceUpdater.PriceSignal(
+                    quote, aggregate.demand(), aggregate.supply(), eventModifier));
+        }
+        java.util.List<MarketQuote> updated = MarketPriceUpdater.updateBatch(signals, policy);
+        replaceMarketPriceBook(new MarketPriceBook(Math.addExact(current.revision(), 1), catalog, updated));
+        marketSignals.beginNextWindow();
+        markDirty();
+        return true;
     }
 
     /** Returns the immutable persisted quote snapshot for server-side presentation. */
@@ -710,6 +759,8 @@ public final class EconomyState extends PersistentState {
                 }));
         nbt.put("turnover", turnoverEntries);
 
+        MarketSignalsSnapshotWriter.write(nbt, marketSignals.snapshot(), marketSignals.maximumPerGood());
+
         if (marketPriceSnapshot != null) {
             nbt.putLong("market_price_revision", marketPriceSnapshot.revision());
             NbtList quotes = new NbtList();
@@ -849,6 +900,26 @@ public final class EconomyState extends PersistentState {
                         new RollingTurnover.Snapshot(currentDay, windowDays, daily));
             } catch (IllegalArgumentException exception) {
                 throw new IllegalStateException("Invalid persisted turnover data", exception);
+            }
+        }
+
+        if (version >= 7) {
+            long maximumSignal = nbt.getLong("market_signal_maximum");
+            NbtList signalEntries = nbt.getList("market_signals", NbtElement.COMPOUND_TYPE);
+            Map<String, MarketSignals.Signal> signalSnapshot = new HashMap<>();
+            for (int i = 0; i < signalEntries.size(); i++) {
+                NbtCompound entry = signalEntries.getCompound(i);
+                String goodId = entry.getString("good_id");
+                MarketSignals.Signal signal = new MarketSignals.Signal(
+                        entry.getLong("demand"), entry.getLong("supply"));
+                if (signalSnapshot.putIfAbsent(goodId, signal) != null) {
+                    throw new IllegalStateException("Duplicate persisted market signal: " + goodId);
+                }
+            }
+            try {
+                state.marketSignals = MarketSignals.fromSnapshot(maximumSignal, signalSnapshot);
+            } catch (IllegalArgumentException exception) {
+                throw new IllegalStateException("Invalid persisted market signals", exception);
             }
         }
 
