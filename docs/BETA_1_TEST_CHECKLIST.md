@@ -146,3 +146,10 @@ For every issue, send:
 - Whether the issue survives a full game restart.
 
 **Important:** a successful CI build confirms compilation and automated test execution only. The Minecraft-registry-dependent `EnterpriseWarehouseTest` and `EnterpriseProductionServiceTest` classes are disabled in the current unit-test environment and are not counted as passing. The scheduler suite does run in CI and covers bounded processing, stale-task invalidation, recovery retries after rebuilding from persisted snapshots, and zero-budget polling. The inventory, NBT registry codec, live datapack reload, GUI layout and real world-save/reload paths still need this in-game pass.
+
+
+### CI checkpoint — 2026-12-30
+
+- Verified successful GitHub Actions run `52805641101`, commit `0162d5555657499fbcb93166e0901057335ae2f2`.
+- Report totals: 133 tests, 122 executed, 0 failures, 0 errors, 11 skipped. The skipped tests are all six `EnterpriseWarehouseTest` cases and all five `EnterpriseProductionServiceTest` cases; they are not counted as passed because they need a launched Minecraft/Fabric test environment.
+- The Beta-1 JAR was downloaded from this exact successful run and its expected mod metadata, screen class, scheduler class and GUI textures were verified. This is a build/package check only; complete sections 1–8 in a real Minecraft 1.21.1 Fabric world before calling the beta release-ready.
