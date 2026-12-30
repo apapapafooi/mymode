@@ -13,7 +13,7 @@ class EnterpriseStateTest {
         return new EnterpriseState(
                 UUID.fromString("00000000-0000-0000-0000-000000000001"),
                 UUID.fromString("00000000-0000-0000-0000-000000000002"),
-                "econgrowth:small_farm", 1, 0);
+                "econgrowth:small_farm", 1, 200, 10_000, 0);
     }
 
     private static EnterpriseUpgradePlan upgrade() {
@@ -27,19 +27,19 @@ class EnterpriseStateTest {
         EnterpriseState state = enterprise();
 
         assertEquals(EnterpriseState.ResumeResult.INSUFFICIENT_FUNDS,
-                state.resume(100, 200, false, true, true));
+                state.resume(100, false, true, true));
         assertEquals(EnterpriseState.StopReason.INSUFFICIENT_FUNDS, state.stopReason());
         assertEquals(EnterpriseState.ResumeResult.MISSING_INPUTS,
-                state.resume(100, 200, true, false, true));
+                state.resume(100, true, false, true));
         assertEquals(EnterpriseState.ResumeResult.OUTPUT_FULL,
-                state.resume(100, 200, true, true, false));
+                state.resume(100, true, true, false));
 
         assertEquals(EnterpriseState.ResumeResult.RESUMED,
-                state.resume(100, 200, true, true, true));
+                state.resume(100, true, true, true));
         assertEquals(300, state.nextCycleTick());
         assertTrue(state.isCycleDue(300));
         assertEquals(EnterpriseState.ResumeResult.ALREADY_RUNNING,
-                state.resume(150, 200, true, true, true));
+                state.resume(150, true, true, true));
     }
 
     @Test
@@ -53,18 +53,18 @@ class EnterpriseStateTest {
         assertFalse(state.isCycleDue(Long.MAX_VALUE));
 
         assertEquals(EnterpriseState.ResumeResult.RESUMED,
-                state.resume(10_000, 200, true, true, true));
+                state.resume(10_000, true, true, true));
         assertEquals(10_200, state.nextCycleTick());
     }
 
     @Test
     void nextCycleIsScheduledFromActualCommitTime() {
         EnterpriseState state = enterprise();
-        state.resume(0, 100, true, true, true);
+        state.resume(0, true, true, true);
         assertTrue(state.isCycleDue(100));
-        assertThrows(IllegalArgumentException.class, () -> state.onCycleCommitted(99, 100));
+        assertThrows(IllegalArgumentException.class, () -> state.onCycleCommitted(99));
 
-        state.onCycleCommitted(145, 100);
+        state.onCycleCommitted(145);
         assertEquals(245, state.nextCycleTick());
         assertFalse(state.isCycleDue(244));
     }
@@ -72,7 +72,7 @@ class EnterpriseStateTest {
     @Test
     void modernizationPausesProductionAndCompletesOnServerTick() {
         EnterpriseState state = enterprise();
-        state.resume(0, 100, true, true, true);
+        state.resume(0, true, true, true);
         EnterpriseUpgradePlan plan = upgrade();
 
         assertTrue(state.canBeginUpgrade(plan));
@@ -84,6 +84,8 @@ class EnterpriseStateTest {
 
         assertTrue(state.completeUpgradeIfDue(1_700));
         assertEquals(2, state.level());
+        assertEquals(800, state.cycleDurationTicks());
+        assertEquals(12_500, state.outputMultiplierBasisPoints());
         assertEquals(EnterpriseState.Status.STOPPED, state.status());
         assertEquals(EnterpriseState.StopReason.WAITING_FOR_RESUME, state.stopReason());
         assertFalse(state.completeUpgradeIfDue(1_800));
@@ -97,7 +99,7 @@ class EnterpriseStateTest {
         assertFalse(state.canBeginUpgrade(upgrade()));
         assertThrows(IllegalStateException.class, () -> state.beginUpgrade(upgrade(), 1));
         assertEquals(EnterpriseState.ResumeResult.UPGRADE_IN_PROGRESS,
-                state.resume(10_000, 100, true, true, true));
+                state.resume(10_000, true, true, true));
     }
 
     @Test
@@ -131,13 +133,13 @@ class EnterpriseStateTest {
     void rejectsInvalidRestoredLifecycleCombinations() {
         EnterpriseState state = enterprise();
         EnterpriseState.Snapshot invalid = new EnterpriseState.Snapshot(
-                state.id(), state.ownerId(), state.definitionId(), 1,
+                state.id(), state.ownerId(), state.definitionId(), 1, 200, 10_000,
                 EnterpriseState.Status.RUNNING, EnterpriseState.StopReason.DISABLED,
                 100, null);
         assertThrows(IllegalArgumentException.class, () -> EnterpriseState.fromSnapshot(invalid));
 
         EnterpriseState.Snapshot invalidUpgrade = new EnterpriseState.Snapshot(
-                state.id(), state.ownerId(), state.definitionId(), 1,
+                state.id(), state.ownerId(), state.definitionId(), 1, 200, 10_000,
                 EnterpriseState.Status.UPGRADING, null, -1,
                 new EnterpriseState.Upgrade(upgrade(), 500));
         assertThrows(IllegalArgumentException.class,
