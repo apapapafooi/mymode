@@ -28,6 +28,8 @@ public final class EconGrowthScreen extends Screen {
             Identifier.of("econgrowth", "textures/gui/panel_frame.png");
     private static final Identifier CARD =
             Identifier.of("econgrowth", "textures/gui/card_frame.png");
+    private static final Identifier WINTER_BANNER =
+            Identifier.of("econgrowth", "textures/gui/winter_market_banner.png");
 
     private final Section section;
     private TextFieldWidget recipientField;
@@ -428,35 +430,13 @@ public final class EconGrowthScreen extends Screen {
      * at every GUI scale and does not depend on stretched low-resolution PNGs.
      */
     private void drawWinterTownBanner(DrawContext context, int x, int y, int width, int height) {
-        context.fill(x, y, x + width, y + height, 0xB51B303B);
-        context.fill(x, y + height - 12, x + width, y + height, 0xCC172630);
-        int[] buildingWidths = {34, 48, 30, 56, 38, 44, 32, 52};
-        int[] buildingHeights = {25, 38, 31, 48, 28, 42, 34, 39};
-        int cursor = x + 8;
-        int i = 0;
-        while (cursor < x + width - 12) {
-            int bw = buildingWidths[i % buildingWidths.length];
-            int bh = buildingHeights[i % buildingHeights.length];
-            int bx = Math.min(cursor, x + width - bw - 8);
-            int by = y + height - 12 - bh;
-            context.fill(bx, by, bx + bw, y + height - 12, 0xFF203945);
-            context.fill(bx + 3, by + 3, bx + bw - 3, by + 5, 0xFF6D8792);
-            for (int wx = bx + 7; wx < bx + bw - 5; wx += 10) {
-                for (int wy = by + 10; wy < y + height - 17; wy += 11) {
-                    context.fill(wx, wy, wx + 3, wy + 4, 0xFFE0B96C);
-                }
-            }
-            cursor += bw + 5;
-            i++;
-        }
-        context.fill(x + 8, y + height - 13, x + width - 8, y + height - 11, 0xFFE0B96C);
-        for (int s = 0; s < 18; s++) {
-            int sx = x + 9 + (s * 37) % Math.max(1, width - 18);
-            int sy = y + 5 + (s * 19) % Math.max(1, height - 20);
-            context.fill(sx, sy, sx + 2, sy + 2, 0xFFDCEAF0);
-        }
+        // A dedicated 384x65 voxel-art texture replaces the placeholder vector skyline.
+        context.drawTexture(WINTER_BANNER, x, y, 0.0F, 0.0F,
+                width, height, 384, 65);
+        context.fill(x, y, x + width, y + 3, 0x55303F4A);
+        context.fill(x, y + height - 10, x + width, y + height, 0x66202C35);
         context.drawText(this.textRenderer, Text.literal("ЗИМНИЙ ГОРОД • НОВЫЕ ВОЗМОЖНОСТИ"),
-                x + 10, y + 7, 0xFFEAF1F4, false);
+                x + 10, y + 7, 0xFFFFFFFF, true);
     }
 
     private void drawSection(DrawContext context, int left, int top, int width, int mouseX, int mouseY) {
