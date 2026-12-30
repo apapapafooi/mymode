@@ -1,6 +1,7 @@
 package ru.econgrowth.economy.enterprise;
 
 import net.minecraft.Bootstrap;
+import net.minecraft.SharedConstants;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import org.junit.jupiter.api.BeforeAll;
@@ -11,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class EnterpriseWarehouseTest {
     @BeforeAll
     static void bootstrapMinecraftRegistries() {
+        SharedConstants.createGameVersion();
         Bootstrap.initialize();
     }
 
