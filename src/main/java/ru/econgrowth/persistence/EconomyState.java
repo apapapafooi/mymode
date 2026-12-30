@@ -50,7 +50,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 11;
+    private static final int DATA_VERSION = 12;
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
     public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
@@ -67,6 +67,7 @@ public final class EconomyState extends PersistentState {
     private final Map<UUID, ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings> procurementSettings = new HashMap<>();
     private static final int MAX_PROCUREMENT_EVENTS = 128;
     private final java.util.ArrayDeque<ProcurementEvent> procurementEvents = new java.util.ArrayDeque<>();
+    private final Map<UUID, Long> procurementNextAllowedTick = new HashMap<>();
     private final Set<UUID> starterGrantsIssued = new HashSet<>();
     private long enterpriseScheduleRevision;
     private long marketPeriodIndex = -1;
@@ -707,6 +708,22 @@ public final class EconomyState extends PersistentState {
         if (!settings.enabled()) {
             return new EnterpriseProcurementResult(0, Money.ZERO, ProcurementStop.DISABLED);
         }
+        EnterpriseState procurementEnterprise = enterprises.findOwned(ownerId, enterpriseId).orElse(null);
+        if (procurementEnterprise == null) {
+            return new EnterpriseProcurementResult(0, Money.ZERO, ProcurementStop.ENTERPRISE_NOT_FOUND);
+        }
+        long nextAllowed = procurementNextAllowedTick.getOrDefault(enterpriseId, 0L);
+        if (worldTime < nextAllowed) {
+            return new EnterpriseProcurementResult(0, Money.ZERO, ProcurementStop.COOLDOWN);
+        }
+        long cooldown;
+        try {
+            cooldown = Math.addExact(worldTime, procurementEnterprise.cycleDurationTicks());
+        } catch (ArithmeticException exception) {
+            cooldown = Long.MAX_VALUE;
+        }
+        procurementNextAllowedTick.put(enterpriseId, cooldown);
+        markDirty();
         var warehouseOptional = enterpriseWarehouse(ownerId, enterpriseId);
         if (warehouseOptional.isEmpty()) {
             return recordProcurementEvent(ownerId, enterpriseId, worldTime,
@@ -803,6 +820,11 @@ public final class EconomyState extends PersistentState {
         }
     }
 
+    public long procurementNextAllowedTick(UUID ownerId, UUID enterpriseId) {
+        if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) return 0L;
+        return procurementNextAllowedTick.getOrDefault(enterpriseId, 0L);
+    }
+
     public List<ProcurementEvent> procurementEvents(UUID ownerId, UUID enterpriseId, int limit) {
         java.util.Objects.requireNonNull(ownerId, "ownerId");
         java.util.Objects.requireNonNull(enterpriseId, "enterpriseId");
@@ -816,7 +838,7 @@ public final class EconomyState extends PersistentState {
     }
 
     public enum ProcurementStop {
-        NONE, DISABLED, ENTERPRISE_NOT_FOUND, MARKET_UNAVAILABLE, GOOD_NOT_TRADED,
+        NONE, DISABLED, COOLDOWN, ENTERPRISE_NOT_FOUND, MARKET_UNAVAILABLE, GOOD_NOT_TRADED,
         INVALID_TARGET, QUOTE_UNAVAILABLE, SPEND_LIMIT, MARKET_OUT_OF_STOCK,
         INSUFFICIENT_FUNDS, WAREHOUSE_FULL, ACCOUNT_NOT_READY, PURCHASE_REJECTED
     }
@@ -1331,6 +1353,15 @@ public final class EconomyState extends PersistentState {
         }
         nbt.put("enterprise_procurement_history", procurementHistory);
 
+        NbtList procurementCooldowns = new NbtList();
+        procurementNextAllowedTick.forEach((enterpriseId, nextAllowedTick) -> {
+            NbtCompound entry = new NbtCompound();
+            entry.putString("enterprise_id", enterpriseId.toString());
+            entry.putLong("next_allowed_tick", nextAllowedTick);
+            procurementCooldowns.add(entry);
+        });
+        nbt.put("enterprise_procurement_cooldowns", procurementCooldowns);
+
         if (marketPeriod != null) {
             MarketPeriod.Snapshot marketSnapshot = marketPeriod.snapshot();
             nbt.putLong("market_cash_remaining", marketSnapshot.remainingCashBudget().units());
@@ -1586,6 +1617,19 @@ public final class EconomyState extends PersistentState {
                             ownerId, enterpriseId, worldTime, purchasedItems, Money.of(spent), stop));
                 } catch (IllegalArgumentException | NullPointerException exception) {
                     throw new IllegalStateException("Invalid persisted procurement history", exception);
+                }
+            }
+        }
+
+        if (version >= 12) {
+            NbtList cooldowns = nbt.getList("enterprise_procurement_cooldowns", NbtElement.COMPOUND_TYPE);
+            for (int i = 0; i < cooldowns.size(); i++) {
+                NbtCompound entry = cooldowns.getCompound(i);
+                UUID enterpriseId = UUID.fromString(entry.getString("enterprise_id"));
+                long nextAllowedTick = entry.getLong("next_allowed_tick");
+                if (state.enterprises.find(enterpriseId).isEmpty() || nextAllowedTick < 0
+                        || state.procurementNextAllowedTick.putIfAbsent(enterpriseId, nextAllowedTick) != null) {
+                    throw new IllegalStateException("Invalid or duplicate enterprise procurement cooldown");
                 }
             }
         }
