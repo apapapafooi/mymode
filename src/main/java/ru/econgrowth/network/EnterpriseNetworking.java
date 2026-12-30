@@ -39,6 +39,34 @@ public final class EnterpriseNetworking {
                 EnterprisePayloads.WarehouseSaleRequest.ID, EnterprisePayloads.WarehouseSaleRequest.CODEC);
         PayloadTypeRegistry.playC2S().register(
                 EnterprisePayloads.UpgradeRequest.ID, EnterprisePayloads.UpgradeRequest.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                EnterprisePayloads.ProcurementSettingsRequest.ID,
+                EnterprisePayloads.ProcurementSettingsRequest.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.ProcurementSettingsRequest.ID,
+                (payload, context) -> {
+                    var player = context.player();
+                    var enterpriseId = parseUuid(payload.enterpriseId());
+                    if (enterpriseId == null) {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                "Не удалось определить предприятие для настройки снабжения."), false);
+                        return;
+                    }
+                    EconomyState economy = EconomyState.get(player.getServer());
+                    var settings = new ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings(
+                            payload.enabled(), ru.econgrowth.economy.money.Money.of(payload.maximumSpendUnits()),
+                            payload.targetCycles());
+                    if (!economy.setProcurementSettings(player.getUuid(), enterpriseId, settings)) {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                "Настройки снабжения не изменены: предприятие не найдено или принадлежит другому игроку."), false);
+                    } else {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                payload.enabled() ? "Автоснабжение включено." : "Автоснабжение выключено."), false);
+                    }
+                    ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
+                            EnterpriseSnapshotFormatter.format(economy, player.getUuid(),
+                                    player.getServer().getOverworld().getTime())));
+                });
+
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.RequestSnapshot.ID,
                 (payload, context) -> {
                     var player = context.player();
