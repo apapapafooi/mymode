@@ -1,5 +1,6 @@
 package ru.econgrowth.economy.enterprise;
 
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import org.junit.jupiter.api.BeforeAll;
@@ -72,6 +73,51 @@ class EnterpriseWarehouseTest {
 
         assertEquals(20, warehouse.count(new ItemStack(Items.WHEAT)));
         assertEquals(20, snapshot.get(0).getCount());
+    }
+
+    @Test
+    void depositFromPlayerMovesOnlyWarehouseCapacityAndPreservesRemainder() {
+        PlayerInventory inventory = new PlayerInventory(null);
+        inventory.main.set(0, new ItemStack(Items.WHEAT, 70));
+        EnterpriseWarehouse warehouse = new EnterpriseWarehouse(1);
+
+        int moved = warehouse.depositFromPlayer(inventory, new ItemStack(Items.WHEAT), 70);
+
+        assertEquals(64, moved);
+        assertEquals(64, warehouse.count(new ItemStack(Items.WHEAT)));
+        assertEquals(6, inventory.main.get(0).getCount());
+    }
+
+    @Test
+    void withdrawToPlayerRespectsPartialInventoryCapacity() {
+        PlayerInventory inventory = new PlayerInventory(null);
+        for (int slot = 0; slot < inventory.main.size(); slot++) {
+            inventory.main.set(slot, new ItemStack(Items.APPLE, 64));
+        }
+        inventory.main.set(0, new ItemStack(Items.WHEAT, 60));
+        EnterpriseWarehouse warehouse = new EnterpriseWarehouse(1);
+        warehouse.insert(new ItemStack(Items.WHEAT, 10));
+
+        int moved = warehouse.withdrawToPlayer(inventory, new ItemStack(Items.WHEAT), 10);
+
+        assertEquals(4, moved);
+        assertEquals(64, inventory.main.get(0).getCount());
+        assertEquals(6, warehouse.count(new ItemStack(Items.WHEAT)));
+    }
+
+    @Test
+    void withdrawToFullPlayerInventoryDoesNotMutateWarehouse() {
+        PlayerInventory inventory = new PlayerInventory(null);
+        for (int slot = 0; slot < inventory.main.size(); slot++) {
+            inventory.main.set(slot, new ItemStack(Items.APPLE, 64));
+        }
+        EnterpriseWarehouse warehouse = new EnterpriseWarehouse(1);
+        warehouse.insert(new ItemStack(Items.WHEAT, 10));
+
+        int moved = warehouse.withdrawToPlayer(inventory, new ItemStack(Items.WHEAT), 10);
+
+        assertEquals(0, moved);
+        assertEquals(10, warehouse.count(new ItemStack(Items.WHEAT)));
     }
 
     @Test
