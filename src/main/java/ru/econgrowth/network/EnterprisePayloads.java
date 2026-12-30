@@ -130,13 +130,14 @@ public final class EnterprisePayloads {
 
     /** Owner-authorized automatic procurement configuration; all limits are revalidated server-side. */
     public record ProcurementSettingsRequest(
-            String enterpriseId, boolean enabled, long maximumSpendUnits, int targetCycles)
-            implements CustomPayload {
+            String enterpriseId, boolean enabled, boolean internalSupplyEnabled,
+            long maximumSpendUnits, int targetCycles) implements CustomPayload {
         public static final Id<ProcurementSettingsRequest> ID =
                 new Id<>(Identifier.of("econgrowth", "enterprise_procurement_settings"));
         public static final PacketCodec<PacketByteBuf, ProcurementSettingsRequest> CODEC =
                 PacketCodec.tuple(PacketCodecs.STRING, ProcurementSettingsRequest::enterpriseId,
                         PacketCodecs.BOOL, ProcurementSettingsRequest::enabled,
+                        PacketCodecs.BOOL, ProcurementSettingsRequest::internalSupplyEnabled,
                         PacketCodecs.VAR_LONG, ProcurementSettingsRequest::maximumSpendUnits,
                         PacketCodecs.VAR_INT, ProcurementSettingsRequest::targetCycles,
                         ProcurementSettingsRequest::new);
