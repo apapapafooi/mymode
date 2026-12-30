@@ -407,8 +407,16 @@ public final class EconomyState extends PersistentState {
             return EnterpriseProductionService.Result.rejected(
                     EnterpriseProductionService.Rejection.CYCLE_NOT_DUE);
         }
-        EnterpriseRecipe progressedRecipe = recipe.withOutputMultiplierBasisPoints(
-                state.outputMultiplierBasisPoints());
+        final EnterpriseRecipe progressedRecipe;
+        try {
+            progressedRecipe = recipe.withOutputMultiplierBasisPoints(
+                    state.outputMultiplierBasisPoints());
+        } catch (IllegalArgumentException | ArithmeticException exception) {
+            state.stop(EnterpriseState.StopReason.OUTPUT_FULL);
+            markEnterpriseScheduleChanged();
+            return EnterpriseProductionService.Result.rejected(
+                    EnterpriseProductionService.Rejection.OUTPUT_CAPACITY);
+        }
         EnterpriseProductionService.Result result = produceEnterprise(
                 ownerId, enterpriseId, progressedRecipe, cycleCost);
         if (result.accepted()) {
