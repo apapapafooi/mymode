@@ -37,7 +37,11 @@ class BetaUpgradePolicyTest {
         for (String id : java.util.List.of(
                 "econgrowth:brickworks", "econgrowth:glassworks",
                 "econgrowth:charcoal_kiln", "econgrowth:paper_mill",
-                "econgrowth:stoneworks")) {
+                "econgrowth:stoneworks", "econgrowth:sugar_refinery",
+                "econgrowth:confectionery", "econgrowth:smokehouse",
+                "econgrowth:fish_smokehouse", "econgrowth:textile_mill",
+                "econgrowth:pottery", "econgrowth:bookbindery",
+                "econgrowth:mushroom_kitchen", "econgrowth:gold_smelter")) {
             assertTrue(BetaUpgradePolicy.nextPlan(id, 2).isPresent(), id);
             assertTrue(BetaUpgradePolicy.nextPlan(id, 3).isPresent(), id);
             assertTrue(BetaUpgradePolicy.nextPlan(id, 4).isEmpty(), id);
