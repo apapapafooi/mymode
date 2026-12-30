@@ -18,6 +18,23 @@ public final class MarketTradeService {
     }
 
     public static SaleResult sellPlayerGoods(
+            Ledger ledger, RollingTurnover turnover, AccountId seller,
+            MarketPeriod marketPeriod, String goodId, long quantity,
+            Money unitPrice, CommissionPolicy commissionPolicy, long inGameDay) {
+        return sellGoods(ledger, turnover, seller, marketPeriod, goodId, quantity,
+                unitPrice, commissionPolicy, inGameDay, RollingTurnover.Category.MANUAL_MARKET_SALE);
+    }
+
+    /** Direct sale from enterprise storage uses its own turnover/commission category. */
+    public static SaleResult sellEnterpriseGoods(
+            Ledger ledger, RollingTurnover turnover, AccountId seller,
+            MarketPeriod marketPeriod, String goodId, long quantity,
+            Money unitPrice, CommissionPolicy commissionPolicy, long inGameDay) {
+        return sellGoods(ledger, turnover, seller, marketPeriod, goodId, quantity,
+                unitPrice, commissionPolicy, inGameDay, RollingTurnover.Category.ENTERPRISE_DIRECT_SALE);
+    }
+
+    private static SaleResult sellGoods(
             Ledger ledger,
             RollingTurnover turnover,
             AccountId seller,
@@ -26,7 +43,8 @@ public final class MarketTradeService {
             long quantity,
             Money unitPrice,
             CommissionPolicy commissionPolicy,
-            long inGameDay) {
+            long inGameDay,
+            RollingTurnover.Category category) {
         Objects.requireNonNull(ledger, "ledger");
         Objects.requireNonNull(turnover, "turnover");
         Objects.requireNonNull(seller, "seller");
@@ -48,11 +66,11 @@ public final class MarketTradeService {
         try {
             gross = unitPrice.multipliedBy(quantity);
             fee = commissionPolicy.fee(gross,
-                    turnover.turnover(RollingTurnover.Category.MANUAL_MARKET_SALE));
+                    turnover.turnover(category));
             net = gross.minus(fee);
             // Preflight both arithmetic operations before consuming market limits.
             newBalance = ledger.balanceOf(seller).plus(net);
-            turnover.validateRecord(RollingTurnover.Category.MANUAL_MARKET_SALE, inGameDay, gross);
+            turnover.validateRecord(category, inGameDay, gross);
         } catch (ArithmeticException exception) {
             return SaleResult.rejected(Rejection.AMOUNT_OVERFLOW);
         } catch (IllegalArgumentException exception) {
@@ -67,7 +85,7 @@ public final class MarketTradeService {
         // All operations below were prevalidated and are deterministic on the server thread.
         ledger.credit(seller, net);
         turnover.recordSuccessful(
-                RollingTurnover.Category.MANUAL_MARKET_SALE, inGameDay, gross);
+                category, inGameDay, gross);
         return SaleResult.accepted(quantity, gross, fee, net, newBalance);
     }
 
@@ -83,6 +101,9 @@ public final class MarketTradeService {
 
     public enum Rejection {
         INVALID_REQUEST,
+        WAREHOUSE_NOT_FOUND,
+        INSUFFICIENT_STOCK,
+        MARKET_UNAVAILABLE,
         ACCOUNT_NOT_FOUND,
         NO_MARKET_DEMAND,
         DEMAND_LIMIT,
@@ -103,7 +124,7 @@ public final class MarketTradeService {
             return new SaleResult(true, quantity, gross, commission, net, balance, null);
         }
 
-        private static SaleResult rejected(Rejection rejection) {
+        public static SaleResult rejected(Rejection rejection) {
             return new SaleResult(false, 0, Money.ZERO, Money.ZERO, Money.ZERO, null, rejection);
         }
     }
