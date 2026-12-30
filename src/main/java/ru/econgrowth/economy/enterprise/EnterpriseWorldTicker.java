@@ -124,7 +124,8 @@ public final class EnterpriseWorldTicker {
                     EconomyState.EnterpriseAutoSaleResult autoSale = economy.autoSellEnterpriseSurplus(
                             enterprise.ownerId(), enterprise.id(), CoreGoodCatalog.catalog(),
                             economy.marketPriceBook(CoreGoodCatalog.catalog()).orElse(null),
-                            BetaMarketService.enterpriseDirectSaleCommission(), worldTime / 24_000L);
+                            economy.enterpriseDirectSaleCommission(
+                                    enterprise.ownerId(), enterprise.id()), worldTime / 24_000L);
                     notifyAutoSale(server, enterprise, autoSale);
                     runtime.scheduler.schedule(enterprise.id(),
                             EnterpriseCycleScheduler.TaskType.PRODUCTION,
