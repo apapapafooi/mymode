@@ -328,6 +328,24 @@ public final class EconomyState extends PersistentState {
         return result;
     }
 
+    /**
+     * Completes due upgrades using persistent world time. Called at a bounded
+     * cadence by the world ticker; no enterprise entities or chunk loads needed.
+     */
+    public int advanceEnterpriseUpgrades(long worldTime) {
+        int completed = 0;
+        for (EnterpriseState.Snapshot snapshot : enterprises.snapshot()) {
+            java.util.Optional<EnterpriseState> current = enterprises.find(snapshot.id());
+            if (current.isPresent() && current.get().completeUpgradeIfDue(worldTime)) {
+                completed++;
+            }
+        }
+        if (completed > 0) {
+            markDirty();
+        }
+        return completed;
+    }
+
     public Money turnoverOf(RollingTurnover.Category category) {
         return turnover.turnover(category);
     }
