@@ -39,6 +39,13 @@ final class EnterpriseSnapshotFormatter {
                     .append(" • лимит ").append(String.format(java.util.Locale.ROOT, "%.2f",
                             procurement.maximumSpendPerCycle().units() / 100.0))
                     .append(" • запас ").append(procurement.targetCycles()).append(" цикла(ов)");
+            var autoSale = economy.autoSaleSettings(ownerId, enterprise.id());
+            block.append("\nAUTO_SALE").append((char) 9).append(autoSale.enabled())
+                    .append((char) 9).append(autoSale.reservePerGood())
+                    .append((char) 9).append(autoSale.maximumItemsPerCycle())
+                    .append("\nАвтопродажа: ").append(autoSale.enabled() ? "включена" : "выключена")
+                    .append(" • резерв ").append(autoSale.reservePerGood())
+                    .append(" • лимит ").append(autoSale.maximumItemsPerCycle()).append(" предметов за цикл");
             var latestProcurement = economy.procurementEvents(ownerId, enterprise.id(), 1);
             if (!latestProcurement.isEmpty()) {
                 var event = latestProcurement.get(0);
