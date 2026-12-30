@@ -688,10 +688,14 @@ public final class EconGrowthScreen extends Screen {
             int lineY = top + 140;
             int row = 0;
             for (String rawLine : MarketClientState.snapshot().split("\n")) {
+                if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
+                boolean heading = rawLine.startsWith("ТОВАРЫ И ЦЕНЫ");
+                boolean budget = rawLine.startsWith("Бюджет рынка:");
                 String itemId = marketItemId(rawLine);
-                if (itemId.isEmpty()) continue;
+                if (!heading && !budget && itemId.isEmpty()) continue;
                 int y = lineY + row * 12;
-                if (mouseX >= left + 20 && mouseX <= left + panelWidth() - 20
+                if (!itemId.isEmpty()
+                        && mouseX >= left + 20 && mouseX <= left + panelWidth() - 20
                         && mouseY >= y - 2 && mouseY <= y + 11) {
                     MarketClientState.selectGoodItemId(itemId);
                     return true;
