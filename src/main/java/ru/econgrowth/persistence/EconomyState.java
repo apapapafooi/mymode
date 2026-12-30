@@ -118,6 +118,11 @@ public final class EconomyState extends PersistentState {
         return ledger.balanceOf(id);
     }
 
+    /** Rolling turnover used by the enterprise direct-sale preview. */
+    public Money enterpriseDirectSaleTurnover() {
+        return turnover.turnover(RollingTurnover.Category.ENTERPRISE_DIRECT_SALE);
+    }
+
     /**
      * Transfers funds between two player-owned accounts.
      * Account IDs are derived here from UUIDs so callers cannot select system accounts.
@@ -642,6 +647,7 @@ public final class EconomyState extends PersistentState {
             warehouse.restore(before);
             return result;
         }
+        recordMarketSupply(goodId, quantity);
         markDirty();
         return result;
     }
