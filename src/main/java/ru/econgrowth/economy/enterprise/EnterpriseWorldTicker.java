@@ -7,6 +7,8 @@ import net.minecraft.world.World;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import ru.econgrowth.persistence.EconomyState;
+import ru.econgrowth.economy.market.BetaMarketService;
+import ru.econgrowth.economy.market.CoreGoodCatalog;
 
 import java.util.WeakHashMap;
 
@@ -119,6 +121,11 @@ public final class EnterpriseWorldTicker {
                         enterprise.ownerId(), enterprise.id(),
                         profile.get().recipe(), profile.get().cycleCost(), worldTime);
                 if (production.accepted()) {
+                    EconomyState.EnterpriseAutoSaleResult autoSale = economy.autoSellEnterpriseSurplus(
+                            enterprise.ownerId(), enterprise.id(), CoreGoodCatalog.catalog(),
+                            economy.marketPriceBook(CoreGoodCatalog.catalog()).orElse(null),
+                            BetaMarketService.enterpriseDirectSaleCommission(), worldTime / 24_000L);
+                    notifyAutoSale(server, enterprise, autoSale);
                     runtime.scheduler.schedule(enterprise.id(),
                             EnterpriseCycleScheduler.TaskType.PRODUCTION,
                             enterprise.nextCycleTick());
@@ -213,6 +220,19 @@ public final class EnterpriseWorldTicker {
             message = "Автоснабжение не выполнено: " + reason + ".";
         }
         player.sendMessage(Text.literal(message), false);
+    }
+
+    private static void notifyAutoSale(
+            MinecraftServer server, EnterpriseState enterprise,
+            EconomyState.EnterpriseAutoSaleResult autoSale) {
+        if (autoSale.soldItems() <= 0) return;
+        var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
+        if (player == null) return;
+        String proceeds = String.format(java.util.Locale.ROOT, "%.2f",
+                autoSale.netProceeds().units() / 100.0);
+        player.sendMessage(Text.literal("Автопродажа: продано "
+                + autoSale.soldItems() + " предметов (" + autoSale.goodsSold()
+                + " видов) на " + proceeds + " монет после комиссии."), false);
     }
 
     private static void notifyProductionStop(
