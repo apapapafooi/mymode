@@ -79,6 +79,37 @@ class EconomyStateAutomaticInternalSupplyTest {
         assertEquals(5, farm.count(new ItemStack(Items.WHEAT)));
     }
 
+    @Test
+    void internalLogisticsCanRunWithoutMarketProcurement() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID farmId = UUID.randomUUID();
+        UUID bakeryId = UUID.randomUUID();
+        economy.addEnterprise(new EnterpriseState(
+                farmId, owner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        economy.addEnterprise(new EnterpriseState(
+                bakeryId, owner, "econgrowth:bakery", 1, 12_000, 10_000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, farmId, 4));
+        assertTrue(economy.installEnterpriseWarehouse(owner, bakeryId, 4));
+        assertTrue(economy.setProcurementSettings(owner, bakeryId,
+                new EnterpriseProcurementSettings(false, true, Money.ZERO, 1)));
+        var farm = economy.enterpriseWarehouse(owner, farmId).orElseThrow();
+        var bakery = economy.enterpriseWarehouse(owner, bakeryId).orElseThrow();
+        farm.insert(new ItemStack(Items.WHEAT, 8));
+
+        var result = economy.transferRecipeInputsFromOwnedEnterprises(owner, bakeryId,
+                new EnterpriseRecipe("econgrowth:test_bread",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(EconomyState.EnterpriseInternalSupplyStatus.TRANSFERRED, result.status());
+        assertEquals(3L, result.movedItems());
+        assertEquals(5, farm.count(new ItemStack(Items.WHEAT)));
+        assertEquals(3, bakery.count(new ItemStack(Items.WHEAT)));
+        assertFalse(economy.procurementSettings(owner, bakeryId).enabled(),
+                "Market procurement remains disabled while internal logistics is enabled");
+    }
+
     @AfterEach
     void clearRecipeCatalog() {
         EnterpriseRecipeCatalog.global().clear();
