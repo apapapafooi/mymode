@@ -1,0 +1,75 @@
+package ru.econgrowth.economy.enterprise;
+
+import net.minecraft.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/** Immutable recipe definition using real item stacks, including components. */
+public final class EnterpriseRecipe {
+    private final String id;
+    private final List<Ingredient> inputs;
+    private final List<ItemStack> outputs;
+
+    public EnterpriseRecipe(String id, List<Ingredient> inputs, List<ItemStack> outputs) {
+        this.id = requireId(id);
+        Objects.requireNonNull(inputs, "inputs");
+        Objects.requireNonNull(outputs, "outputs");
+        if (inputs.isEmpty() || outputs.isEmpty()) {
+            throw new IllegalArgumentException("Enterprise recipes need inputs and outputs");
+        }
+        this.inputs = List.copyOf(inputs);
+        List<ItemStack> copiedOutputs = new ArrayList<>(outputs.size());
+        for (ItemStack output : outputs) {
+            Objects.requireNonNull(output, "output");
+            if (output.isEmpty()) {
+                throw new IllegalArgumentException("Recipe output cannot be empty");
+            }
+            copiedOutputs.add(output.copy());
+        }
+        this.outputs = List.copyOf(copiedOutputs);
+    }
+
+    public String id() {
+        return id;
+    }
+
+    public List<Ingredient> inputs() {
+        return inputs;
+    }
+
+    public List<ItemStack> outputs() {
+        return outputs.stream().map(ItemStack::copy).toList();
+    }
+
+    private static String requireId(String value) {
+        Objects.requireNonNull(value, "id");
+        if (value.isBlank() || !value.contains(":") || value.length() > 256) {
+            throw new IllegalArgumentException("Recipe id must be namespaced");
+        }
+        return value;
+    }
+
+    public static final class Ingredient {
+        private final ItemStack prototype;
+        private final int quantity;
+
+        public Ingredient(ItemStack prototype, int quantity) {
+            Objects.requireNonNull(prototype, "prototype");
+            if (prototype.isEmpty() || quantity <= 0) {
+                throw new IllegalArgumentException("Invalid recipe ingredient");
+            }
+            this.prototype = prototype.copyWithCount(1);
+            this.quantity = quantity;
+        }
+
+        public ItemStack prototype() {
+            return prototype.copy();
+        }
+
+        public int quantity() {
+            return quantity;
+        }
+    }
+}
