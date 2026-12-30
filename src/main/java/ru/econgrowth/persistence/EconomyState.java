@@ -13,6 +13,9 @@ import ru.econgrowth.economy.ledger.AccountId;
 import ru.econgrowth.economy.ledger.Ledger;
 import ru.econgrowth.economy.ledger.TransferResult;
 import ru.econgrowth.economy.money.Money;
+import ru.econgrowth.economy.market.MarketPeriod;
+import ru.econgrowth.economy.market.MarketTradeService;
+import ru.econgrowth.economy.commission.CommissionPolicy;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -100,6 +103,27 @@ public final class EconomyState extends PersistentState {
             RollingTurnover.Category category, long inGameDay, Money grossValue) {
         turnover.recordSuccessful(category, inGameDay, grossValue);
         markDirty();
+    }
+
+    /**
+     * Executes a manual player sale against the shared market.
+     * The account UUID is server-derived; clients never choose ledger IDs.
+     */
+    public MarketTradeService.SaleResult sellPlayerGoodsToMarket(
+            UUID playerId,
+            MarketPeriod marketPeriod,
+            String goodId,
+            long quantity,
+            Money unitPrice,
+            CommissionPolicy commissionPolicy,
+            long inGameDay) {
+        MarketTradeService.SaleResult result = MarketTradeService.sellPlayerGoods(
+                ledger, turnover, accountId(playerId), marketPeriod, goodId,
+                quantity, unitPrice, commissionPolicy, inGameDay);
+        if (result.accepted()) {
+            markDirty();
+        }
+        return result;
     }
 
     public Money turnoverOf(RollingTurnover.Category category) {

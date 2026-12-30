@@ -72,6 +72,30 @@ public final class RollingTurnover {
         entries.merge(inGameDay, value, Money::plus);
     }
 
+    /**
+     * Checks whether a successful operation can be recorded without mutating
+     * the clock or buckets. Call before committing a multi-part transaction.
+     */
+    public void validateRecord(Category category, long inGameDay, Money value) {
+        Objects.requireNonNull(category, "category");
+        Objects.requireNonNull(value, "value");
+        if (value.isZero()) {
+            throw new IllegalArgumentException("Turnover value must be positive");
+        }
+        if (inGameDay < currentDay) {
+            throw new IllegalArgumentException("In-game day cannot move backwards");
+        }
+        long firstIncluded = inGameDay >= windowDays - 1
+                ? inGameDay - windowDays + 1 : 0;
+        Money total = value;
+        NavigableMap<Long, Money> entries = dailyTurnover.get(category);
+        for (Map.Entry<Long, Money> entry : entries.tailMap(firstIncluded, true).entrySet()) {
+            if (entry.getKey() <= inGameDay) {
+                total = total.plus(entry.getValue());
+            }
+        }
+    }
+
     public Money turnover(Category category) {
         Objects.requireNonNull(category, "category");
         NavigableMap<Long, Money> entries = dailyTurnover.get(category);

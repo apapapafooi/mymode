@@ -9,8 +9,8 @@ import java.util.Objects;
 /**
  * In-memory authoritative account ledger.
  *
- * Threading: all methods are intended to be called on the logical server
- * thread. Persistence is handled by the Minecraft adapter layer.
+ * <p>All methods are intended to run on the logical server thread.
+ * Persistence is handled by the Minecraft adapter layer.</p>
  */
 public final class Ledger {
     private final Map<AccountId, Money> balances = new HashMap<>();
@@ -35,6 +35,19 @@ public final class Ledger {
             throw new IllegalArgumentException("Unknown account: " + accountId.value());
         }
         return balance;
+    }
+
+    /**
+     * Credits an account after the caller has validated the source transaction.
+     * A zero credit is a no-op; arithmetic is checked before mutation.
+     */
+    public Money credit(AccountId accountId, Money amount) {
+        Objects.requireNonNull(accountId, "accountId");
+        Objects.requireNonNull(amount, "amount");
+        Money current = balanceOf(accountId);
+        Money updated = current.plus(amount);
+        balances.put(accountId, updated);
+        return updated;
     }
 
     public TransferResult transfer(AccountId from, AccountId to, Money amount) {
