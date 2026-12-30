@@ -39,4 +39,22 @@ class EconomyStateCurrentSaveLoadTest {
         assertEquals(7, restored.marketSignalsSnapshot().get("econgrowth:wheat").demand());
         assertEquals(3, restored.marketSignalsSnapshot().get("econgrowth:wheat").supply());
     }
+
+    @Test
+    void currentSaveRestoresEnterpriseWarehouseSlotLayout() {
+        RegistryWrapper.WrapperLookup registries = mock(RegistryWrapper.WrapperLookup.class);
+        EconomyState original = new EconomyState();
+        UUID ownerId = UUID.fromString("00000000-0000-0000-0000-000000000202");
+        UUID enterpriseId = UUID.fromString("00000000-0000-0000-0000-000000000203");
+        original.addEnterprise(new ru.econgrowth.economy.enterprise.EnterpriseState(
+                enterpriseId, ownerId, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        assertTrue(original.installEnterpriseWarehouse(ownerId, enterpriseId, 18));
+
+        NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
+        EconomyState restored = EconomyState.fromNbt(saved, registries);
+
+        var warehouse = restored.enterpriseWarehouse(ownerId, enterpriseId).orElseThrow();
+        assertEquals(18, warehouse.slotCount());
+        assertTrue(warehouse.snapshot().stream().allMatch(net.minecraft.item.ItemStack::isEmpty));
+    }
 }
