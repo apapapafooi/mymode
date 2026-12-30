@@ -1,5 +1,8 @@
 package ru.econgrowth.economy.enterprise;
 
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import ru.econgrowth.economy.money.Money;
 import ru.econgrowth.persistence.EconomyState;
@@ -9,6 +12,11 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EconomyStateEnterpriseSpecializationTest {
+    @BeforeAll
+    static void bootstrapMinecraftRegistries() {
+        MinecraftTestBootstrap.initialize();
+    }
+
     @Test
     void specializationIsOwnerScopedUnlockedByLevelTwoAndPaidOnChanges() {
         EconomyState economy = new EconomyState();
@@ -40,6 +48,39 @@ class EconomyStateEnterpriseSpecializationTest {
         assertEquals(EconomyState.EnterpriseSpecializationResult.UNCHANGED,
                 economy.setEnterpriseSpecialization(owner, enterpriseId, EnterpriseSpecialization.STANDARD));
         assertEquals(Money.of(2_700), economy.balanceOfPlayer(owner));
+    }
+
+    @Test
+    void expansionProfileChangesRealRecipeOutputAndChargedCycleCost() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        economy.ensurePlayerAccount(owner);
+        EnterpriseState enterprise = new EnterpriseState(
+                enterpriseId, owner, "econgrowth:farm", 2, 12_000, 10_000, 0);
+        economy.addEnterprise(enterprise);
+        assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 8));
+        var warehouse = economy.enterpriseWarehouse(owner, enterpriseId).orElseThrow();
+        assertTrue(warehouse.insert(new ItemStack(Items.WHEAT, 10)).isEmpty());
+        assertEquals(EnterpriseState.ResumeResult.RESUMED,
+                enterprise.resume(0, true, true, true));
+        economy.markEnterpriseChanges();
+
+        assertEquals(EconomyState.EnterpriseSpecializationResult.CHANGED,
+                economy.setEnterpriseSpecialization(owner, enterpriseId, EnterpriseSpecialization.EXPANSION));
+        var recipe = new EnterpriseRecipe("econgrowth:test_expansion_recipe",
+                java.util.List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 1)),
+                java.util.List.of(new ItemStack(Items.BREAD, 4)));
+
+        var result = economy.completeDueEnterpriseCycle(
+                owner, enterpriseId, recipe, Money.of(1_000), 12_000);
+
+        assertTrue(result.accepted());
+        assertEquals(9, warehouse.count(new ItemStack(Items.WHEAT)));
+        assertEquals(5, warehouse.count(new ItemStack(Items.BREAD)));
+        assertEquals(Money.of(5_000), economy.balanceOfPlayer(owner));
+        assertEquals(1, economy.enterpriseBusinessStats(owner, enterpriseId).completedCycles());
+        assertEquals(1_300, economy.enterpriseBusinessStats(owner, enterpriseId).productionCostUnits());
     }
 
     @Test
