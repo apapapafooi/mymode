@@ -1,22 +1,24 @@
 package ru.econgrowth.economy.enterprise;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.world.World;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.text.Text;
+import net.minecraft.world.World;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import ru.econgrowth.persistence.EconomyState;
 
 import java.util.WeakHashMap;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * Bounded, world-scoped enterprise scheduler.
  * Persistent deadlines are authoritative; the priority queue is rebuilt after
- * load or a schedule/catalog revision and never scans all enterprises per tick.
+ * external state/catalog changes and then updated incrementally per completed task.
  */
 public final class EnterpriseWorldTicker {
     private static final int MAX_TASKS_PER_SECOND = 16;
+    private static final long RETRY_DELAY_TICKS = 200L;
+    private static final long ERROR_RETRY_DELAY_TICKS = 20L;
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EnterpriseTicker");
     private static final WeakHashMap<MinecraftServer, RuntimeState> RUNTIMES = new WeakHashMap<>();
 
@@ -40,8 +42,6 @@ public final class EnterpriseWorldTicker {
         if (runtime.economyRevision != economy.enterpriseScheduleRevision()
                 || runtime.catalogRevision != catalog.revision()) {
             runtime.scheduler.rebuild(economy.enterpriseScheduleSnapshot(), worldTime);
-            runtime.economyRevision = economy.enterpriseScheduleRevision();
-            runtime.catalogRevision = catalog.revision();
         }
 
         for (EnterpriseCycleScheduler.Task task :
@@ -49,70 +49,104 @@ public final class EnterpriseWorldTicker {
             var found = economy.enterpriseForScheduler(task.enterpriseId());
             if (found.isEmpty()) continue;
             EnterpriseState enterprise = found.get();
-            try {
-            if (task.type() == EnterpriseCycleScheduler.TaskType.UPGRADE) {
-                if (economy.completeEnterpriseUpgrade(task.enterpriseId(), worldTime)) {
-                    var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
-                    if (player != null) {
-                        player.sendMessage(Text.translatable(
-                                "message.econgrowth.enterprise_upgrade_complete",
-                                enterprise.definitionId()), false);
-                    }
-                }
-                continue;
-            }
 
-            var profile = catalog.find(enterprise.definitionId());
-            if (profile.isEmpty()) {
-                // A definition may be registered after the world is loaded.
-                // Keep the task bounded and retry at the next maintenance slice.
-                runtime.scheduler.defer(task.enterpriseId(), task.type(), worldTime + 20L);
-                continue;
-            }
-            if (task.type() == EnterpriseCycleScheduler.TaskType.RESUME_RETRY) {
-                EconomyState.EnterpriseResumeStatus status = economy.resumeEnterprise(
-                        enterprise.ownerId(), enterprise.id(), profile.get().recipe(),
-                        profile.get().cycleCost(), worldTime);
-                if (status == EconomyState.EnterpriseResumeStatus.RESUMED) {
-                    var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
-                    if (player != null) {
-                        player.sendMessage(Text.translatable(
-                                "message.econgrowth.enterprise_resumed",
-                                enterprise.definitionId()), false);
+            try {
+                if (task.type() == EnterpriseCycleScheduler.TaskType.UPGRADE) {
+                    if (economy.completeEnterpriseUpgrade(task.enterpriseId(), worldTime)) {
+                        var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
+                        if (player != null) {
+                            player.sendMessage(Text.translatable(
+                                    "message.econgrowth.enterprise_upgrade_complete",
+                                    enterprise.definitionId()), false);
+                        }
+                    } else if (enterprise.status() == EnterpriseState.Status.UPGRADING
+                            && enterprise.upgrade() != null) {
+                        runtime.scheduler.schedule(task.enterpriseId(), task.type(),
+                                enterprise.upgrade().completesAtServerTick());
                     }
+                    continue;
                 }
-                continue;
-            }
-            EnterpriseProductionService.Result production = economy.completeDueEnterpriseCycle(
-                    enterprise.ownerId(), enterprise.id(),
-                    profile.get().recipe(), profile.get().cycleCost(), worldTime);
-            if (!production.accepted()) {
-                var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
-                if (player != null) {
-                    String reasonKey = switch (production.rejection()) {
-                        case MISSING_INPUTS -> "message.econgrowth.enterprise_reason.missing_inputs";
-                        case OUTPUT_CAPACITY -> "message.econgrowth.enterprise_reason.output_full";
-                        case INSUFFICIENT_FUNDS -> "message.econgrowth.enterprise_reason.insufficient_funds";
-                        case WAREHOUSE_NOT_FOUND, CYCLE_NOT_DUE ->
-                                "message.econgrowth.enterprise_reason.unavailable";
-                    };
-                    player.sendMessage(Text.translatable(
-                            "message.econgrowth.enterprise_stopped",
-                            enterprise.definitionId(), Text.translatable(reasonKey)), false);
+
+                var profile = catalog.find(enterprise.definitionId());
+                if (profile.isEmpty()) {
+                    // A definition may be registered after the world is loaded.
+                    runtime.scheduler.defer(task.enterpriseId(), task.type(),
+                            Math.addExact(worldTime, ERROR_RETRY_DELAY_TICKS));
+                    continue;
                 }
-            }
+
+                if (task.type() == EnterpriseCycleScheduler.TaskType.RESUME_RETRY) {
+                    EconomyState.EnterpriseResumeStatus status = economy.resumeEnterprise(
+                            enterprise.ownerId(), enterprise.id(), profile.get().recipe(),
+                            profile.get().cycleCost(), worldTime);
+                    if (status == EconomyState.EnterpriseResumeStatus.RESUMED) {
+                        runtime.scheduler.schedule(enterprise.id(),
+                                EnterpriseCycleScheduler.TaskType.PRODUCTION,
+                                enterprise.nextCycleTick());
+                        var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
+                        if (player != null) {
+                            player.sendMessage(Text.translatable(
+                                    "message.econgrowth.enterprise_resumed",
+                                    enterprise.definitionId()), false);
+                        }
+                    } else {
+                        scheduleRecoveryRetry(runtime, enterprise, worldTime);
+                    }
+                    continue;
+                }
+
+                EnterpriseProductionService.Result production = economy.completeDueEnterpriseCycle(
+                        enterprise.ownerId(), enterprise.id(),
+                        profile.get().recipe(), profile.get().cycleCost(), worldTime);
+                if (production.accepted()) {
+                    runtime.scheduler.schedule(enterprise.id(),
+                            EnterpriseCycleScheduler.TaskType.PRODUCTION,
+                            enterprise.nextCycleTick());
+                } else {
+                    scheduleRecoveryRetry(runtime, enterprise, worldTime);
+                    notifyProductionStop(server, enterprise, production);
+                }
             } catch (RuntimeException exception) {
                 LOGGER.error("Enterprise task {} failed for {}", task.type(), task.enterpriseId(), exception);
-                runtime.scheduler.defer(task.enterpriseId(), task.type(), Math.addExact(worldTime, 20L));
+                runtime.scheduler.defer(task.enterpriseId(), task.type(),
+                        Math.addExact(worldTime, ERROR_RETRY_DELAY_TICKS));
             }
         }
 
-        if (runtime.economyRevision != economy.enterpriseScheduleRevision()
-                || runtime.catalogRevision != catalog.revision()) {
-            runtime.scheduler.rebuild(economy.enterpriseScheduleSnapshot(), worldTime);
-            runtime.economyRevision = economy.enterpriseScheduleRevision();
-            runtime.catalogRevision = catalog.revision();
+        // Every mutation during this method was reflected in the per-task queue
+        // above. Advance the revision marker without rebuilding unrelated deadlines.
+        runtime.economyRevision = economy.enterpriseScheduleRevision();
+        runtime.catalogRevision = catalog.revision();
+    }
+
+    private static void scheduleRecoveryRetry(
+            RuntimeState runtime, EnterpriseState enterprise, long worldTime) {
+        if (enterprise.status() != EnterpriseState.Status.STOPPED
+                || enterprise.stopReason() == null
+                || enterprise.stopReason() == EnterpriseState.StopReason.DISABLED
+                || enterprise.stopReason() == EnterpriseState.StopReason.WAITING_FOR_RESUME) {
+            return;
         }
+        runtime.scheduler.schedule(enterprise.id(),
+                EnterpriseCycleScheduler.TaskType.RESUME_RETRY,
+                Math.addExact(worldTime, RETRY_DELAY_TICKS));
+    }
+
+    private static void notifyProductionStop(
+            MinecraftServer server, EnterpriseState enterprise,
+            EnterpriseProductionService.Result production) {
+        var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
+        if (player == null) return;
+        String reasonKey = switch (production.rejection()) {
+            case MISSING_INPUTS -> "message.econgrowth.enterprise_reason.missing_inputs";
+            case OUTPUT_CAPACITY -> "message.econgrowth.enterprise_reason.output_full";
+            case INSUFFICIENT_FUNDS -> "message.econgrowth.enterprise_reason.insufficient_funds";
+            case WAREHOUSE_NOT_FOUND, CYCLE_NOT_DUE ->
+                    "message.econgrowth.enterprise_reason.unavailable";
+        };
+        player.sendMessage(Text.translatable(
+                "message.econgrowth.enterprise_stopped",
+                enterprise.definitionId(), Text.translatable(reasonKey)), false);
     }
 
     private static final class RuntimeState {
