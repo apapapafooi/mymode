@@ -37,6 +37,20 @@ The updater preserves each quote's available-demand field. It does not replenish
 
 `EconomyState.updateMarketPrices` applies the updater to the persisted price book, increments its revision, persists the new quote snapshot and clears the just-consumed aggregate signal window. The caller must supply the active event modifiers and an approved policy.
 
+## Scheduled market events
+
+The first gameplay event rotation is implemented in `MarketEventCatalog`.
+It selects one deterministic event from the market-period index, so the same
+world period always produces the same event after reload. The rotation includes
+a calm period plus seven short economic situations: harvest shortage, building
+boom, metal demand, harvest festival, agricultural surplus, timber surplus and
+a mining-material order.
+
+Events apply bounded per-good basis-point modifiers to the next normal price
+batch. They do not create or consume physical stock, change market cash, or run
+per tick. When an active event begins, online players receive one global market
+announcement. Event modifiers remain inside the existing price updater caps.
+
 ## Intentionally not hardcoded
 
 The repository does not yet choose:
