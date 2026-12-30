@@ -22,6 +22,24 @@ public final class MarketPayloads {
         }
     }
 
+    public record SellRequest(int quantity) implements CustomPayload {
+        public static final Id<SellRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "market_sell_request"));
+        public static final PacketCodec<PacketByteBuf, SellRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.VAR_INT, SellRequest::quantity, SellRequest::new);
+
+        public SellRequest {
+            if (quantity <= 0 || quantity > 1_000_000) {
+                throw new IllegalArgumentException("Invalid market sale quantity");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() {
+            return ID;
+        }
+    }
+
     /** Plain bounded presentation data; the client never supplies market state. */
     public record Snapshot(String text) implements CustomPayload {
         public static final Id<Snapshot> ID =
