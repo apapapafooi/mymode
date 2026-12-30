@@ -52,10 +52,11 @@ The persisted format stores account IDs and exact integer balances. Unknown vers
 - Account ownership, server-authoritative transfers, and the persisted 75-coin starter grant are implemented.
 - The eight-good shared market has initial prices, bounded dynamic pricing, finite per-good demand, a finite period cash budget, 12,000-tick periods, and persisted period state.
 - Manual player inventory sales are exposed through the market UI and use rolling 30-day commissions.
+- Manual market purchases are server-authoritative: the player selects a catalog good and quantity; the transaction checks persisted aggregate stock, balance and inventory capacity, then commits the money, stock and real item delivery together. A failed insertion restores the exact pre-purchase inventory slots.
 - Beta-1 bundles three virtual enterprises (farm, sawmill, bakery), real-item warehouses, production recipes, scheduled production, and level-2/level-3 timed upgrades.
 - The Enterprises UI supports purchasing, selecting, starting, depositing, withdrawing and upgrading owned enterprises.
 - The Bank UI displays coin denominations and supports player-to-player transfers.
-- Post-beta: automatic input purchasing, standing sales plans, direct-sale tariff UI, manual market purchases, random events/seasons, T3/T4 maintenance taxes, larger catalogues, and broader progression gates.
+- Post-beta: automatic input purchasing, standing sales plans, direct-sale tariff UI, random events/seasons, T3/T4 maintenance taxes, larger catalogues, and broader progression gates.
 - Full Minecraft in-game validation remains outstanding; CI compilation and unit tests are not a substitute for owner testing.
 
 ## 6. Testing policy
