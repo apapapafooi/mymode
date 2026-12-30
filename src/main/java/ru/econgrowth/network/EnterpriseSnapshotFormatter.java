@@ -35,7 +35,7 @@ final class EnterpriseSnapshotFormatter {
                 long progressPercent = elapsedTicks * 100 / enterprise.cycleDurationTicks();
                 text.append("следующий через ").append(remainingTicks)
                         .append(" тиков мира")
-                        .append("\\nПрогресс цикла: ").append(progressPercent).append("%");
+                        .append("\nПрогресс цикла: ").append(progressPercent).append("%");
             } else if (enterprise.status() == EnterpriseState.Status.UPGRADING) {
                 text.append("модернизация до ")
                         .append(enterprise.upgrade().plan().targetLevel())
