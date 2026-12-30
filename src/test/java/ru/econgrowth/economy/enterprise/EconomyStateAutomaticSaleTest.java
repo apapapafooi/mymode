@@ -85,6 +85,35 @@ class EconomyStateAutomaticSaleTest {
     }
 
     @Test
+    void sharedCashBudgetIsNotOverspentAcrossDifferentGoods() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        economy.ensurePlayerAccount(owner);
+        economy.addEnterprise(new EnterpriseState(
+                enterpriseId, owner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 9));
+        assertTrue(economy.setAutoSaleSettings(owner, enterpriseId,
+                new EnterpriseAutoSaleSettings(true, 0, 20)));
+        var warehouse = economy.enterpriseWarehouse(owner, enterpriseId).orElseThrow();
+        warehouse.insert(new ItemStack(Items.BREAD, 2));
+        warehouse.insert(new ItemStack(Items.WHEAT, 2));
+        installMarket(economy, 250);
+
+        var result = economy.autoSellEnterpriseSurplus(owner, enterpriseId,
+                CoreGoodCatalog.catalog(),
+                economy.marketPriceBook(CoreGoodCatalog.catalog()).orElseThrow(),
+                BetaMarketService.enterpriseDirectSaleCommission(), 0);
+
+        assertEquals(EconomyState.EnterpriseAutoSaleStatus.SOLD, result.status());
+        assertEquals(1L, result.soldItems());
+        assertEquals(1, result.goodsSold());
+        assertEquals(1, warehouse.count(new ItemStack(Items.BREAD)));
+        assertEquals(2, warehouse.count(new ItemStack(Items.WHEAT)));
+        assertEquals(50L, economy.marketPeriod().remainingCashBudget().units());
+    }
+
+    @Test
     void disabledAndForeignOwnerSettingsCannotTriggerAutomaticSale() {
         EconomyState economy = new EconomyState();
         UUID owner = UUID.randomUUID();
