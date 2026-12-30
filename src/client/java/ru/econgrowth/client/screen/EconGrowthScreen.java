@@ -6,7 +6,9 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import ru.econgrowth.client.BankClientState;
+import ru.econgrowth.client.MarketClientState;
 import ru.econgrowth.network.BankingPayloads;
+import ru.econgrowth.network.MarketPayloads;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -72,6 +74,14 @@ public final class EconGrowthScreen extends Screen {
                     button -> open(Section.ENTERPRISES))
                     .dimensions(startX + (buttonWidth + gap) * 2, buttonY, buttonWidth, 28).build());
         } else {
+            if (section == Section.MARKET && this.client != null
+                    && this.client.getNetworkHandler() != null) {
+                MarketClientState.reset();
+                ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot());
+                addDrawableChild(ButtonWidget.builder(Text.literal("Обновить рынок"), button ->
+                                ClientPlayNetworking.send(new MarketPayloads.RequestSnapshot()))
+                        .dimensions(this.width / 2 - 70, this.height / 2 + 38, 140, 22).build());
+            }
             addDrawableChild(ButtonWidget.builder(Text.literal("Назад"),
                     button -> open(Section.HOME))
                     .dimensions(this.width / 2 - 70, this.height / 2 + 72, 140, 28).build());
@@ -185,6 +195,13 @@ public final class EconGrowthScreen extends Screen {
             context.drawText(this.textRenderer,
                     Text.literal("Переводы доступны игрокам, находящимся на сервере."),
                     left + 24, top + 198, 0xA8BAC5, false);
+        } else if (section == Section.MARKET) {
+            String[] lines = MarketClientState.snapshot().split("\\n");
+            int lineY = top + 148;
+            for (int i = 0; i < Math.min(lines.length, 7); i++) {
+                context.drawText(this.textRenderer, Text.literal(lines[i]),
+                        left + 24, lineY + i * 16, i == 0 ? 0xE7C879 : 0xB8C8D1, false);
+            }
         } else {
             context.drawText(this.textRenderer,
                     Text.literal("Экономическая логика и серверные данные ещё не подключены."),
