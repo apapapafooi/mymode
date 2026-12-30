@@ -35,6 +35,7 @@ import ru.econgrowth.economy.enterprise.EnterpriseWarehouse;
 import ru.econgrowth.economy.enterprise.EnterpriseRecipe;
 import ru.econgrowth.economy.enterprise.EnterpriseRecipeCatalog;
 import ru.econgrowth.economy.enterprise.EnterpriseAutoSaleSettings;
+import ru.econgrowth.economy.enterprise.EnterpriseBusinessStats;
 import ru.econgrowth.economy.enterprise.EnterpriseProductionService;
 
 import java.util.HashMap;
@@ -53,7 +54,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
-    private static final int DATA_VERSION = 13;
+    private static final int DATA_VERSION = 14;
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
     public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
@@ -69,6 +70,7 @@ public final class EconomyState extends PersistentState {
     private final Map<UUID, EnterpriseWarehouse> enterpriseWarehouses = new HashMap<>();
     private final Map<UUID, ru.econgrowth.economy.enterprise.EnterpriseProcurementSettings> procurementSettings = new HashMap<>();
     private final Map<UUID, EnterpriseAutoSaleSettings> autoSaleSettings = new HashMap<>();
+    private final Map<UUID, EnterpriseBusinessStats> enterpriseBusinessStats = new HashMap<>();
     private static final int MAX_PROCUREMENT_EVENTS = 128;
     private final java.util.ArrayDeque<ProcurementEvent> procurementEvents = new java.util.ArrayDeque<>();
     private final Map<UUID, Long> procurementNextAllowedTick = new HashMap<>();
@@ -992,6 +994,10 @@ public final class EconomyState extends PersistentState {
 
     private EnterpriseProcurementResult recordProcurementEvent(
             UUID ownerId, UUID enterpriseId, long worldTime, EnterpriseProcurementResult result) {
+        if (result.purchased()) {
+            updateEnterpriseStats(enterpriseId,
+                    stats -> stats.recordProcurement(result.spent().units()));
+        }
         if (result.purchased() || result.stop() != ProcurementStop.NONE) {
             procurementEvents.addFirst(new ProcurementEvent(
                     ownerId, enterpriseId, Math.max(0L, worldTime),
@@ -1125,6 +1131,8 @@ public final class EconomyState extends PersistentState {
             return result;
         }
         recordMarketSupply(goodId, quantity);
+        updateEnterpriseStats(enterpriseId,
+                stats -> stats.recordSale(result.quantity(), result.gross().units(), result.commission().units()));
         markDirty();
         return result;
     }
@@ -1203,6 +1211,23 @@ public final class EconomyState extends PersistentState {
         }
     }
 
+    /** Owner-scoped lifetime performance summary for an enterprise. */
+    public EnterpriseBusinessStats enterpriseBusinessStats(UUID ownerId, UUID enterpriseId) {
+        if (enterprises.findOwned(ownerId, enterpriseId).isEmpty()) return EnterpriseBusinessStats.EMPTY;
+        return enterpriseBusinessStats.getOrDefault(enterpriseId, EnterpriseBusinessStats.EMPTY);
+    }
+
+    private void updateEnterpriseStats(UUID enterpriseId,
+                                       java.util.function.UnaryOperator<EnterpriseBusinessStats> update) {
+        EnterpriseBusinessStats current = enterpriseBusinessStats.getOrDefault(
+                enterpriseId, EnterpriseBusinessStats.EMPTY);
+        EnterpriseBusinessStats next = update.apply(current);
+        if (!next.equals(current)) {
+            enterpriseBusinessStats.put(enterpriseId, next);
+            markDirty();
+        }
+    }
+
     /** Owner-scoped lookup; access is restricted to the enterprise owner. */
     public java.util.Optional<EnterpriseState> enterprise(UUID ownerId, UUID enterpriseId) {
         return enterprises.findOwned(ownerId, enterpriseId);
@@ -1218,6 +1243,7 @@ public final class EconomyState extends PersistentState {
             enterpriseWarehouses.remove(enterpriseId);
             procurementSettings.remove(enterpriseId);
             autoSaleSettings.remove(enterpriseId);
+            enterpriseBusinessStats.remove(enterpriseId);
             procurementNextAllowedTick.remove(enterpriseId);
             procurementEvents.removeIf(event -> event.enterpriseId().equals(enterpriseId));
             markEnterpriseScheduleChanged();
@@ -1293,6 +1319,13 @@ public final class EconomyState extends PersistentState {
                 ownerId, enterpriseId, progressedRecipe, cycleCost);
         if (result.accepted()) {
             state.onCycleCommitted(worldTime);
+            long producedItems = 0L;
+            for (ItemStack output : progressedRecipe.outputs()) {
+                producedItems = producedItems > Long.MAX_VALUE - output.getCount()
+                        ? Long.MAX_VALUE : producedItems + output.getCount();
+            }
+            updateEnterpriseStats(enterpriseId,
+                    stats -> stats.recordProduction(producedItems, result.charged().units()));
             GoodCatalog coreGoods = ru.econgrowth.economy.market.CoreGoodCatalog.catalog();
             for (ItemStack output : progressedRecipe.outputs()) {
                 String itemId = Registries.ITEM.getId(output.getItem()).toString();
@@ -1571,6 +1604,21 @@ public final class EconomyState extends PersistentState {
             autoSaleEntries.add(setting);
         });
         nbt.put("enterprise_auto_sale", autoSaleEntries);
+        NbtList businessStatsEntries = new NbtList();
+        enterpriseBusinessStats.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
+            EnterpriseBusinessStats stats = entry.getValue();
+            NbtCompound saved = new NbtCompound();
+            saved.putString("enterprise_id", entry.getKey().toString());
+            saved.putLong("completed_cycles", stats.completedCycles());
+            saved.putLong("produced_items", stats.producedItems());
+            saved.putLong("production_cost", stats.productionCostUnits());
+            saved.putLong("procurement_cost", stats.procurementCostUnits());
+            saved.putLong("sold_items", stats.soldItems());
+            saved.putLong("gross_sales", stats.grossSalesUnits());
+            saved.putLong("commissions", stats.commissionUnits());
+            businessStatsEntries.add(saved);
+        });
+        nbt.put("enterprise_business_stats", businessStatsEntries);
         NbtList enterpriseEntries = new NbtList();
         for (EnterpriseState.Snapshot enterprise : enterprises.snapshot()) {
             NbtCompound entry = new NbtCompound();
@@ -1875,6 +1923,26 @@ public final class EconomyState extends PersistentState {
                     }
                 } catch (IllegalArgumentException | NullPointerException exception) {
                     throw new IllegalStateException("Invalid persisted enterprise procurement setting", exception);
+                }
+            }
+        }
+        if (version >= 14) {
+            NbtList entries = nbt.getList("enterprise_business_stats", NbtElement.COMPOUND_TYPE);
+            for (int i = 0; i < entries.size(); i++) {
+                NbtCompound entry = entries.getCompound(i);
+                try {
+                    UUID enterpriseId = UUID.fromString(entry.getString("enterprise_id"));
+                    EnterpriseBusinessStats stats = new EnterpriseBusinessStats(
+                            entry.getLong("completed_cycles"), entry.getLong("produced_items"),
+                            entry.getLong("production_cost"), entry.getLong("procurement_cost"),
+                            entry.getLong("sold_items"), entry.getLong("gross_sales"),
+                            entry.getLong("commissions"));
+                    if (state.enterprises.find(enterpriseId).isEmpty()
+                            || state.enterpriseBusinessStats.putIfAbsent(enterpriseId, stats) != null) {
+                        throw new IllegalStateException("Invalid or duplicate enterprise business statistics");
+                    }
+                } catch (IllegalArgumentException | NullPointerException exception) {
+                    throw new IllegalStateException("Invalid persisted enterprise business statistics", exception);
                 }
             }
         }
