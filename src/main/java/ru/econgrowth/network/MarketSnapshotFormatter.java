@@ -64,7 +64,7 @@ public final class MarketSnapshotFormatter {
         append(text, "\nБюджет рынка: " + money(period.remainingCashBudget().units()) + "\n");
         append(text, "Лимиты спроса обновляются каждые 10 минут.");
         if (currentPeriodIndex >= 0) {
-            append(text, "\n\\nПРОГНОЗ РЫНКА");
+            append(text, "\n\nПРОГНОЗ РЫНКА");
             for (MarketEventCatalog.EventForecast forecast
                     : MarketEventCatalog.forecastAfter(currentPeriodIndex, 2)) {
                 append(text, "\nПериод " + forecast.periodIndex() + ": "
