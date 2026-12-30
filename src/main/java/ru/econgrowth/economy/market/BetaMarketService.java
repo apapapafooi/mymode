@@ -17,6 +17,8 @@ import java.util.Map;
  */
 public final class BetaMarketService {
     public static final long PERIOD_TICKS = 12_000L;
+    /** Tenfold market depth: both trade volume and abstract stock scale together. */
+    private static final long MARKET_VOLUME_SCALE = 10L;
     private static final GoodCatalog GOODS = CoreGoodCatalog.catalog();
     private static final Map<String, GoodBalance> BALANCE = createBalance();
     private static final Map<String, MarketPriceUpdater.Policy> PRICE_POLICIES = createPricePolicies();
@@ -48,7 +50,7 @@ public final class BetaMarketService {
         if (economy.marketPriceSnapshot().isEmpty()) {
             List<MarketQuote> initialQuotes = BALANCE.values().stream()
                     .map(good -> new MarketQuote(good.id(), Money.of(good.basePriceUnits()),
-                            good.baseAllowance()))
+                            Math.multiplyExact(good.baseAllowance(), MARKET_VOLUME_SCALE)))
                     .toList();
             economy.replaceMarketPriceBook(new MarketPriceBook(0, GOODS, initialQuotes));
         }
@@ -96,14 +98,15 @@ public final class BetaMarketService {
                 Math.addExact(10_000L, Math.multiplyExact(150L, enterpriseLevels)));
         Map<String, Long> result = new LinkedHashMap<>();
         BALANCE.values().forEach(good -> result.put(good.id(),
-                Math.multiplyExact(good.baseAllowance(), multiplierBasisPoints) / 10_000L));
+                Math.multiplyExact(Math.multiplyExact(good.baseAllowance(), MARKET_VOLUME_SCALE), multiplierBasisPoints) / 10_000L));
         return Map.copyOf(result);
     }
 
     private static Money marketBudget(EconomyState economy) {
         long enterpriseLevels = economy.enterpriseScheduleSnapshot().stream()
                 .mapToLong(snapshot -> snapshot.level()).sum();
-        long coins = Math.addExact(1_500L, Math.multiplyExact(60L, enterpriseLevels));
+        long coins = Math.multiplyExact(
+                Math.addExact(1_500L, Math.multiplyExact(60L, enterpriseLevels)), MARKET_VOLUME_SCALE);
         return Money.of(Math.multiplyExact(coins, 100L));
     }
 
@@ -113,8 +116,9 @@ public final class BetaMarketService {
      */
     private static void recordBaselineSignals(EconomyState economy) {
         BALANCE.values().forEach(good -> {
-            economy.recordMarketDemand(good.id(), good.baselineVolume());
-            economy.recordMarketSupply(good.id(), good.baselineVolume());
+            long baselineVolume = Math.multiplyExact(good.baselineVolume(), MARKET_VOLUME_SCALE);
+            economy.recordMarketDemand(good.id(), baselineVolume);
+            economy.recordMarketSupply(good.id(), baselineVolume);
         });
     }
 
