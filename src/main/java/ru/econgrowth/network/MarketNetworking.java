@@ -21,9 +21,13 @@ public final class MarketNetworking {
                 MarketPayloads.SellRequest.ID, MarketPayloads.SellRequest.CODEC);
         PayloadTypeRegistry.playC2S().register(
                 MarketPayloads.BuyRequest.ID, MarketPayloads.BuyRequest.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                MarketPayloads.ContractFulfillRequest.ID, MarketPayloads.ContractFulfillRequest.CODEC);
         PayloadTypeRegistry.playS2C().register(
                 MarketPayloads.Snapshot.ID, MarketPayloads.Snapshot.CODEC);
 
+        ServerPlayNetworking.registerGlobalReceiver(MarketPayloads.ContractFulfillRequest.ID,
+                (payload, context) -> handleContract(context.player()));
         ServerPlayNetworking.registerGlobalReceiver(MarketPayloads.RequestSnapshot.ID,
                 (payload, context) -> sendSnapshot(context.player()));
 
@@ -31,6 +35,27 @@ public final class MarketNetworking {
                 (payload, context) -> handleSale(context.player(), payload.quantity()));
         ServerPlayNetworking.registerGlobalReceiver(MarketPayloads.BuyRequest.ID,
                 (payload, context) -> handlePurchase(context.player(), payload.itemId(), payload.quantity()));
+    }
+
+    private static void handleContract(ServerPlayerEntity player) {
+        EconomyState economy = EconomyState.get(player.getServer());
+        long day = player.getServer().getOverworld().getTime() / 24_000L;
+        var contract = economy.dailyMarketContract(player.getUuid(), day).orElse(null);
+        var result = economy.fulfillDailyMarketContract(player.getUuid(), player.getInventory(), day);
+        String message = switch (result) {
+            case COMPLETED -> "Контракт выполнен! Получено "
+                    + (contract.reward().units() / 100) + "."
+                    + String.format(java.util.Locale.ROOT, "%02d", contract.reward().units() % 100)
+                    + " монет.";
+            case ALREADY_COMPLETED -> "Сегодняшний контракт уже выполнен. Новый появится завтра.";
+            case UNAVAILABLE -> "Контракт сейчас недоступен: дождись обновления рынка.";
+            case ACCOUNT_NOT_READY -> "Банковский счёт не готов.";
+            case INSUFFICIENT_ITEMS -> "Не хватает предметов для выполнения контракта.";
+            case INVENTORY_CHANGED -> "Инвентарь изменился. Повтори попытку.";
+            case REWARD_OVERFLOW -> "Невозможно зачислить награду: превышен лимит баланса.";
+        };
+        sendResult(player, message);
+        sendSnapshot(player);
     }
 
     private static void handlePurchase(ServerPlayerEntity player, String itemId, int quantity) {
@@ -133,6 +158,14 @@ public final class MarketNetworking {
         String snapshot = MarketSnapshotFormatter.format(
                 economy.marketPriceSnapshot().orElse(null), period,
                 economy.marketSignalsSnapshot(), economy.marketPeriodIndex());
+        long day = player.getServer().getOverworld().getTime() / 24_000L;
+        var contract = economy.dailyMarketContract(player.getUuid(), day).orElse(null);
+        if (contract != null) {
+            String state = economy.hasCompletedDailyMarketContract(player.getUuid(), day) ? "COMPLETED" : "OPEN";
+            String row = "\\n\\nDAILY_CONTRACT\\t" + contract.goodId() + "\\t"
+                    + contract.quantity() + "\\t" + contract.reward().units() + "\\t" + state;
+            snapshot = snapshot + row;
+        }
         ServerPlayNetworking.send(player, new MarketPayloads.Snapshot(snapshot));
     }
 }
