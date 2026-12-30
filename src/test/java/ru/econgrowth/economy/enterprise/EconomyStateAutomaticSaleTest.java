@@ -51,8 +51,7 @@ class EconomyStateAutomaticSaleTest {
         assertEquals(6, warehouse.count(new ItemStack(Items.BREAD)));
         assertEquals(20, warehouse.count(new ItemStack(Items.WHEAT)));
         assertTrue(result.netProceeds().units() > 0);
-        assertEquals(6L, economy.marketPeriod().remainingDemand("econgrowth:bread") == 100
-                ? 0L : 6L);
+        assertEquals(94L, economy.marketPeriod().remainingDemand("econgrowth:bread"));
     }
 
     @Test
