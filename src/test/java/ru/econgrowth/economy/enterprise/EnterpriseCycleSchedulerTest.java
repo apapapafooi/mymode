@@ -56,22 +56,27 @@ class EnterpriseCycleSchedulerTest {
     }
 
     @Test
-    void retriesOnlyAutomaticallyRecoverableStoppedEnterprises() {
+    void retriesRecoverableStopsIncludingCompletedUpgradesAfterRestart() {
         UUID waitingId = UUID.fromString("00000000-0000-0000-0000-000000000031");
+        UUID upgradeWaitingId = UUID.fromString("00000000-0000-0000-0000-000000000033");
         UUID disabledId = UUID.fromString("00000000-0000-0000-0000-000000000032");
         EnterpriseState waiting = state(waitingId, 0, 100);
         waiting.stop(EnterpriseState.StopReason.MISSING_INPUTS);
+        EnterpriseState upgradeWaiting = state(upgradeWaitingId, 0, 100);
+        upgradeWaiting.stop(EnterpriseState.StopReason.WAITING_FOR_RESUME);
         EnterpriseState disabled = state(disabledId, 0, 100);
         disabled.stop(EnterpriseState.StopReason.DISABLED);
 
         EnterpriseCycleScheduler scheduler = new EnterpriseCycleScheduler();
-        scheduler.rebuild(List.of(waiting.snapshot(), disabled.snapshot()), 1_000);
+        scheduler.rebuild(List.of(waiting.snapshot(), upgradeWaiting.snapshot(), disabled.snapshot()), 1_000);
 
-        assertEquals(1, scheduler.queuedTaskCount());
+        assertEquals(2, scheduler.queuedTaskCount());
         assertTrue(scheduler.pollDue(1_199, 10).isEmpty());
-        EnterpriseCycleScheduler.Task retry = scheduler.pollDue(1_200, 10).getFirst();
-        assertEquals(waitingId, retry.enterpriseId());
-        assertEquals(EnterpriseCycleScheduler.TaskType.RESUME_RETRY, retry.type());
+        List<EnterpriseCycleScheduler.Task> retries = scheduler.pollDue(1_200, 10);
+        assertEquals(List.of(waitingId, upgradeWaitingId),
+                retries.stream().map(EnterpriseCycleScheduler.Task::enterpriseId).toList());
+        assertTrue(retries.stream().allMatch(task ->
+                task.type() == EnterpriseCycleScheduler.TaskType.RESUME_RETRY));
     }
 
     @Test
