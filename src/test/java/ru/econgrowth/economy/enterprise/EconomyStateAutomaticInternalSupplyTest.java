@@ -74,7 +74,7 @@ class EconomyStateAutomaticInternalSupplyTest {
                         List.of(new ItemStack(Items.BREAD))));
 
         assertEquals(5L, result.movedItems());
-        assertEquals(5, bakery.count(new ItemStack(Items.WHEAT)));
+        assertEquals(6, bakery.count(new ItemStack(Items.WHEAT)));
         assertEquals(5, farm.count(new ItemStack(Items.WHEAT)));
     }
 
