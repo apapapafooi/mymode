@@ -717,13 +717,13 @@ public final class EconGrowthScreen extends Screen {
             int cellX = x + column * (cellWidth + 4);
             int cellY = gridY + row * 19;
             context.fill(cellX, cellY, cellX + cellWidth, cellY + 17, 0xA51A2A35);
+            ItemStack stack = contents.get(slot);
             boolean selected = stack != null
                     && EnterpriseClientState.selectedWarehouseItemId().equals(
                             Registries.ITEM.getId(stack.getItem()).toString());
             context.drawBorder(cellX, cellY, cellWidth, 17,
                     selected ? 0xFFE0B96C
                             : contents.containsKey(slot) ? 0xFF718A96 : 0x664A606B);
-            ItemStack stack = contents.get(slot);
             if (stack != null) {
                 context.drawItem(stack, cellX + 1, cellY);
                 context.drawItemInSlot(this.textRenderer, stack, cellX + 1, cellY);
