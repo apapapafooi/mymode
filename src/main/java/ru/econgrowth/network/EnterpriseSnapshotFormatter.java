@@ -63,15 +63,15 @@ final class EnterpriseSnapshotFormatter {
             text.append(stack.getName().getString()).append(" ×").append(stack.getCount()).append("; ");
         }
         if (shown == 0) text.append("пуст");
-        text.append("\nWAREHOUSE_SIZE\\t").append(slots.size());
+        text.append("\nWAREHOUSE_SIZE\t").append(slots.size());
         for (int i = 0; i < slots.size(); i++) {
             ItemStack stack = slots.get(i);
             if (stack.isEmpty()) {
-                text.append("\nWAREHOUSE_EMPTY\\t").append(i);
+                text.append("\nWAREHOUSE_EMPTY\t").append(i);
             } else {
-                text.append("\nWAREHOUSE_SLOT\\t")
+                text.append("\nWAREHOUSE_SLOT\t")
                         .append(net.minecraft.registry.Registries.ITEM.getId(stack.getItem()))
-                        .append('\\t').append(stack.getCount())
+                        .append('\t').append(stack.getCount())
                         .append('\\t').append(i);
             }
         }
