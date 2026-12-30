@@ -1,5 +1,6 @@
 package ru.econgrowth.economy.enterprise;
 
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -7,8 +8,16 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class EnterpriseWarehouseTest {
+    private static PlayerInventory playerInventory() {
+        PlayerEntity player = mock(PlayerEntity.class);
+        when(player.isInCreativeMode()).thenReturn(false);
+        return new PlayerInventory(player);
+    }
+
     @BeforeAll
     static void bootstrapMinecraftRegistries() {
         MinecraftTestBootstrap.initialize();
@@ -77,7 +86,7 @@ class EnterpriseWarehouseTest {
 
     @Test
     void depositFromPlayerMovesOnlyWarehouseCapacityAndPreservesRemainder() {
-        PlayerInventory inventory = new PlayerInventory(null);
+        PlayerInventory inventory = playerInventory();
         inventory.main.set(0, new ItemStack(Items.WHEAT, 70));
         EnterpriseWarehouse warehouse = new EnterpriseWarehouse(1);
 
@@ -90,7 +99,7 @@ class EnterpriseWarehouseTest {
 
     @Test
     void withdrawToPlayerRespectsPartialInventoryCapacity() {
-        PlayerInventory inventory = new PlayerInventory(null);
+        PlayerInventory inventory = playerInventory();
         for (int slot = 0; slot < inventory.main.size(); slot++) {
             inventory.main.set(slot, new ItemStack(Items.APPLE, 64));
         }
@@ -107,7 +116,7 @@ class EnterpriseWarehouseTest {
 
     @Test
     void withdrawToFullPlayerInventoryDoesNotMutateWarehouse() {
-        PlayerInventory inventory = new PlayerInventory(null);
+        PlayerInventory inventory = playerInventory();
         for (int slot = 0; slot < inventory.main.size(); slot++) {
             inventory.main.set(slot, new ItemStack(Items.APPLE, 64));
         }
