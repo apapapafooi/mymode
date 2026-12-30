@@ -124,7 +124,7 @@ public final class EconGrowthScreen extends Screen {
                 int actionGap = 6;
                 boolean compactActions = panelWidth() < 480;
                 int actionWidth = compactActions ? (panelWidth() - 56 - actionGap) / 2 : 90;
-                int actionY = panelTop + (compactActions ? 376 : 366);
+                int actionY = panelTop + panelHeight() - 154;
 
                 // On narrow screens use a two-column action grid instead of
                 // forcing four buttons and the quantity field into one row.
@@ -132,7 +132,7 @@ public final class EconGrowthScreen extends Screen {
                         ? this.width / 2 - 30
                         : this.width / 2 - (actionWidth * 4 + actionGap * 3) / 2 - 33;
                 enterpriseQuantityField = new TextFieldWidget(this.textRenderer,
-                        quantityX, compactActions ? panelTop + 350 : actionY,
+                        quantityX, compactActions ? actionY - 26 : actionY,
                         60, 20, Text.literal("Количество"));
                 enterpriseQuantityField.setMaxLength(7);
                 enterpriseQuantityField.setText("1");
@@ -162,7 +162,7 @@ public final class EconGrowthScreen extends Screen {
                                                 + " из " + EnterpriseClientState.ownedEnterpriseCount()), false);
                             }
                         })
-                        .dimensions(this.width / 2 - 70, panelTop + (compactActions ? 424 : 410),
+                         .dimensions(this.width / 2 - 70, panelTop + panelHeight() - 76,
                                 140, 20).build());
             }
             addDrawableChild(themedButton(Text.literal("Назад"),
@@ -346,12 +346,12 @@ public final class EconGrowthScreen extends Screen {
 
     private int panelHeight() {
         if (section == Section.ENTERPRISES) {
-            return Math.min(520, Math.max(480, this.height - 32));
+            return Math.max(1, Math.min(520, this.height - 24));
         }
         if (section == Section.MARKET) {
-            return Math.min(420, Math.max(380, this.height - 32));
+            return Math.max(1, Math.min(420, this.height - 24));
         }
-        return Math.min(340, Math.max(300, this.height - 32));
+        return Math.max(1, Math.min(340, this.height - 24));
     }
 
     @Override
