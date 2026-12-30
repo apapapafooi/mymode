@@ -44,6 +44,21 @@ The Beta-1 market supports wheat, bread, carrots, potatoes, oak logs, stone, iro
 
 Expected: server validation is authoritative; commission is applied once; rejected sales do not consume items. Market demand and cash are finite per period.
 
+### Current working-branch increment — manual market purchases
+
+The working branch adds a post-Beta-1 market purchase flow. Test it separately from the original Beta-1 baseline:
+
+- [ ] Select a good directly in the market list; confirm the selected row is highlighted.
+- [ ] Enter a quantity and choose **Купить выбранный товар**.
+- [ ] Confirm the server charges the current quote price and grants the exact number of real items.
+- [ ] Try a quantity above available stock; confirm no money or items change.
+- [ ] Try a purchase with insufficient funds; confirm no items are granted.
+- [ ] Fill the inventory so the requested quantity cannot fit; confirm the purchase is rejected without consuming money or stock.
+- [ ] Buy a quantity larger than one legal item stack; confirm the inventory receives correctly split stacks.
+- [ ] Save and reload the world; confirm market stock and the player's balance persist.
+
+Expected: purchases are all-or-nothing and server-authoritative. The UI selection is a request only; the server resolves the good, quote, stock and balance.
+
 ## 4. Enterprise purchase and ownership
 
 - [ ] Earn enough money for the first enterprise (the cheapest costs 120 coins; the initial grant is intentionally only 75).
