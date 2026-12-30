@@ -24,7 +24,7 @@ import net.minecraft.util.Identifier;
  * Economic values and operations are not fabricated or mutated on the client.
  */
 public final class EconGrowthScreen extends Screen {
-    private static final String BUILD_TAG = "eg-procurement-controls-1";
+    private static final String BUILD_TAG = "eg-internal-logistics-1";
 
     private final Section section;
     private TextFieldWidget recipientField;
@@ -149,6 +149,13 @@ public final class EconGrowthScreen extends Screen {
                 addDrawableChild(themedButton(Text.literal("Улучшить"), button -> upgradeSelectedEnterprise())
                         .dimensions(compactActions ? secondRowX + actionWidth + actionGap
                                 : secondRowX + actionWidth + actionGap, secondRowY, actionWidth, 22).build());
+
+                int logisticsY = secondRowY + 26;
+                int logisticsWidth = compactActions ? panelWidth() - 48 : 156;
+                int logisticsX = compactActions ? panelLeft + 24 : this.width / 2 - logisticsWidth / 2;
+                addDrawableChild(themedButton(Text.literal("Переместить на след. склад"),
+                        button -> transferSelectedGoodsToNextEnterprise())
+                        .dimensions(logisticsX, logisticsY, logisticsWidth, 20).build());
 
                 if (panelHeight() >= 430) {
                 var procurement = EnterpriseClientState.selectedProcurement();
@@ -344,6 +351,38 @@ public final class EconGrowthScreen extends Screen {
             return;
         }
         ClientPlayNetworking.send(new EnterprisePayloads.UpgradeRequest(enterpriseId.get().toString()));
+    }
+
+    private void transferSelectedGoodsToNextEnterprise() {
+        if (this.client == null || this.client.getNetworkHandler() == null
+                || this.client.player == null) return;
+        var source = EnterpriseClientState.firstEnterpriseId();
+        var destination = EnterpriseClientState.nextEnterpriseId();
+        String itemId = EnterpriseClientState.selectedWarehouseItemId();
+        if (source.isEmpty() || destination.isEmpty()) {
+            this.client.player.sendMessage(Text.literal(
+                    "Для внутренней логистики нужны как минимум два предприятия."), false);
+            return;
+        }
+        if (itemId.isBlank()) {
+            this.client.player.sendMessage(Text.literal(
+                    "Сначала выбери предмет на складе исходного предприятия."), false);
+            return;
+        }
+        int quantity;
+        try {
+            quantity = Integer.parseInt(enterpriseQuantityField == null
+                    ? "1" : enterpriseQuantityField.getText().trim());
+        } catch (NumberFormatException exception) {
+            this.client.player.sendMessage(Text.literal("Количество должно быть целым числом."), false);
+            return;
+        }
+        if (quantity <= 0 || quantity > 1_000_000) {
+            this.client.player.sendMessage(Text.literal("Количество должно быть от 1 до 1000000."), false);
+            return;
+        }
+        ClientPlayNetworking.send(new EnterprisePayloads.InterEnterpriseTransferRequest(
+                source.get().toString(), destination.get().toString(), itemId, quantity));
     }
 
     private void transferHeldItem(boolean deposit) {
