@@ -694,6 +694,75 @@ public final class EconomyState extends PersistentState {
      * Each actual purchase uses the same rollback-protected transaction as a
      * manual enterprise procurement operation.
      */
+    /**
+     * Moves real goods directly between two warehouses owned by the same player.
+     * Both sides are snapshotted so a failed insert restores exact contents.
+     */
+    public EnterpriseWarehouseTransferResult transferBetweenEnterpriseWarehouses(
+            UUID ownerId, UUID sourceEnterpriseId, UUID destinationEnterpriseId,
+            ItemStack prototype, int quantity) {
+        java.util.Objects.requireNonNull(ownerId, "ownerId");
+        java.util.Objects.requireNonNull(sourceEnterpriseId, "sourceEnterpriseId");
+        java.util.Objects.requireNonNull(destinationEnterpriseId, "destinationEnterpriseId");
+        java.util.Objects.requireNonNull(prototype, "prototype");
+        if (sourceEnterpriseId.equals(destinationEnterpriseId) || prototype.isEmpty()
+                || quantity <= 0 || quantity > 1_000_000) {
+            return new EnterpriseWarehouseTransferResult(
+                    EnterpriseWarehouseTransferStatus.INVALID_REQUEST, 0);
+        }
+        var sourceOptional = enterpriseWarehouse(ownerId, sourceEnterpriseId);
+        var destinationOptional = enterpriseWarehouse(ownerId, destinationEnterpriseId);
+        if (sourceOptional.isEmpty() || destinationOptional.isEmpty()) {
+            return new EnterpriseWarehouseTransferResult(
+                    EnterpriseWarehouseTransferStatus.ENTERPRISE_NOT_FOUND, 0);
+        }
+        EnterpriseWarehouse source = sourceOptional.get();
+        EnterpriseWarehouse destination = destinationOptional.get();
+        if (!source.contains(prototype, quantity)) {
+            return new EnterpriseWarehouseTransferResult(
+                    EnterpriseWarehouseTransferStatus.INSUFFICIENT_STOCK, 0);
+        }
+        if (destination.insertableCount(prototype) < quantity) {
+            return new EnterpriseWarehouseTransferResult(
+                    EnterpriseWarehouseTransferStatus.DESTINATION_FULL, 0);
+        }
+        List<ItemStack> sourceBefore = source.snapshot();
+        List<ItemStack> destinationBefore = destination.snapshot();
+        try {
+            ItemStack moved = source.extract(prototype, quantity);
+            if (moved.isEmpty() || moved.getCount() != quantity) {
+                source.restore(sourceBefore);
+                return new EnterpriseWarehouseTransferResult(
+                        EnterpriseWarehouseTransferStatus.INSUFFICIENT_STOCK, 0);
+            }
+            ItemStack remainder = destination.insert(moved);
+            if (!remainder.isEmpty()) {
+                source.restore(sourceBefore);
+                destination.restore(destinationBefore);
+                return new EnterpriseWarehouseTransferResult(
+                        EnterpriseWarehouseTransferStatus.DESTINATION_FULL, 0);
+            }
+        } catch (RuntimeException exception) {
+            source.restore(sourceBefore);
+            destination.restore(destinationBefore);
+            throw exception;
+        }
+        markDirty();
+        return new EnterpriseWarehouseTransferResult(
+                EnterpriseWarehouseTransferStatus.TRANSFERRED, quantity);
+    }
+
+    public enum EnterpriseWarehouseTransferStatus {
+        TRANSFERRED, INVALID_REQUEST, ENTERPRISE_NOT_FOUND, INSUFFICIENT_STOCK, DESTINATION_FULL
+    }
+
+    public record EnterpriseWarehouseTransferResult(
+            EnterpriseWarehouseTransferStatus status, int quantity) {
+        public boolean transferred() {
+            return status == EnterpriseWarehouseTransferStatus.TRANSFERRED;
+        }
+    }
+
     public EnterpriseProcurementResult procureEnterpriseInputs(
             UUID ownerId, UUID enterpriseId, EnterpriseRecipe recipe) {
         return procureEnterpriseInputs(ownerId, enterpriseId, recipe, 0L);
