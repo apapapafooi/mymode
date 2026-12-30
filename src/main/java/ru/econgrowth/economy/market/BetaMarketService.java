@@ -90,11 +90,11 @@ public final class BetaMarketService {
     private static void ensureCurrentCatalogue(EconomyState economy) {
         var snapshot = economy.marketPriceSnapshot();
         MarketPeriod activePeriod = economy.marketPeriod();
-        Map<String, Long> savedDemand = activePeriod == null
-                ? Map.of() : activePeriod.snapshotRemainingDemand();
         boolean missingQuotes = snapshot.isEmpty()
                 || snapshot.get().quotes().size() != GOODS.size();
-        boolean missingDemand = activePeriod != null && savedDemand.size() != GOODS.size();
+        boolean missingDemand = activePeriod != null && activePeriod.goodCount() != GOODS.size();
+        Map<String, Long> savedDemand = missingDemand
+                ? activePeriod.snapshotRemainingDemand() : Map.of();
         if (!missingQuotes && !missingDemand) {
             return;
         }
