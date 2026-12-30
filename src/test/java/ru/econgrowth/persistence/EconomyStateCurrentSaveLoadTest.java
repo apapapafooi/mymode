@@ -181,5 +181,6 @@ class EconomyStateCurrentSaveLoadTest {
         assertEquals(1, events.size());
         assertEquals(36_000L, events.get(0).worldTime());
         assertEquals(EconomyState.ProcurementStop.MARKET_UNAVAILABLE, events.get(0).stop());
+        assertEquals(48_000L, restored.procurementNextAllowedTick(ownerId, enterpriseId));
     }
 }
