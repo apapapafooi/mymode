@@ -121,6 +121,7 @@
 - The player does not choose between these two improvement paths; both improve together according to the enterprise's progression.
 - Enterprise level/upgrade progression is player-funded: the player pays for upgrades using money and resources. Production activity does not automatically grant levels or experience as the progression mechanism.
 - Exact upgrade costs, required resources, level thresholds, progression curves, output multipliers, cycle-time reductions and caps remain to be designed and balanced.
+- Upgrades require a construction/modernization period after payment. The enterprise temporarily pauses production while the upgrade is being applied; the duration and exact pause rules remain to be balanced.
 - Production growth must remain constrained by available inputs, warehouse capacity, market demand and operating costs to avoid runaway output or money creation.
 
 ## 4. Performance principles
@@ -229,6 +230,7 @@ This is a candidate to validate, not a finalized implementation specification. C
 - 2026-12-30 — Recorded insufficient-funds behavior: enterprises stop instead of borrowing or going into negative balance; inventory is preserved. Production automatically resumes with player notification when all prerequisites are met; missed cycles are not backfilled.
 - 2026-12-30 — Recorded enterprise production progression direction: progression improves both output per cycle and cycle speed automatically, without a player choice between the two.
 - 2026-12-30 — Recorded that enterprise upgrades are purchased by the player with money and resources; production activity does not automatically grant enterprise levels or experience.
+- 2026-12-30 — Recorded that paid enterprise upgrades take time to complete and temporarily pause production during modernization; exact durations remain open.
 
 ## Maintenance and security
 
