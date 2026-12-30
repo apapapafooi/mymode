@@ -192,7 +192,8 @@ public final class InventoryMarketSaleService {
 
     private static Rejection map(MarketTradeService.Rejection rejection) {
         return switch (rejection) {
-            case INVALID_REQUEST -> Rejection.INVALID_REQUEST;
+            case INVALID_REQUEST, WAREHOUSE_NOT_FOUND, INSUFFICIENT_STOCK, MARKET_UNAVAILABLE
+                    -> Rejection.INVALID_REQUEST;
             case ACCOUNT_NOT_FOUND -> Rejection.ACCOUNT_NOT_READY;
             case NO_MARKET_DEMAND -> Rejection.NO_DEMAND;
             case DEMAND_LIMIT -> Rejection.DEMAND_LIMIT;
