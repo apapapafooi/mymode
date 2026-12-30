@@ -30,7 +30,14 @@ final class EnterpriseSnapshotFormatter {
             StringBuilder block = new StringBuilder();
             block.append("\n").append(displayName(enterprise.definitionId()))
                     .append("  •  ур. ").append(enterprise.level())
-                    .append("\nID: ").append(enterprise.id())
+                    .append("\nID: ").append(enterprise.id());
+            var procurement = economy.procurementSettings(ownerId, enterprise.id());
+            block.append("\nPROCUREMENT\\t").append(procurement.enabled())
+                    .append((char) 9).append(procurement.maximumSpendPerCycle().units())
+                    .append((char) 9).append(procurement.targetCycles())
+                    .append("\nАвтоснабжение: ").append(procurement.enabled() ? "включено" : "выключено")
+                    .append(" • лимит ").append(procurement.maximumSpendPerCycle().units())
+                    .append(" • запас ").append(procurement.targetCycles()).append(" цикла(ов)")
                     .append("\nСтатус: ").append(status(enterprise))
                     .append("\nЦикл: ");
             if (enterprise.status() == EnterpriseState.Status.RUNNING) {
