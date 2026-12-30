@@ -1071,6 +1071,9 @@ public final class EconomyState extends PersistentState {
                     case ACCOUNT_NOT_READY -> ProcurementStop.ACCOUNT_NOT_READY;
                     default -> ProcurementStop.PURCHASE_REJECTED;
                 };
+                if (stop == ProcurementStop.INSUFFICIENT_FUNDS) {
+                    break;
+                }
             }
         }
         return recordProcurementEvent(ownerId, enterpriseId, worldTime,
