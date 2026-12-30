@@ -31,7 +31,19 @@ public final class EnterpriseResourcePolicy {
             "minecraft:enchanted_golden_apple",
             "minecraft:trident",
             "minecraft:heavy_core",
-            "minecraft:mace"
+            "minecraft:mace",
+            "minecraft:deepslate_diamond_ore",
+            "minecraft:deepslate_emerald_ore",
+            "minecraft:wither_skeleton_skull",
+            "minecraft:skeleton_skull",
+            "minecraft:creeper_head",
+            "minecraft:zombie_head",
+            "minecraft:piglin_head",
+            "minecraft:player_head",
+            "minecraft:disc_fragment_5",
+            "minecraft:echo_shard",
+            "minecraft:trial_key",
+            "minecraft:ominous_trial_key"
     );
 
     private EnterpriseResourcePolicy() {}
