@@ -135,7 +135,7 @@ public final class EconGrowthScreen extends Screen {
                     button -> open(Section.HOME))
                     .dimensions(this.width / 2 - 70,
                             section == Section.ENTERPRISES
-                                    ? (this.height - panelHeight()) / 2 + 424
+                                    ? (this.height - panelHeight()) / 2 + panelHeight() - 70
                                     : this.height / 2 + (section == Section.MARKET ? 146 : 72),
                             140, 28).build());
         }
@@ -144,7 +144,7 @@ public final class EconGrowthScreen extends Screen {
                 button -> close())
                 .dimensions(this.width / 2 - 42,
                         section == Section.ENTERPRISES
-                                ? (this.height - panelHeight()) / 2 + 454
+                                ? (this.height - panelHeight()) / 2 + panelHeight() - 46
                                 : this.height / 2 + (section == Section.MARKET ? 178 : 112),
                         84, 20).build());
     }
