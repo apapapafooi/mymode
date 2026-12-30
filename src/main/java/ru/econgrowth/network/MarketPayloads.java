@@ -59,6 +59,14 @@ public final class MarketPayloads {
         public Id<? extends CustomPayload> getId() { return ID; }
     }
 
+    public record ContractFulfillRequest() implements CustomPayload {
+        public static final Id<ContractFulfillRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "market_contract_fulfill"));
+        public static final PacketCodec<PacketByteBuf, ContractFulfillRequest> CODEC =
+                PacketCodec.unit(new ContractFulfillRequest());
+        @Override public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     /** Plain bounded presentation data; the client never supplies market state. */
     public record Snapshot(String text) implements CustomPayload {
         public static final Id<Snapshot> ID =
