@@ -1,6 +1,6 @@
 # EconGrowth 2.0 — Market purchases (post-Beta-1 increment)
 
-Status: implemented in the working branch; CI passed for commit `42418365`; in-game validation remains outstanding.
+Status: implemented in the current working branch and included in the verified Beta-1 candidate JAR; latest successful CI run `52805641101` (commit `0162d555`); in-game validation remains outstanding.
 Target: Minecraft 1.21.1 · Fabric · Java 21.
 
 ## Rules
