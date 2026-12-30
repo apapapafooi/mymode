@@ -58,5 +58,13 @@
   "item.econgrowth.good.egg": "Egg",
   "item.econgrowth.good.pumpkin": "Pumpkin",
   "item.econgrowth.good.pumpkin_pie": "Pumpkin Pie",
-  "item.econgrowth.good.chicken": "Raw Chicken"
+  "item.econgrowth.good.chicken": "Raw Chicken",
+  "item.econgrowth.good.wheat": "Wheat",
+  "item.econgrowth.good.bread": "Bread",
+  "item.econgrowth.good.carrot": "Carrot",
+  "item.econgrowth.good.potato": "Potato",
+  "item.econgrowth.good.oak_log": "Oak Log",
+  "item.econgrowth.good.stone": "Stone",
+  "item.econgrowth.good.iron_ingot": "Iron Ingot",
+  "item.econgrowth.good.copper_ingot": "Copper Ingot"
 }
