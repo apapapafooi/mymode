@@ -30,6 +30,9 @@ class EconomyStateCurrentSaveLoadTest {
         original.recordMarketDemand("econgrowth:wheat", 7);
         original.recordMarketSupply("econgrowth:wheat", 3);
         original.setMarketPeriodIndex(12);
+        original.recordMarketContractCompletion(playerId, 20);
+        original.recordMarketContractCompletion(playerId, 21);
+        original.recordMarketContractCompletion(playerId, 22);
 
         NbtCompound saved = original.writeNbt(new NbtCompound(), registries);
         EconomyState restored = EconomyState.fromNbt(saved, registries);
@@ -44,6 +47,10 @@ class EconomyStateCurrentSaveLoadTest {
         assertEquals(12, restored.marketPeriodIndex());
         assertEquals(7, restored.marketSignalsSnapshot().get("econgrowth:wheat").demand());
         assertEquals(3, restored.marketSignalsSnapshot().get("econgrowth:wheat").supply());
+        assertEquals(3, restored.marketReputation(playerId).completedContracts());
+        assertEquals(3, restored.marketReputation(playerId).currentStreak());
+        assertEquals(360, restored.marketReputation(playerId).points());
+        assertEquals(22, restored.marketReputation(playerId).lastCompletedDay());
     }
 
     @Test
