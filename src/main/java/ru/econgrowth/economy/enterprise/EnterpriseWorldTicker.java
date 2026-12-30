@@ -83,7 +83,7 @@ public final class EnterpriseWorldTicker {
 
                 if (task.type() == EnterpriseCycleScheduler.TaskType.RESUME_RETRY) {
                     economy.procureEnterpriseInputs(
-                            enterprise.ownerId(), enterprise.id(), profile.get().recipe());
+                            enterprise.ownerId(), enterprise.id(), profile.get().recipe(), worldTime);
                     EconomyState.EnterpriseResumeStatus status = economy.resumeEnterprise(
                             enterprise.ownerId(), enterprise.id(), profile.get().recipe(),
                             profile.get().cycleCost(), worldTime);
