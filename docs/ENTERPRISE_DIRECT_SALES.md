@@ -50,3 +50,13 @@ existing lifetime ledger; no duplicate counters or save migration are needed:
   sales produces a neutral zero value.
 
 These are historical operating indicators, not forecasts or guarantees.
+
+
+## Operating recommendations
+
+The enterprise snapshot derives a short next-step hint from persisted operating
+statistics and the current lifecycle stop reason. It points owners toward
+missing inputs, warehouse congestion, insufficient funds, a completed upgrade,
+loss-making operations, low margin or a possible expansion. These hints do not
+change prices, production, procurement settings or enterprise state; the owner
+remains in control of every action.
