@@ -132,7 +132,7 @@ Expected: economy state is stored in the overworld persistent state. No offline 
 
 ## 9. What is intentionally not in Beta-1
 
-Do not report these as bugs in this beta unless they unexpectedly appear in the UI: automatic input purchasing, automatic sales plans, direct enterprise-sale tariffs, manual market purchases, random market events/seasons, T3/T4 maintenance, the full enterprise catalogue and the 42-good Release 2.0 market.
+These features are not required for Beta-1 core acceptance: automatic input purchasing, automatic sales plans, direct enterprise-sale tariffs, random market events/seasons, T3/T4 maintenance, the full enterprise catalogue and the 42-good Release 2.0 market. Manual market purchases are present in the current working-branch build as a post-Beta-1 increment; they are optional to this Beta-1 checklist and must be tested separately using section 3 above.
 
 ## 10. Bug report template
 
