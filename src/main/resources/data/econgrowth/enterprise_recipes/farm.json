@@ -1,0 +1,12 @@
+{
+  "id": "econgrowth:farm",
+  "enterprise": "econgrowth:farm",
+  "cycle_cost": 900,
+  "inputs": [
+    { "item": "minecraft:wheat_seeds", "count": 4 }
+  ],
+  "outputs": [
+    { "item": "minecraft:wheat", "count": 8 },
+    { "item": "minecraft:carrot", "count": 4 }
+  ]
+}
