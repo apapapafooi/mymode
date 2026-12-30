@@ -116,7 +116,7 @@ public final class BetaMarketService {
      * the sale allowance; negative shocks contract it. Unaffected goods retain
      * their normal allowance.
      */
-    private static Map<String, Long> eventAdjustedAllowances(
+    static Map<String, Long> eventAdjustedAllowances(
             Map<String, Long> baseAllowances, MarketEventCatalog.MarketEvent event) {
         Map<String, Long> adjusted = new LinkedHashMap<>(baseAllowances);
         event.modifiersBasisPoints().forEach((goodId, modifier) -> {
