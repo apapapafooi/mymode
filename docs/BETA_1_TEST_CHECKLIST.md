@@ -96,7 +96,7 @@ Expected: production is scheduled by server world time, does not catch up missed
 - [ ] Confirm production pauses during modernization.
 - [ ] Leave the world and rejoin while the server is running only if practical; verify the timer continues with world time.
 - [ ] Complete modernization and confirm the new level/stats.
-- [ ] Confirm the enterprise requires manual resume after modernization.
+- [ ] Confirm production automatically resumes after modernization when funding, required inputs and output capacity are all available; if a prerequisite is missing, confirm it remains stopped and retries without catching up missed cycles.
 - [ ] Repeat level 3 only if you have the required resources and funds.
 
 Expected: upgrades are sequential, timed, and paid from real inventory resources plus the player's balance. No automatic level gain occurs.
@@ -153,3 +153,12 @@ For every issue, send:
 - Verified successful GitHub Actions run `52805641101`, commit `0162d5555657499fbcb93166e0901057335ae2f2`.
 - Report totals: 133 tests, 122 executed, 0 failures, 0 errors, 11 skipped. The skipped tests are all six `EnterpriseWarehouseTest` cases and all five `EnterpriseProductionServiceTest` cases; they are not counted as passed because they need a launched Minecraft/Fabric test environment.
 - The Beta-1 JAR was downloaded from this exact successful run and its expected mod metadata, screen class, scheduler class and GUI textures were verified. This is a build/package check only; complete sections 1–8 in a real Minecraft 1.21.1 Fabric world before calling the beta release-ready.
+
+
+### CI checkpoint — 2026-12-30 (enterprise recovery fixes)
+
+- Verified successful GitHub Actions run `52809742593`, commit `65adfbfa5b2f0ce3d19d7e6911bc8ec6f633f754`.
+- Report totals: 136 tests, 125 executed, 0 failures, 0 errors, 11 skipped. The skipped tests remain all six `EnterpriseWarehouseTest` cases and all five `EnterpriseProductionServiceTest` cases; they are not counted as passed.
+- The scheduler suite now includes recovery of `WAITING_FOR_RESUME` enterprises after rebuilding its transient queue following a server restart.
+- Verified Beta-1 artifact `18266215411` contains `econgrowth-0.1.0-beta.jar` (263,779 bytes; SHA-256 `e7934edf5affa0e117f093b7bdb3496e9826b4828dccf103c47630b8b9ac66dc`). The archive digest is `a5ffa2b98e6e190a835fe8085f912235ccd61eca83e23b99766109cf3193cc8f`.
+- These checks confirm CI and package integrity only. Complete sections 1–8 in a real Minecraft 1.21.1 Fabric world before calling the beta release-ready.
