@@ -59,7 +59,7 @@ public final class EconGrowthScreen extends Screen {
             amountField = new TextFieldWidget(this.textRenderer, this.width / 2 + 5,
                     this.height / 2 - 10, 90, 20, Text.literal("Сумма"));
             amountField.setMaxLength(19);
-            amountField.setPlaceholder(Text.literal("Сумма"));
+            amountField.setPlaceholder(Text.literal("Сумма, мон."));
             addDrawableChild(recipientField);
             addDrawableChild(amountField);
             addDrawableChild(ButtonWidget.builder(Text.literal("Перевести"), button -> submitTransfer())
@@ -142,6 +142,11 @@ public final class EconGrowthScreen extends Screen {
                         84, 20).build());
     }
 
+    private static String formatMoney(long units) {
+        return (units / 100) + "." + String.format(java.util.Locale.ROOT, "%02d", units % 100)
+                + " мон.";
+    }
+
     private void sellHeldItem() {
         if (this.client == null || this.client.getNetworkHandler() == null) return;
         int quantity;
@@ -169,15 +174,17 @@ public final class EconGrowthScreen extends Screen {
             return;
         }
         try {
-            long amount = Long.parseLong(amountField.getText().trim());
+            long amount = new java.math.BigDecimal(
+                    amountField.getText().trim().replace(',', '.')).movePointRight(2).longValueExact();
             if (amount <= 0 || recipientField.getText().isBlank()) {
                 BankClientState.update(BankClientState.balance(), "Укажи ник и сумму больше нуля.");
                 return;
             }
             ClientPlayNetworking.send(new BankingPayloads.TransferRequest(
                     recipientField.getText().trim(), amount));
-        } catch (NumberFormatException exception) {
-            BankClientState.update(BankClientState.balance(), "Сумма должна быть целым числом.");
+        } catch (NumberFormatException | ArithmeticException exception) {
+            BankClientState.update(BankClientState.balance(),
+                    "Укажи сумму в монетах, максимум два знака после запятой.");
         }
     }
 
@@ -296,7 +303,7 @@ public final class EconGrowthScreen extends Screen {
                 Text.literal("Зимний сезон начинается с больших начинаний."),
                 left + 24, top + 220, 0xE6EEF2, false);
         context.drawText(this.textRenderer,
-                Text.literal("Финансовые показатели появятся после подключения экономики."),
+                Text.literal("Продавай ресурсы, чтобы открыть своё первое предприятие."),
                 left + 24, top + 238, 0xA8BAC5, false);
     }
 
@@ -307,7 +314,7 @@ public final class EconGrowthScreen extends Screen {
                 left + 24, top + 116, 0xB8C8D1, false);
         if (section == Section.BANK) {
             context.drawText(this.textRenderer,
-                    Text.literal("Баланс: " + BankClientState.balance()),
+                    Text.literal("Баланс: " + formatMoney(BankClientState.balance())),
                     left + 24, top + 150, 0xE7C879, false);
             context.drawText(this.textRenderer, Text.literal(BankClientState.message()),
                     left + 24, top + 174, 0xB8C8D1, false);
