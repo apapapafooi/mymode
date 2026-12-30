@@ -75,7 +75,7 @@ final class EnterpriseSnapshotFormatter {
                     .append(" • маржа ")
                     .append(String.format(java.util.Locale.ROOT, "%+.2f%%",
                             businessStats.netMarginBasisPoints() / 100.0));
-            block.append("\\nРекомендация: ")
+            block.append("\nРекомендация: ")
                     .append(operatingAdvice(enterprise, businessStats));
             block.append("\nBUSINESS_SUMMARY").append((char) 9)
                     .append(businessStats.completedCycles()).append((char) 9)
