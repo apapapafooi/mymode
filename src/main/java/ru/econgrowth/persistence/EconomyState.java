@@ -63,6 +63,22 @@ public final class EconomyState extends PersistentState {
         return true;
     }
 
+    /**
+     * Charges a player's personal account for a server-authorized enterprise
+     * operation. No credit or negative balance is permitted.
+     */
+    public boolean chargePlayer(UUID playerId, Money amount) {
+        AccountId id = accountId(playerId);
+        if (!ledger.hasAccount(id)) {
+            return false;
+        }
+        boolean charged = ledger.debit(id, amount);
+        if (charged && !amount.isZero()) {
+            markDirty();
+        }
+        return charged;
+    }
+
     public Money balanceOfPlayer(UUID playerId) {
         AccountId id = accountId(playerId);
         if (!ledger.hasAccount(id)) {
