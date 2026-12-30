@@ -217,3 +217,12 @@ For every issue, send:
 - Migration regression tests cover funded legacy accounts, zero-balance eligibility, preservation of existing grant records, and malformed player account IDs.
 - Beta-1 JAR artifact `18266859661` downloaded and checked: `econgrowth-0.1.0-beta.jar`, 264,513 bytes, ZIP integrity passes; SHA-256 `a0c84a7f745168e6253ea20328135f060347c84f941cee5b07e8c61d8009bdb0`. Metadata confirms Minecraft `~1.21.1`, Fabric Loader `>=0.16.9`, Java `>=21`.
 - Automated migration unit tests and packaging are verified. Full save/load integration with real worlds and in-game gameplay remains a manual verification item.
+
+
+### CI checkpoint — 2026-12-30 (legacy save/load integration)
+
+- Verified successful GitHub Actions run `52816991178`, commit `c4bbb67193d8f34acfc5031c65c378de724257a9`.
+- JUnit XML report artifact `18268836449` downloaded and checked: 146 tests executed, 0 skipped, 0 failures, 0 errors. ZIP integrity passes.
+- Added a legacy data-version-5 NBT load regression test. It loads a funded account and a zero-balance account through the actual `EconomyState.fromNbt` path, verifies the funded balance is preserved without a duplicate grant, verifies the zero-balance account receives exactly 75 coins, and verifies reconnecting does not pay it again.
+- Beta-1 JAR artifact `18268916183` downloaded and checked: `econgrowth-0.1.0-beta.jar`, 264,512 bytes, ZIP/JAR integrity passes; SHA-256 `e0a0e119fa2f05d71a1a344bd9d14f4ed8785f0277063d17eea660e542fa477d`. Metadata confirms Minecraft `~1.21.1`, Fabric Loader `>=0.16.9`, Java `>=21`.
+- This verifies legacy version-5 NBT migration at unit/integration-test level. Real world save/reload and datapack reload checks remain outstanding.
