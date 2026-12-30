@@ -225,6 +225,42 @@ class EconomyStateAutomaticInternalSupplyTest {
     }
 
     @Test
+    void honorsConfiguredMultiCycleDonorReserve() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID farmId = UUID.randomUUID();
+        UUID bakeryId = UUID.randomUUID();
+        economy.addEnterprise(new EnterpriseState(
+                farmId, owner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        economy.addEnterprise(new EnterpriseState(
+                bakeryId, owner, "econgrowth:bakery", 1, 12_000, 10_000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, farmId, 4));
+        assertTrue(economy.installEnterpriseWarehouse(owner, bakeryId, 4));
+        assertTrue(economy.setProcurementSettings(owner, bakeryId,
+                new EnterpriseProcurementSettings(false, true, Money.ZERO, 1, null, true, 1)));
+        assertTrue(economy.setProcurementSettings(owner, farmId,
+                new EnterpriseProcurementSettings(false, true, Money.ZERO, 1, null, true, 2)));
+        EnterpriseRecipe farmRecipe = new EnterpriseRecipe("econgrowth:test_farm_recipe",
+                List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                List.of(new ItemStack(Items.BREAD)));
+        EnterpriseRecipeCatalog.global().register("econgrowth:farm", farmRecipe, Money.ZERO);
+        var farm = economy.enterpriseWarehouse(owner, farmId).orElseThrow();
+        var bakery = economy.enterpriseWarehouse(owner, bakeryId).orElseThrow();
+        farm.insert(new ItemStack(Items.WHEAT, 8));
+
+        var result = economy.transferRecipeInputsFromOwnedEnterprises(owner, bakeryId,
+                new EnterpriseRecipe("econgrowth:test_bakery_recipe",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(2L, result.movedItems());
+        assertEquals(6, farm.count(new ItemStack(Items.WHEAT)),
+                "Two donor cycles must remain reserved");
+        assertEquals(2, bakery.count(new ItemStack(Items.WHEAT)),
+                "Only stock above the configured donor reserve may move");
+    }
+
+    @Test
     void neverMovesGoodsFromAnotherPlayersWarehouse() {
         EconomyState economy = new EconomyState();
         UUID owner = UUID.randomUUID();
