@@ -129,6 +129,13 @@ class EconomyStateAutomaticProcurementTest {
         assertEquals(1, events.size());
         assertEquals(24_000L, events.get(0).worldTime());
         assertEquals(EconomyState.ProcurementStop.MARKET_UNAVAILABLE, events.get(0).stop());
+        var retry = economy.procureEnterpriseInputs(owner, enterpriseId,
+                new EnterpriseRecipe("econgrowth:test_recipe",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))), 24_200L);
+        assertEquals(EconomyState.ProcurementStop.COOLDOWN, retry.stop());
+        assertEquals(1, economy.procurementEvents(owner, enterpriseId, 3).size(),
+                "Repeated short scheduler retries must not flood the journal or spend another cycle budget");
     }
 
     @Test
