@@ -16,11 +16,20 @@ import java.util.UUID;
 public final class EnterpriseCycleScheduler {
     private final PriorityQueue<Task> queue = new PriorityQueue<>(
             Comparator.comparingLong(Task::dueAt)
-                    .thenComparingInt(task -> task.type() == TaskType.UPGRADE ? 0 : 1)
+                    .thenComparingInt(task -> switch (task.type()) {
+                        case UPGRADE -> 0;
+                        case PRODUCTION -> 1;
+                        case RESUME_RETRY -> 2;
+                    })
                     .thenComparing(task -> task.enterpriseId().toString()));
     private final Map<Key, Long> currentDeadlines = new HashMap<>();
 
     public void rebuild(List<EnterpriseState.Snapshot> snapshots) {
+        rebuild(snapshots, 0);
+    }
+
+    public void rebuild(List<EnterpriseState.Snapshot> snapshots, long worldTime) {
+        if (worldTime < 0) throw new IllegalArgumentException("Invalid world time");
         queue.clear();
         currentDeadlines.clear();
         for (EnterpriseState.Snapshot snapshot : snapshots) {
@@ -29,6 +38,11 @@ public final class EnterpriseCycleScheduler {
             } else if (snapshot.status() == EnterpriseState.Status.UPGRADING
                     && snapshot.upgrade() != null) {
                 schedule(snapshot.id(), TaskType.UPGRADE, snapshot.upgrade().completesAtServerTick());
+            } else if (snapshot.status() == EnterpriseState.Status.STOPPED
+                    && snapshot.stopReason() != null
+                    && snapshot.stopReason() != EnterpriseState.StopReason.DISABLED
+                    && snapshot.stopReason() != EnterpriseState.StopReason.WAITING_FOR_RESUME) {
+                schedule(snapshot.id(), TaskType.RESUME_RETRY, Math.addExact(worldTime, 200L));
             }
         }
     }
@@ -70,7 +84,7 @@ public final class EnterpriseCycleScheduler {
         return currentDeadlines.size();
     }
 
-    public enum TaskType { PRODUCTION, UPGRADE }
+    public enum TaskType { PRODUCTION, UPGRADE, RESUME_RETRY }
 
     public record Task(UUID enterpriseId, TaskType type, long dueAt) { }
 
