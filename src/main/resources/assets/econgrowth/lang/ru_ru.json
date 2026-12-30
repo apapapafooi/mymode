@@ -24,5 +24,10 @@
   "message.econgrowth.enterprise_start.funds": "Недостаточно денег для следующего производственного цикла.",
   "message.econgrowth.enterprise_start.inputs": "На складе нет необходимых ресурсов.",
   "message.econgrowth.enterprise_start.output_full": "На складе недостаточно места для продукции.",
-  "message.econgrowth.enterprise_start.upgrading": "Предприятие сейчас модернизируется."
+  "message.econgrowth.enterprise_start.upgrading": "Предприятие сейчас модернизируется.",
+  "item.econgrowth.good.bricks": "Кирпичи",
+  "item.econgrowth.good.glass": "Стекло",
+  "item.econgrowth.good.charcoal": "Древесный уголь",
+  "item.econgrowth.good.paper": "Бумага",
+  "item.econgrowth.good.stone_bricks": "Каменные кирпичи"
 }
