@@ -424,3 +424,12 @@ This section records code that exists in the repository; it does not imply full 
 - The client panel width now adapts to narrow game windows instead of enforcing a 300-pixel minimum that could extend beyond the viewport.
 - These are presentation/network/performance safeguards only. They do not change production recipes, prices, cycle costs, market liquidity, or other unresolved economic balance values.
 - The latest scheduler recovery tests passed CI. The snapshot transport and narrow-window UI changes require the current in-flight CI run plus owner in-game checks; they are not yet treated as verified in-game.
+
+
+### Responsive panel and home navigation follow-up — 2026-12-30
+
+- The main EconGrowth panel now uses wider viewport tiers (up to 680 GUI units) and clamps its width to the available viewport with side margins.
+- Enterprise action controls and the return control are anchored to the panel's current height; the panel no longer assumes the previous fixed minimum height.
+- Home navigation buttons are positioned below the dashboard cards rather than over their lower captions. Dashboard card descriptions are trimmed to their own card width on compact panels.
+- These are client presentation changes only. They do not alter economy rules, prices, recipes, or server authority.
+- CI passed for the responsive panel sizing, enterprise control anchoring, narrow-viewport width clamp and viewport checklist commits. Home-navigation follow-up changes are awaiting their own CI run. In-game verification remains outstanding.
