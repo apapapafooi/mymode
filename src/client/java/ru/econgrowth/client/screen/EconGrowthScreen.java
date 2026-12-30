@@ -124,7 +124,7 @@ public final class EconGrowthScreen extends Screen {
                 int actionGap = 6;
                 boolean compactActions = panelWidth() < 480;
                 int actionWidth = compactActions ? (panelWidth() - 56 - actionGap) / 2 : 90;
-                int actionY = panelTop + panelHeight() - 154;
+                int actionY = panelTop + panelHeight() - (compactActions ? 154 : 112);
 
                 // On narrow screens use a two-column action grid instead of
                 // forcing four buttons and the quantity field into one row.
@@ -345,8 +345,27 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int marketVisibleRows() {
-        // Keep market rows above the fixed purchase/sale controls on short screens.
-        return Math.max(1, Math.min(10, (panelHeight() - 112 - 140 - 8) / 12));
+        // Zero rows is preferable to drawing/selecting goods underneath the fixed controls.
+        return Math.max(0, Math.min(10, (panelHeight() - 112 - 140 - 8) / 12));
+    }
+
+    private boolean compactEnterpriseActions() {
+        return panelWidth() < 480;
+    }
+
+    private int enterpriseActionOffset() {
+        return compactEnterpriseActions() ? 154 : 112;
+    }
+
+    private int enterpriseOptionStartOffset() {
+        return panelHeight() < 430 ? 283 : 308;
+    }
+
+    private int enterpriseVisibleOptions() {
+        int actionY = panelHeight() - enterpriseActionOffset();
+        int optionY = enterpriseOptionStartOffset();
+        int rows = Math.max(0, (actionY - optionY - 24) / 23 + 1);
+        return Math.min(4, rows * 2);
     }
 
     private int panelHeight() {
@@ -462,6 +481,10 @@ public final class EconGrowthScreen extends Screen {
             String[] lines = MarketClientState.snapshot().split("\n");
             int lineY = top + 140;
             int row = 0;
+            if (marketVisibleRows() == 0) {
+                context.drawText(this.textRenderer, Text.literal("Увеличьте высоту окна, чтобы увидеть товары."),
+                        left + 24, top + 140, 0xFFB8C8D1, false);
+            }
             for (String rawLine : lines) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
                 boolean heading = rawLine.startsWith("ТОВАРЫ И ЦЕНЫ");
@@ -554,17 +577,20 @@ public final class EconGrowthScreen extends Screen {
                         barY + 5, 0xFFE0B96C);
             }
 
-            drawWarehouseGrid(context, lines, left + 24, top + 230, width - 48);
+            drawWarehouseGrid(context, lines, left + 24, top + 230, width - 48,
+                    panelHeight() < 430 ? 6 : 12);
+            int optionStart = enterpriseOptionStartOffset();
             context.drawText(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
-                    left + 24, top + 292, 0xE7C879, false);
+                    left + 24, optionStart - 16, 0xE7C879, false);
             var options = EnterpriseClientState.catalog();
+            int visibleOptions = enterpriseVisibleOptions();
             int optionWidth = (width - 56) / 2;
-            for (int i = 0; i < Math.min(options.size(), 4); i++) {
+            for (int i = 0; i < Math.min(options.size(), visibleOptions); i++) {
                 var option = options.get(i);
                 int column = i % 2;
                 int row = i / 2;
                 int x = left + 24 + column * (optionWidth + 8);
-                int y = top + 308 + row * 23;
+                int y = top + optionStart + row * 23;
                 boolean hovered = mouseX >= x && mouseX <= x + optionWidth
                         && mouseY >= y && mouseY <= y + 20;
                 context.fill(x, y, x + optionWidth, y + 20,
@@ -585,17 +611,22 @@ public final class EconGrowthScreen extends Screen {
             if (options.isEmpty()) {
                 context.drawText(this.textRenderer,
                         Text.literal("Нет доступных определений предприятий в datapack."),
-                        left + 24, top + 310, 0xA8BAC5, false);
-            } else if (options.size() > 4) {
+                        left + 24, top + optionStart + 2, 0xA8BAC5, false);
+            } else if (visibleOptions == 0) {
                 context.drawText(this.textRenderer,
-                        Text.literal("Показаны первые 4 варианта."),
-                        left + 24, top + 354, 0x879AA6, false);
+                        Text.literal("Увеличьте высоту окна для покупки предприятия."),
+                        left + 24, top + optionStart + 2, 0xA8BAC5, false);
+            } else if (options.size() > visibleOptions) {
+                context.drawText(this.textRenderer,
+                        Text.literal("Увеличьте высоту окна для остальных вариантов."),
+                        left + 24, top + optionStart + 2 + Math.min(2, visibleOptions / 2) * 23,
+                        0xFF879AA6, false);
             }
         }
     }
 
     private void drawWarehouseGrid(DrawContext context, String[] lines,
-                                   int x, int y, int availableWidth) {
+                                   int x, int y, int availableWidth, int maxVisibleSlots) {
         java.util.Map<Integer, ItemStack> contents = new java.util.HashMap<>();
         int slotCount = 0;
         int occupiedCount = 0;
@@ -636,7 +667,7 @@ public final class EconGrowthScreen extends Screen {
         int columns = 6;
         int cellWidth = Math.min(28, Math.max(22, (availableWidth - (columns - 1) * 4) / columns));
         int gridY = y + 13;
-        int visibleSlots = Math.min(slotCount, 12);
+        int visibleSlots = Math.min(slotCount, maxVisibleSlots);
         for (int slot = 0; slot < visibleSlots; slot++) {
             int column = slot % columns;
             int row = slot / columns;
@@ -731,11 +762,11 @@ public final class EconGrowthScreen extends Screen {
             int top = (this.height - panelHeight()) / 2;
             int optionWidth = (panelWidth - 56) / 2;
             var options = EnterpriseClientState.catalog();
-            for (int i = 0; i < Math.min(options.size(), 4); i++) {
+            for (int i = 0; i < Math.min(options.size(), enterpriseVisibleOptions()); i++) {
                 int column = i % 2;
                 int row = i / 2;
                 int x = left + 24 + column * (optionWidth + 8);
-                int y = top + 308 + row * 23;
+                int y = top + enterpriseOptionStartOffset() + row * 23;
                 if (mouseX >= x && mouseX <= x + optionWidth
                         && mouseY >= y && mouseY <= y + 20) {
                     ClientPlayNetworking.send(new EnterprisePayloads.PurchaseRequest(
