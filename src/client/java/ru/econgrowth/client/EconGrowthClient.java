@@ -25,6 +25,8 @@ public final class EconGrowthClient implements ClientModInitializer {
                 (payload, context) -> MarketClientState.update(payload.text()));
         ClientPlayNetworking.registerGlobalReceiver(EnterprisePayloads.Snapshot.ID,
                 (payload, context) -> EnterpriseClientState.update(payload.text()));
+        ClientPlayNetworking.registerGlobalReceiver(EnterprisePayloads.CatalogSnapshot.ID,
+                (payload, context) -> EnterpriseClientState.updateCatalog(payload.entries()));
         openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.econgrowth.open_menu",
                 InputUtil.Type.KEYSYM,
