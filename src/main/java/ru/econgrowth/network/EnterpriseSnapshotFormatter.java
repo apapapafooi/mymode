@@ -71,8 +71,8 @@ final class EnterpriseSnapshotFormatter {
             } else {
                 text.append("\nWAREHOUSE_SLOT\t")
                         .append(net.minecraft.registry.Registries.ITEM.getId(stack.getItem()))
-                        .append('\t').append(stack.getCount())
-                        .append('\\t').append(i);
+                        .append((char) 9).append(stack.getCount())
+                        .append((char) 9).append(i);
             }
         }
     }
