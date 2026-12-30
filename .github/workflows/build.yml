@@ -27,6 +27,17 @@ jobs:
       - name: Build mod
         run: ./gradlew build --no-daemon
 
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: econgrowth-test-reports
+          path: |
+            build/reports/tests/test/
+            build/test-results/test/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Upload Beta-1 mod jar
         uses: actions/upload-artifact@v4
         with:
