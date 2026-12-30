@@ -54,9 +54,13 @@ class EconomyStateEnterpriseSpecializationTest {
         assertEquals(EconomyState.EnterpriseSpecializationResult.MODERNIZATION_REQUIRED,
                 economy.setEnterpriseSpecialization(owner, enterpriseId, EnterpriseSpecialization.EXPANSION));
         assertTrue(economy.chargePlayer(owner, Money.of(7_000)));
+        UUID modernizedEnterpriseId = UUID.randomUUID();
+        economy.addEnterprise(new EnterpriseState(
+                modernizedEnterpriseId, owner, "econgrowth:sawmill", 2, 12_000, 12_000, 0));
         assertEquals(EconomyState.EnterpriseSpecializationResult.INSUFFICIENT_FUNDS,
-                economy.setEnterpriseSpecialization(owner, enterpriseId, EnterpriseSpecialization.EXPANSION));
+                economy.setEnterpriseSpecialization(
+                        owner, modernizedEnterpriseId, EnterpriseSpecialization.EXPANSION));
         assertEquals(EnterpriseSpecialization.STANDARD,
-                economy.enterpriseSpecialization(owner, enterpriseId));
+                economy.enterpriseSpecialization(owner, modernizedEnterpriseId));
     }
 }
