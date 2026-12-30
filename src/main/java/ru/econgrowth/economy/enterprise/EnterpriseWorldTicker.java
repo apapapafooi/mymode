@@ -7,6 +7,8 @@ import net.minecraft.text.Text;
 import ru.econgrowth.persistence.EconomyState;
 
 import java.util.WeakHashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Bounded, world-scoped enterprise scheduler.
@@ -15,6 +17,7 @@ import java.util.WeakHashMap;
  */
 public final class EnterpriseWorldTicker {
     private static final int MAX_TASKS_PER_SECOND = 16;
+    private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EnterpriseTicker");
     private static final WeakHashMap<MinecraftServer, RuntimeState> RUNTIMES = new WeakHashMap<>();
 
     private EnterpriseWorldTicker() {}
@@ -46,7 +49,7 @@ public final class EnterpriseWorldTicker {
             var found = economy.enterpriseForScheduler(task.enterpriseId());
             if (found.isEmpty()) continue;
             EnterpriseState enterprise = found.get();
-
+            try {
             if (task.type() == EnterpriseCycleScheduler.TaskType.UPGRADE) {
                 if (economy.completeEnterpriseUpgrade(task.enterpriseId(), worldTime)) {
                     var player = server.getPlayerManager().getPlayer(enterprise.ownerId());
@@ -98,11 +101,15 @@ public final class EnterpriseWorldTicker {
                             enterprise.definitionId(), Text.translatable(reasonKey)), false);
                 }
             }
+            } catch (RuntimeException exception) {
+                LOGGER.error("Enterprise task {} failed for {}", task.type(), task.enterpriseId(), exception);
+                runtime.scheduler.defer(task.enterpriseId(), task.type(), Math.addExact(worldTime, 20L));
+            }
         }
 
         if (runtime.economyRevision != economy.enterpriseScheduleRevision()
                 || runtime.catalogRevision != catalog.revision()) {
-            runtime.scheduler.rebuild(economy.enterpriseScheduleSnapshot());
+            runtime.scheduler.rebuild(economy.enterpriseScheduleSnapshot(), worldTime);
             runtime.economyRevision = economy.enterpriseScheduleRevision();
             runtime.catalogRevision = catalog.revision();
         }
