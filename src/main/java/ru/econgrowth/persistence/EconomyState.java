@@ -532,8 +532,10 @@ public final class EconomyState extends PersistentState {
         if (warehouse.isEmpty()) return EnterpriseResumeStatus.WAREHOUSE_NOT_FOUND;
 
         boolean funded = balanceOfPlayer(ownerId).compareTo(cycleCost) >= 0;
+        EnterpriseRecipe progressedRecipe = recipe.withOutputMultiplierBasisPoints(
+                enterprise.outputMultiplierBasisPoints());
         EnterpriseProductionService.Result readiness =
-                EnterpriseProductionService.preview(warehouse.get(), recipe);
+                EnterpriseProductionService.preview(warehouse.get(), progressedRecipe);
         boolean inputsAvailable = readiness.rejection()
                 != EnterpriseProductionService.Rejection.MISSING_INPUTS;
         boolean outputCapacityAvailable = readiness.rejection()
