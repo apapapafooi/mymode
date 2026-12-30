@@ -25,7 +25,9 @@ public final class EnterpriseRecipeCatalog {
     public void register(String definitionId, EnterpriseRecipe recipe, Money cycleCost) {
         String id = requireId(definitionId);
         Profile profile = new Profile(recipe, cycleCost);
-        profiles.put(id, profile);
+        if (profiles.putIfAbsent(id, profile) != null) {
+            throw new IllegalArgumentException("Duplicate enterprise profile: " + id);
+        }
         revision = Math.addExact(revision, 1);
     }
 
