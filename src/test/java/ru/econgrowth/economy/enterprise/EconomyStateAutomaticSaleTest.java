@@ -60,6 +60,34 @@ class EconomyStateAutomaticSaleTest {
     }
 
     @Test
+    void preservesConfiguredReserveForEveryGoodIndependently() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID enterpriseId = UUID.randomUUID();
+        economy.ensurePlayerAccount(owner);
+        economy.addEnterprise(new EnterpriseState(
+                enterpriseId, owner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, enterpriseId, 9));
+        assertTrue(economy.setAutoSaleSettings(owner, enterpriseId,
+                new EnterpriseAutoSaleSettings(true, 5, 100)));
+        var warehouse = economy.enterpriseWarehouse(owner, enterpriseId).orElseThrow();
+        warehouse.insert(new ItemStack(Items.BREAD, 12));
+        warehouse.insert(new ItemStack(Items.WHEAT, 20));
+        installMarket(economy, 10_000);
+
+        var result = economy.autoSellEnterpriseSurplus(owner, enterpriseId,
+                CoreGoodCatalog.catalog(),
+                economy.marketPriceBook(CoreGoodCatalog.catalog()).orElseThrow(),
+                BetaMarketService.enterpriseDirectSaleCommission(), 0);
+
+        assertEquals(EconomyState.EnterpriseAutoSaleStatus.SOLD, result.status());
+        assertEquals(22L, result.soldItems());
+        assertEquals(2, result.goodsSold());
+        assertEquals(5, warehouse.count(new ItemStack(Items.BREAD)));
+        assertEquals(5, warehouse.count(new ItemStack(Items.WHEAT)));
+    }
+
+    @Test
     void respectsMarketCashBudgetAndLeavesStockUntouchedWhenNothingCanSell() {
         EconomyState economy = new EconomyState();
         UUID owner = UUID.randomUUID();
