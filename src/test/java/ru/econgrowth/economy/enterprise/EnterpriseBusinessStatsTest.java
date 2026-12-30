@@ -34,6 +34,30 @@ class EnterpriseBusinessStatsTest {
     }
 
     @Test
+    void calculatesAverageResultAndNetMarginForBusinessDecisions() {
+        EnterpriseBusinessStats profitable = EnterpriseBusinessStats.EMPTY
+                .recordProduction(12, 900)
+                .recordProcurement(300)
+                .recordSale(10, 2_500, 100);
+
+        assertEquals(1_200, profitable.averageNetResultPerCycleUnits());
+        assertEquals(5_000, profitable.netMarginBasisPoints());
+
+        EnterpriseBusinessStats lossMaking = EnterpriseBusinessStats.EMPTY
+                .recordProduction(2, 1_000)
+                .recordProcurement(500)
+                .recordSale(1, 200, 8);
+        assertEquals(-1_308, lossMaking.averageNetResultPerCycleUnits());
+        assertTrue(lossMaking.netMarginBasisPoints() < 0);
+    }
+
+    @Test
+    void zeroCyclesAndZeroSalesHaveSafeEfficiencyDefaults() {
+        assertEquals(0, EnterpriseBusinessStats.EMPTY.averageNetResultPerCycleUnits());
+        assertEquals(0, EnterpriseBusinessStats.EMPTY.netMarginBasisPoints());
+    }
+
+    @Test
     void cumulativeCountersSaturateInsteadOfBreakingCommittedGameplay() {
         EnterpriseBusinessStats stats = new EnterpriseBusinessStats(
                 Long.MAX_VALUE, Long.MAX_VALUE, 0, 0, 0, 0, 0)
