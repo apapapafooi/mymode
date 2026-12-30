@@ -14,8 +14,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class EnterpriseProductionServiceTest {
     @BeforeAll
     static void bootstrapMinecraftRegistries() {
-        net.minecraft.SharedConstants.createGameVersion();
-        net.minecraft.server.Bootstrap.initialize();
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.Bootstrap.bootStrap();
     }
 
     private static EnterpriseRecipe breadRecipe() {
