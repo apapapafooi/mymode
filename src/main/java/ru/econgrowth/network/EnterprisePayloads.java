@@ -187,7 +187,7 @@ public final class EnterprisePayloads {
                         SaleTariffRequest::new);
 
         public SaleTariffRequest {
-            if (enterpriseId == null || enterpriseId.length() > 36
+            if (enterpriseId == null || enterpriseId.isBlank() || enterpriseId.length() > 36
                     || tariffId == null || tariffId.isBlank() || tariffId.length() > 16) {
                 throw new IllegalArgumentException("Invalid enterprise sale tariff request");
             }
