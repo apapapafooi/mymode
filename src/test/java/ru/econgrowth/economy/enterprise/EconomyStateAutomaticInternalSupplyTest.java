@@ -5,6 +5,7 @@ import net.minecraft.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import ru.econgrowth.persistence.EconomyState;
+import ru.econgrowth.economy.money.Money;
 
 import java.util.List;
 import java.util.UUID;
@@ -29,6 +30,8 @@ class EconomyStateAutomaticInternalSupplyTest {
                 bakeryId, owner, "econgrowth:bakery", 1, 12_000, 10_000, 0));
         assertTrue(economy.installEnterpriseWarehouse(owner, farmId, 4));
         assertTrue(economy.installEnterpriseWarehouse(owner, bakeryId, 4));
+        assertTrue(economy.setProcurementSettings(owner, bakeryId,
+                new EnterpriseProcurementSettings(true, Money.ZERO, 1)));
         var farm = economy.enterpriseWarehouse(owner, farmId).orElseThrow();
         var bakery = economy.enterpriseWarehouse(owner, bakeryId).orElseThrow();
         farm.insert(new ItemStack(Items.WHEAT, 20));
@@ -59,6 +62,8 @@ class EconomyStateAutomaticInternalSupplyTest {
                 foreignFarmId, otherOwner, "econgrowth:farm", 1, 12_000, 10_000, 0));
         assertTrue(economy.installEnterpriseWarehouse(owner, bakeryId, 4));
         assertTrue(economy.installEnterpriseWarehouse(otherOwner, foreignFarmId, 4));
+        assertTrue(economy.setProcurementSettings(owner, bakeryId,
+                new EnterpriseProcurementSettings(true, Money.ZERO, 1)));
         var foreignFarm = economy.enterpriseWarehouse(otherOwner, foreignFarmId).orElseThrow();
         foreignFarm.insert(new ItemStack(Items.WHEAT, 12));
 
@@ -71,6 +76,30 @@ class EconomyStateAutomaticInternalSupplyTest {
         assertEquals(12, foreignFarm.count(new ItemStack(Items.WHEAT)));
         assertEquals(0, economy.enterpriseWarehouse(owner, bakeryId).orElseThrow()
                 .count(new ItemStack(Items.WHEAT)));
+    }
+
+    @Test
+    void disabledAutoSupplyDoesNotMoveItems() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID farmId = UUID.randomUUID();
+        UUID bakeryId = UUID.randomUUID();
+        economy.addEnterprise(new EnterpriseState(
+                farmId, owner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        economy.addEnterprise(new EnterpriseState(
+                bakeryId, owner, "econgrowth:bakery", 1, 12_000, 10_000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, farmId, 4));
+        assertTrue(economy.installEnterpriseWarehouse(owner, bakeryId, 4));
+        var farm = economy.enterpriseWarehouse(owner, farmId).orElseThrow();
+        farm.insert(new ItemStack(Items.WHEAT, 12));
+
+        var result = economy.transferRecipeInputsFromOwnedEnterprises(owner, bakeryId,
+                new EnterpriseRecipe("econgrowth:test_bread",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(EconomyState.EnterpriseInternalSupplyStatus.DISABLED, result.status());
+        assertEquals(12, farm.count(new ItemStack(Items.WHEAT)));
     }
 
     @Test
