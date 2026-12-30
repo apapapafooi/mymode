@@ -1055,7 +1055,7 @@ public final class EconomyState extends PersistentState {
                     turnover.turnover(RollingTurnover.Category.ENTERPRISE_INPUT_PURCHASE));
             if (walletAffordable < quantity) {
                 stop = ProcurementStop.INSUFFICIENT_FUNDS;
-                continue;
+                break;
             }
             var purchase = purchaseEnterpriseGoods(
                     ownerId, enterpriseId, good.id(), quantity, quote.unitPrice(), prototype,
