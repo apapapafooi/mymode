@@ -9,6 +9,22 @@
 - Design priority: coherent, enjoyable gameplay. Do not add simulation complexity without meaningful player benefit.
 - Performance priority: avoid per-tick economic simulation and unnecessary world entities or repeated full scans.
 
+## Current implementation baseline — 2026-12-31
+
+This section supersedes earlier historical Beta-1 scope snapshots below.
+
+- The bundled release catalogue contains **17 virtual enterprises**, each with a matching datapack definition, production profile, owner-scoped management, persistent real-item warehouse, and level 2/3 modernization plans.
+- The global market supports **42 real Minecraft goods**, with a price policy and demand allowance for every catalog entry. All 42 goods have Russian and English display translations.
+- The deterministic market event rotation contains **13 events** covering agriculture, construction, metals, publishing, fuel, textiles and prepared food.
+- Production content includes the original farm, sawmill and bakery plus brickworks, glassworks, charcoal kiln, paper mill, stoneworks, sugar refinery, confectionery, smokehouse, fish smokehouse, textile mill, pottery, bookbindery, mushroom kitchen and gold smelter.
+- New chains turn ordinary resources into bricks, glass, charcoal, paper, stone bricks, sugar, cookies, cooked meat/fish, carpets, flower pots, books, mushroom stew and gold ingots. Their outputs are tradable through the shared market.
+- Common inputs such as clay balls, sand, coal, sugar cane, cocoa beans, raw meats/fish, wool, brick, leather, mushrooms and raw gold are market goods, so the existing configured automatic procurement can supply the relevant factories.
+- Older world saves are migrated non-destructively: missing quotes and demand buckets are added while existing prices, consumed demand and remaining cash budget are preserved.
+- The 75-coin starter grant, no-debt enterprise rule, server-authoritative transactions, chunk-independent businesses and bounded scheduler remain unchanged.
+- The release catalogue is CI-validated, but fresh-world play, real inventory behavior, datapack reload, world save/reload and multiplayer ownership still require in-game acceptance.
+
+Earlier references to three enterprises, eight goods, or a smaller Beta-1 catalogue are historical implementation checkpoints, not the current release content.
+
 ## 2. Roles and workflow
 
 - User: project owner and tester.
