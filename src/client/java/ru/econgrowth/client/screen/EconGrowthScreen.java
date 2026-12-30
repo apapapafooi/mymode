@@ -199,8 +199,14 @@ public final class EconGrowthScreen extends Screen {
                         button -> sendProcurementSettings(procurement.enabled(),
                                 readProcurementBudget(), procurement.targetCycles()))
                         .dimensions(budgetX + budgetWidth + 5, procurementY, saveWidth, 20).build());
+                addDrawableChild(themedButton(Text.literal(
+                                EnterpriseClientState.selectedInternalSupplyEnabled()
+                                        ? "Свои поставки: ВКЛ" : "Свои поставки: ВЫКЛ"),
+                        button -> sendInternalSupplyToggle(
+                                !EnterpriseClientState.selectedInternalSupplyEnabled()))
+                        .dimensions(panelLeft + 24, panelTop + 310, 150, 20).build());
                 var autoSale = EnterpriseClientState.selectedAutoSale();
-                int autoSaleY = panelTop + 310;
+                int autoSaleY = panelTop + 334;
                 int autoSaleStart = panelLeft + 24;
                 int autoSaleWidth = panelWidth() - 48;
                 int autoSaleToggleWidth = Math.min(132, Math.max(100, autoSaleWidth / 3));
@@ -466,6 +472,16 @@ public final class EconGrowthScreen extends Screen {
         }
     }
 
+    private void sendInternalSupplyToggle(boolean enabled) {
+        if (this.client == null || this.client.getNetworkHandler() == null) return;
+        var enterpriseId = EnterpriseClientState.firstEnterpriseId();
+        if (enterpriseId.isEmpty()) return;
+        var procurement = EnterpriseClientState.selectedProcurement();
+        ClientPlayNetworking.send(new EnterprisePayloads.ProcurementSettingsRequest(
+                enterpriseId.get().toString(), procurement.enabled(), enabled,
+                procurement.maximumSpendUnits(), procurement.targetCycles()));
+    }
+
     private void sendProcurementSettings(boolean enabled, long maximumSpendUnits, int targetCycles) {
         if (this.client == null || this.client.getNetworkHandler() == null) return;
         if (maximumSpendUnits < 0 || targetCycles < 1 || targetCycles > 4) return;
@@ -476,7 +492,8 @@ public final class EconGrowthScreen extends Screen {
             return;
         }
         ClientPlayNetworking.send(new EnterprisePayloads.ProcurementSettingsRequest(
-                enterpriseId.get().toString(), enabled, maximumSpendUnits, targetCycles));
+                enterpriseId.get().toString(), enabled,
+                EnterpriseClientState.selectedInternalSupplyEnabled(), maximumSpendUnits, targetCycles));
     }
 
     private int readAutoSaleReserve() {
