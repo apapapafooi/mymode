@@ -90,6 +90,11 @@ public final class MarketPeriod {
         return remainingCashBudget;
     }
 
+    /** Number of goods with an installed demand bucket; used for cheap catalogue migration checks. */
+    public int goodCount() {
+        return demandByGood.size();
+    }
+
     public Map<String, Long> snapshotRemainingDemand() {
         Map<String, Long> snapshot = new HashMap<>();
         demandByGood.forEach((id, demand) -> snapshot.put(id, demand.remaining));
