@@ -43,6 +43,10 @@ final class EnterpriseSnapshotFormatter {
                 .append("\nДоп. пропускная способность автопродажи: +")
                 .append(ru.econgrowth.economy.enterprise.EmpireBenefits
                         .automaticSaleCapacityBonus(portfolio)).append(" предметов/цикл")
+                .append("\nБонус внутренней логистики: до ")
+                .append(ru.econgrowth.economy.enterprise.EmpireBenefits
+                        .effectiveInternalSupplyTargetCycles(1, portfolio))
+                .append(" дополнительных циклов запаса")
                 .append("\nПредприятий: ").append(portfolio.enterpriseCount())
                 .append(" • циклов: ").append(portfolio.completedCycles())
                 .append(" • произведено: ").append(portfolio.producedItems())
@@ -78,7 +82,10 @@ final class EnterpriseSnapshotFormatter {
                     .append("\nЗакупка на рынке: ").append(procurement.enabled() ? "включена" : "выключена")
                     .append(" • лимит ").append(String.format(java.util.Locale.ROOT, "%.2f",
                             procurement.maximumSpendPerCycle().units() / 100.0))
-                    .append(" • запас ").append(procurement.targetCycles()).append(" цикла(ов)")
+                    .append(" • запас ")
+                    .append(ru.econgrowth.economy.enterprise.EmpireBenefits
+                            .effectiveInternalSupplyTargetCycles(procurement.targetCycles(), portfolio))
+                    .append(" цикла(ов) с учётом империи")
                     .append("\nВнутренняя логистика: ")
                     .append(procurement.internalSupplyEnabled() ? "включена" : "выключена");
             var autoSale = economy.autoSaleSettings(ownerId, enterprise.id());
