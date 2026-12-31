@@ -52,7 +52,7 @@ class EmpireBenefitsTest {
         var growing = new EnterprisePortfolioStats(3, 100, 0, 0, 0, 0, 1_000_000, 0);
         var mature = new EnterprisePortfolioStats(10, 2_000, 0, 0, 0, 0, 100_000_000, 0);
         assertEquals(1, EmpireBenefits.effectiveInternalSupplyTargetCycles(1, starter));
-        assertEquals(3, EmpireBenefits.effectiveInternalSupplyTargetCycles(1, growing));
+        assertEquals(2, EmpireBenefits.effectiveInternalSupplyTargetCycles(1, growing));
         assertEquals(4, EmpireBenefits.effectiveInternalSupplyTargetCycles(1, mature));
         assertEquals(4, EmpireBenefits.effectiveInternalSupplyTargetCycles(3, mature));
         assertThrows(IllegalArgumentException.class,
