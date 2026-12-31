@@ -1256,13 +1256,13 @@ public final class EconGrowthScreen extends Screen {
         if (button == 0 && section == Section.MARKET) {
             int left = (this.width - panelWidth()) / 2;
             int top = (this.height - panelHeight()) / 2;
-            int lineY = top + 140;
+            int lineY = top + (panelHeight() < 300 ? 92 : 140);
             java.util.List<String> metadata = new java.util.ArrayList<>();
             java.util.List<String> goods = new java.util.ArrayList<>();
             for (String rawLine : MarketClientState.snapshot().split("\\n")) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
                 boolean compactMarket = marketVisibleRows() < 7;
-                if (rawLine.startsWith("DAILY_CONTRACT") || rawLine.startsWith("MARKET_REPUTATION")
+                if (panelHeight() >= 300 && (rawLine.startsWith("DAILY_CONTRACT") || rawLine.startsWith("MARKET_REPUTATION")
                         || (!compactMarket && (rawLine.startsWith("ТОВАРЫ И ЦЕНЫ")
                         || rawLine.startsWith("Бюджет рынка:") || rawLine.startsWith("ПРОГНОЗ РЫНКА")
                         || rawLine.startsWith("Период ")))) {
