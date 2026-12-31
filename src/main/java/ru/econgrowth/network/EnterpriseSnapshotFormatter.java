@@ -179,6 +179,12 @@ final class EnterpriseSnapshotFormatter {
                 + track.percent() + "% • до цели " + track.remaining();
     }
 
+    private static String trackProgress(
+            ru.econgrowth.economy.enterprise.EmpireProgression.Track track) {
+        return track.completed() + "/" + track.total() + " этапов • "
+                + track.percent() + "% • до цели " + track.remaining();
+    }
+
     private static void appendWarehouse(StringBuilder text, EnterpriseWarehouse warehouse) {
         List<ItemStack> slots = warehouse.snapshot();
         int occupied = 0;
