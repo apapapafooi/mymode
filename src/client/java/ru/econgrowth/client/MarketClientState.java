@@ -26,26 +26,43 @@ public final class MarketClientState {
     }
 
     public static int selectedPage() {
-        selectedPage = Math.min(selectedPage, Math.max(0, pageCount() - 1));
+        return selectedPage(7);
+    }
+
+    public static int selectedPage(int pageSize) {
+        selectedPage = Math.min(selectedPage, Math.max(0, pageCount(pageSize) - 1));
         return selectedPage;
     }
 
     public static int pageCount() {
+        return pageCount(7);
+    }
+
+    public static int pageCount(int pageSize) {
+        int safePageSize = Math.max(1, Math.min(42, pageSize));
         int goods = 0;
         for (String line : snapshot.split("\\n")) {
             String[] fields = line.split("\\t", -1);
             if (fields.length >= 3 && fields[1].startsWith("econgrowth:")
                     && fields[2].startsWith("minecraft:")) goods++;
         }
-        return Math.max(1, (goods + 6) / 7);
+        return Math.max(1, (goods + safePageSize - 1) / safePageSize);
     }
 
     public static void previousPage() {
-        selectedPage = Math.max(0, selectedPage() - 1);
+        previousPage(7);
+    }
+
+    public static void previousPage(int pageSize) {
+        selectedPage = Math.max(0, selectedPage(pageSize) - 1);
     }
 
     public static void nextPage() {
-        selectedPage = Math.min(pageCount() - 1, selectedPage() + 1);
+        nextPage(7);
+    }
+
+    public static void nextPage(int pageSize) {
+        selectedPage = Math.min(pageCount(pageSize) - 1, selectedPage(pageSize) + 1);
     }
 
     public static void selectGoodItemId(String itemId) {
