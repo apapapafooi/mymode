@@ -33,6 +33,20 @@ class EmpireBenefitsTest {
     }
 
     @Test
+    void empireScaleExpandsAutomaticSaleThroughputWithoutReducingConfiguredLimit() {
+        var starter = EnterprisePortfolioStats.from(List.of());
+        var growing = new EnterprisePortfolioStats(3, 100, 0, 0, 0, 0, 1_000_000, 0);
+        var mature = new EnterprisePortfolioStats(10, 2_000, 0, 0, 0, 0, 100_000_000, 0);
+        assertEquals(0, EmpireBenefits.automaticSaleCapacityBonus(starter));
+        assertEquals(80, EmpireBenefits.automaticSaleCapacityBonus(growing));
+        assertEquals(192, EmpireBenefits.automaticSaleCapacityBonus(mature));
+        assertEquals(64, EmpireBenefits.effectiveAutomaticSaleLimit(64, starter));
+        assertEquals(144, EmpireBenefits.effectiveAutomaticSaleLimit(64, growing));
+        assertEquals(256, EmpireBenefits.effectiveAutomaticSaleLimit(64, mature));
+        assertEquals(1_000_000, EmpireBenefits.effectiveAutomaticSaleLimit(1_000_000, mature));
+    }
+
+    @Test
     void discountIsCappedAndNeverRaisesCost() {
         var portfolio = new EnterprisePortfolioStats(10, 2_000, 0, 0, 0, 0, 100_000_000, 0);
         assertEquals(500, EmpireBenefits.operatingCostDiscountBasisPoints(portfolio));
