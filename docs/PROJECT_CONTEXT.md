@@ -531,4 +531,5 @@ This section records code that exists in the repository; it does not imply full 
 - The reduction applies only to enterprise production cycle operating costs, after the enterprise's own specialization multiplier.
 - Empire scale also reduces automatic market-procurement commission from 2.5% by 0.1 percentage point per level above level 1, capped at a 1.5% rate. The minimum transaction fee remains unchanged.
 - The procurement rate is calculated from the owner's existing portfolio and used consistently for affordability previews and the atomic warehouse purchase; it is not applied to manual player purchases or direct sales.
-- The empire overview displays both active benefits. Calculations remain server-authoritative and require no new persisted fields, currency, debt, per-tick work, or world migration.
+- Empire level also adds sixteen items to each configured automatic-sale per-cycle allowance per level above level 1, capped at +192 items. The configured owner limit is never reduced, and the final effective allowance remains capped at 1,000,000 items per cycle; market demand, market cash and warehouse reserves still constrain every sale.
+- The empire overview displays all active benefits. Calculations remain server-authoritative and require no new persisted fields, currency, debt, per-tick work, or world migration.
