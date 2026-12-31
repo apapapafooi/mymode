@@ -22,7 +22,8 @@ public final class EnterpriseProgression {
 
         public int percent() {
             if (completed == total) return 100;
-            return (int) Math.min(99, current * 100 / target);
+            return java.math.BigInteger.valueOf(current).multiply(java.math.BigInteger.valueOf(100))
+                    .divide(java.math.BigInteger.valueOf(target)).min(java.math.BigInteger.valueOf(99)).intValue();
         }
 
         public long remaining() {
