@@ -523,3 +523,11 @@ This section records code that exists in the repository; it does not imply full 
 - Level is calculated from the twelve completed milestones; it is not a spendable currency and grants no hidden economic modifiers.
 - All values derive from existing enterprise portfolio counters, so no additional save migration or tick processing is needed.
 - The portfolio summary uses actual newline separators in its text protocol.
+
+
+### Empire management benefits
+
+- Owner-wide empire progression unlocks a modest operational cost reduction: 0.5% per empire level above level 1, capped at 5%.
+- The reduction applies only to enterprise production cycle operating costs, after the enterprise's own specialization multiplier.
+- The calculation uses the owner's existing enterprise portfolio counters, runs only when a production cycle is completed, and is server-authoritative.
+- No new persisted fields, currency, debt, or world migration are introduced.
