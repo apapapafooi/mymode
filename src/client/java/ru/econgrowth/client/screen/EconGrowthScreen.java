@@ -1166,7 +1166,8 @@ public final class EconGrowthScreen extends Screen {
             }
             int row = metadata.size();
             int firstGood = MarketClientState.selectedPage() * 7;
-            for (int i = firstGood; i < Math.min(goods.size(), firstGood + 7); i++) {
+            for (int i = firstGood; i < Math.min(goods.size(), firstGood + 7)
+                    && row < marketVisibleRows(); i++) {
                 String itemId = marketItemId(goods.get(i));
                 int y = lineY + row * 12;
                 if (mouseX >= left + 20 && mouseX <= left + panelWidth() - 20
