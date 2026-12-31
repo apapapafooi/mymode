@@ -1,52 +1,42 @@
 package ru.econgrowth.client;
 
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class EnterpriseClientStateTest {
-    @AfterEach
-    void resetState() {
-        EnterpriseClientState.reset();
-    }
-
     @Test
     void paginationMakesEveryCatalogEntryReachable() {
-        StringBuilder catalog = new StringBuilder();
-        for (int i = 0; i < 17; i++) {
-            catalog.append("econgrowth:enterprise_").append(i).append("\t")
-                    .append(12_000L + i).append("\n");
-        }
-        EnterpriseClientState.updateCatalog(catalog.toString());
+        EnterpriseCatalogPagination pagination = new EnterpriseCatalogPagination();
 
-        assertEquals(5, EnterpriseClientState.catalogPageCount(4));
-        assertEquals(0, EnterpriseClientState.selectedCatalogPage(4));
+        assertEquals(5, pagination.pageCount(17, 4));
+        assertEquals(0, pagination.selectedPage(17, 4));
 
-        EnterpriseClientState.nextCatalogPage(4);
-        assertEquals(1, EnterpriseClientState.selectedCatalogPage(4));
-        for (int i = 0; i < 20; i++) {
-            EnterpriseClientState.nextCatalogPage(4);
-        }
-        assertEquals(4, EnterpriseClientState.selectedCatalogPage(4));
+        pagination.next(17, 4);
+        assertEquals(1, pagination.selectedPage(17, 4));
+        for (int i = 0; i < 20; i++) pagination.next(17, 4);
+        assertEquals(4, pagination.selectedPage(17, 4));
 
-        EnterpriseClientState.previousCatalogPage(4);
-        assertEquals(3, EnterpriseClientState.selectedCatalogPage(4));
+        pagination.previous(17, 4);
+        assertEquals(3, pagination.selectedPage(17, 4));
     }
 
     @Test
-    void catalogPageClampsWhenViewportPageSizeChanges() {
-        StringBuilder catalog = new StringBuilder();
-        for (int i = 0; i < 17; i++) {
-            catalog.append("econgrowth:enterprise_").append(i).append("\t")
-                    .append(12_000L + i).append("\n");
-        }
-        EnterpriseClientState.updateCatalog(catalog.toString());
-        for (int i = 0; i < 20; i++) {
-            EnterpriseClientState.nextCatalogPage(2);
-        }
+    void pageSelectionClampsWhenViewportSizeChanges() {
+        EnterpriseCatalogPagination pagination = new EnterpriseCatalogPagination();
+        for (int i = 0; i < 20; i++) pagination.next(17, 2);
 
-        assertEquals(2, EnterpriseClientState.selectedCatalogPage(8));
-        assertEquals(3, EnterpriseClientState.catalogPageCount(8));
+        assertEquals(8, pagination.selectedPage(17, 2));
+        assertEquals(2, pagination.selectedPage(17, 8));
+        assertEquals(3, pagination.pageCount(17, 8));
+    }
+
+    @Test
+    void invalidPageSizesAndCatalogSizesRemainBounded() {
+        EnterpriseCatalogPagination pagination = new EnterpriseCatalogPagination();
+
+        assertEquals(1, pagination.pageCount(-4, 0));
+        assertEquals(3, pagination.pageCount(17, 100));
+        assertEquals(0, pagination.selectedPage(0, 4));
     }
 }
