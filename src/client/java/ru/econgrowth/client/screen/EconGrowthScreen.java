@@ -1291,6 +1291,11 @@ public final class EconGrowthScreen extends Screen {
             default -> byName;
         };
         goods.sort(order);
+        boolean selectionVisible = goods.stream()
+                .anyMatch(line -> marketItemId(line).equals(MarketClientState.selectedGoodItemId()));
+        if (!selectionVisible && !goods.isEmpty()) {
+            MarketClientState.selectGoodItemId(marketItemId(goods.get(0)));
+        }
         return goods;
     }
 
