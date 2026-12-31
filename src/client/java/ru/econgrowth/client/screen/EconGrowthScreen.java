@@ -46,8 +46,8 @@ public final class EconGrowthScreen extends Screen {
         this.section = section;
     }
 
-    static Section enterpriseSection() {
-        return Section.ENTERPRISES;
+    static EconGrowthScreen enterprisesScreen() {
+        return new EconGrowthScreen(Section.ENTERPRISES);
     }
 
     @Override
