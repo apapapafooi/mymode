@@ -296,30 +296,34 @@ public final class EconGrowthScreen extends Screen {
                                 button -> EnterpriseClientState.nextCatalogPage(catalogPageSize))
                         .dimensions(catalogPagerX + 28, catalogPagerY, 24, 18).build());
 
-                addDrawableChild(themedButton(Text.literal("Продать со склада"),
-                        button -> sellSelectedWarehouseGoods())
-                        .dimensions(this.width / 2 - 146, panelTop + panelHeight() - 76,
-                                140, 20).build());
-                addDrawableChild(themedButton(Text.literal("Следующее предприятие"), button -> {
-                            EnterpriseClientState.nextEnterprise();
-                            EnterpriseClientState.selectWarehouseItemId("");
-                            if (this.client != null && this.client.player != null) {
-                                this.client.player.sendMessage(Text.literal(
-                                        "Выбрано предприятие " + EnterpriseClientState.selectedEnterpriseNumber()
-                                                + " из " + EnterpriseClientState.ownedEnterpriseCount()), false);
-                            }
-                            if (this.client != null && this.client.getNetworkHandler() != null) {
-                                ClientPlayNetworking.send(new EnterprisePayloads.RequestSnapshot());
-                            }
-                        })
-                         .dimensions(this.width / 2 + 6, panelTop + panelHeight() - 76,
-                                140, 20).build());
+                if (panelHeight() >= 300) {
+                    addDrawableChild(themedButton(Text.literal("Продать со склада"),
+                            button -> sellSelectedWarehouseGoods())
+                            .dimensions(this.width / 2 - 146, panelTop + panelHeight() - 76,
+                                    140, 20).build());
+                    addDrawableChild(themedButton(Text.literal("Следующее предприятие"), button -> {
+                                EnterpriseClientState.nextEnterprise();
+                                EnterpriseClientState.selectWarehouseItemId("");
+                                if (this.client != null && this.client.player != null) {
+                                    this.client.player.sendMessage(Text.literal(
+                                            "Выбрано предприятие " + EnterpriseClientState.selectedEnterpriseNumber()
+                                                    + " из " + EnterpriseClientState.ownedEnterpriseCount()), false);
+                                }
+                                if (this.client != null && this.client.getNetworkHandler() != null) {
+                                    ClientPlayNetworking.send(new EnterprisePayloads.RequestSnapshot());
+                                }
+                            })
+                             .dimensions(this.width / 2 + 6, panelTop + panelHeight() - 76,
+                                    140, 20).build());
+                }
             }
-            addDrawableChild(themedButton(Text.literal("Назад"),
-                    button -> open(Section.HOME))
-                    .dimensions(this.width / 2 - 70,
-                            (this.height - panelHeight()) / 2 + panelHeight() - 38,
-                            140, 28).build());
+            if (panelHeight() >= 300) {
+                addDrawableChild(themedButton(Text.literal("Назад"),
+                        button -> open(Section.HOME))
+                        .dimensions(this.width / 2 - 70,
+                                (this.height - panelHeight()) / 2 + panelHeight() - 38,
+                                140, 28).build());
+            }
         }
 
         int closeX = (this.width - panelWidth()) / 2 + panelWidth() - 108;
@@ -720,11 +724,11 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int enterpriseActionOffset() {
-        return compactEnterpriseActions() ? 154 : 112;
+        return panelHeight() < 300 ? 80 : compactEnterpriseActions() ? 154 : 112;
     }
 
     private int enterpriseOptionStartOffset() {
-        return panelHeight() < 500 ? 140 : 356;
+        return panelHeight() < 300 ? 60 : panelHeight() < 500 ? 140 : 356;
     }
 
     private int enterpriseVisibleOptions() {
