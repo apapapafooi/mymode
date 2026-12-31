@@ -1564,6 +1564,9 @@ public final class EconomyState extends PersistentState {
             return EnterpriseProductionService.Result.rejected(
                     EnterpriseProductionService.Rejection.CYCLE_NOT_DUE);
         }
+        var ownerPortfolio = ru.econgrowth.economy.enterprise.EnterprisePortfolioStats.from(
+                enterprises.snapshotsForOwner(ownerId).stream().map(snapshot ->
+                        enterpriseBusinessStats.getOrDefault(snapshot.id(), EnterpriseBusinessStats.EMPTY)).toList());
         var specialization = enterpriseSpecializations.getOrDefault(
                 enterpriseId, ru.econgrowth.economy.enterprise.EnterpriseSpecialization.STANDARD);
         final EnterpriseRecipe progressedRecipe;
@@ -1572,7 +1575,8 @@ public final class EconomyState extends PersistentState {
             int combinedOutputMultiplier = specialization.combineOutputMultiplier(
                     state.outputMultiplierBasisPoints());
             progressedRecipe = recipe.withOutputMultiplierBasisPoints(combinedOutputMultiplier);
-            specializedCycleCost = specialization.applyCycleCost(cycleCost);
+            specializedCycleCost = ru.econgrowth.economy.enterprise.EmpireBenefits
+                    .applyOperatingCostDiscount(specialization.applyCycleCost(cycleCost), ownerPortfolio);
         } catch (IllegalArgumentException | ArithmeticException exception) {
             state.stop(EnterpriseState.StopReason.OUTPUT_FULL);
             markEnterpriseScheduleChanged();
