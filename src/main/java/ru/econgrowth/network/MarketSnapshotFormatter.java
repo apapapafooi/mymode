@@ -54,7 +54,7 @@ public final class MarketSnapshotFormatter {
                         ? quote.availableDemand()
                         : period.remainingDemand(quote.goodId()))
                         + "  ·  запас: " + stock + "  ·  " + pressure
-                        + "\\t" + quote.goodId() + "\\t" + itemId + "\\n";
+                        + "\t" + quote.goodId() + "\t" + itemId + "\n";
                 // Reserve room for an explicit truncation notice and the market footer.
                 if (text.length() + row.length() + 96 > MAX_TEXT_LENGTH) break;
                 append(text, row);
@@ -62,11 +62,7 @@ public final class MarketSnapshotFormatter {
             }
             if (shownQuotes < orderedQuotes.size()) {
                 append(text, "… показаны первые " + shownQuotes + " из "
-                        + orderedQuotes.size() + " товаров\\n");
-            }
-        });
-            if (prices.quotes().size() > MAX_QUOTES) {
-                append(text, "… показаны первые " + MAX_QUOTES + " товаров\n");
+                        + orderedQuotes.size() + " товаров\n");
             }
         }
 
