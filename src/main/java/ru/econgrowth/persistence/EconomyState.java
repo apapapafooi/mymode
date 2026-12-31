@@ -992,12 +992,19 @@ public final class EconomyState extends PersistentState {
             int deficit = (int) Math.min(Integer.MAX_VALUE,
                     Math.max(0L, targetStock - destination.count(prototype)));
             if (deficit == 0) continue;
-            for (EnterpriseState.Snapshot sourceState : orderedSources) {
+            List<EnterpriseState.Snapshot> ingredientSources = new java.util.ArrayList<>(orderedSources);
+            ingredientSources.sort(java.util.Comparator
+                    .comparing((EnterpriseState.Snapshot source) ->
+                            preferredSource != null && !source.id().equals(preferredSource))
+                    .thenComparing(java.util.Comparator.comparingInt(
+                            (EnterpriseState.Snapshot source) ->
+                                    availableInternalSupplySurplus(ownerId, source, prototype)).reversed())
+                    .thenComparing(EnterpriseState.Snapshot::id));
+            for (EnterpriseState.Snapshot sourceState : ingredientSources) {
                 if (sourceState.id().equals(destinationEnterpriseId)) continue;
                 EnterpriseWarehouse source = enterpriseWarehouses.get(sourceState.id());
                 if (source == null) continue;
-                int availableSurplus = Math.max(0,
-                        source.count(prototype) - reservedForNextSourceCycle(ownerId, sourceState, prototype));
+                int availableSurplus = availableInternalSupplySurplus(ownerId, sourceState, prototype);
                 int quantity = Math.min(deficit,
                         Math.min(availableSurplus, destination.insertableCount(prototype)));
                 if (quantity <= 0) continue;
@@ -1031,6 +1038,15 @@ public final class EconomyState extends PersistentState {
         return new EnterpriseInternalSupplyResult(movedItems, sourcesUsed.size(),
                 movedItems > 0 ? EnterpriseInternalSupplyStatus.TRANSFERRED
                         : EnterpriseInternalSupplyStatus.NO_STOCK);
+    }
+
+    /** Available stock after protecting the donor's configured production reserve. */
+    private int availableInternalSupplySurplus(
+            UUID ownerId, EnterpriseState.Snapshot source, ItemStack prototype) {
+        EnterpriseWarehouse warehouse = enterpriseWarehouses.get(source.id());
+        if (warehouse == null) return 0;
+        return Math.max(0, warehouse.count(prototype)
+                - reservedForNextSourceCycle(ownerId, source, prototype));
     }
 
     /**
