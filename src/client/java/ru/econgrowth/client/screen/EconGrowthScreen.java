@@ -120,10 +120,10 @@ public final class EconGrowthScreen extends Screen {
                 int pageGroupWidth = pageButtonWidth * 2 + 96;
                 int pageStartX = this.width / 2 - pageGroupWidth / 2;
                 addDrawableChild(themedButton(Text.literal("◀ Назад"),
-                                button -> MarketClientState.previousPage())
+                                button -> MarketClientState.previousPage(marketPageSize()))
                         .dimensions(pageStartX, pageButtonY, pageButtonWidth, 20).build());
                 addDrawableChild(themedButton(Text.literal("Вперёд ▶"),
-                                button -> MarketClientState.nextPage())
+                                button -> MarketClientState.nextPage(marketPageSize()))
                         .dimensions(pageStartX + pageGroupWidth - pageButtonWidth,
                                 pageButtonY, pageButtonWidth, 20).build());
             } else if (section == Section.ENTERPRISES && this.client != null
@@ -685,6 +685,20 @@ public final class EconGrowthScreen extends Screen {
         return Math.max(0, Math.min(11, (panelHeight() - 138 - 140 - 8) / 12));
     }
 
+    /** Keeps every catalog entry reachable even when the viewport reduces visible rows. */
+    private int marketPageSize() {
+        int metadataRows = 0;
+        boolean compactMarket = marketVisibleRows() < 7;
+        for (String line : MarketClientState.snapshot().split("\\n")) {
+            if (line.startsWith("DAILY_CONTRACT") || line.startsWith("MARKET_REPUTATION")
+                    || (!compactMarket && (line.startsWith("ТОВАРЫ И ЦЕНЫ")
+                    || line.startsWith("Бюджет рынка:")))) {
+                metadataRows++;
+            }
+        }
+        return Math.max(1, marketVisibleRows() - metadataRows);
+    }
+
     private boolean compactEnterpriseActions() {
         return panelWidth() < 480;
     }
@@ -831,8 +845,10 @@ public final class EconGrowthScreen extends Screen {
             java.util.List<String> goods = new java.util.ArrayList<>();
             for (String rawLine : lines) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
+                boolean compactMarket = marketVisibleRows() < 7;
                 if (rawLine.startsWith("DAILY_CONTRACT") || rawLine.startsWith("MARKET_REPUTATION")
-                        || rawLine.startsWith("ТОВАРЫ И ЦЕНЫ") || rawLine.startsWith("Бюджет рынка:")) {
+                        || (!compactMarket && (rawLine.startsWith("ТОВАРЫ И ЦЕНЫ")
+                        || rawLine.startsWith("Бюджет рынка:")))) {
                     metadata.add(rawLine);
                 } else if (!marketItemId(rawLine).isEmpty()) goods.add(rawLine);
             }
@@ -879,9 +895,10 @@ public final class EconGrowthScreen extends Screen {
                 }
                 row++;
             }
-            int page = MarketClientState.selectedPage();
-            int firstGood = page * 7;
-            for (int i = firstGood; i < Math.min(goods.size(), firstGood + 7)
+            int pageSize = Math.max(1, marketVisibleRows() - metadata.size());
+            int page = MarketClientState.selectedPage(pageSize);
+            int firstGood = page * pageSize;
+            for (int i = firstGood; i < Math.min(goods.size(), firstGood + pageSize)
                     && row < marketVisibleRows(); i++) {
                 String rawLine = goods.get(i);
                 String displayLine = marketDisplayLine(rawLine);
@@ -917,7 +934,7 @@ public final class EconGrowthScreen extends Screen {
                 row++;
             }
             context.drawTextWithShadow(this.textRenderer,
-                    Text.literal((page + 1) + " / " + MarketClientState.pageCount()),
+                    Text.literal((page + 1) + " / " + MarketClientState.pageCount(pageSize)),
                     this.width / 2 - 12, top + panelHeight() - 132, 0xFFE0B96C);
             if (goods.isEmpty()) {
                 context.drawTextWithShadow(this.textRenderer, Text.literal("Рынок загружается…"),
@@ -1147,14 +1164,17 @@ public final class EconGrowthScreen extends Screen {
             java.util.List<String> goods = new java.util.ArrayList<>();
             for (String rawLine : MarketClientState.snapshot().split("\\n")) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
+                boolean compactMarket = marketVisibleRows() < 7;
                 if (rawLine.startsWith("DAILY_CONTRACT") || rawLine.startsWith("MARKET_REPUTATION")
-                        || rawLine.startsWith("ТОВАРЫ И ЦЕНЫ") || rawLine.startsWith("Бюджет рынка:")) {
+                        || (!compactMarket && (rawLine.startsWith("ТОВАРЫ И ЦЕНЫ")
+                        || rawLine.startsWith("Бюджет рынка:")))) {
                     metadata.add(rawLine);
                 } else if (!marketItemId(rawLine).isEmpty()) goods.add(rawLine);
             }
             int row = metadata.size();
-            int firstGood = MarketClientState.selectedPage() * 7;
-            for (int i = firstGood; i < Math.min(goods.size(), firstGood + 7)
+            int pageSize = Math.max(1, marketVisibleRows() - metadata.size());
+            int firstGood = MarketClientState.selectedPage(pageSize) * pageSize;
+            for (int i = firstGood; i < Math.min(goods.size(), firstGood + pageSize)
                     && row < marketVisibleRows(); i++) {
                 String itemId = marketItemId(goods.get(i));
                 int y = lineY + row * 12;
