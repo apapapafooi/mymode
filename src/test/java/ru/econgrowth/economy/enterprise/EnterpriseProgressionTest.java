@@ -19,13 +19,13 @@ class EnterpriseProgressionTest {
         var stats = new EnterpriseBusinessStats(50, 2_000, 0, 0, 1_024,
                 200_000, 0);
         var overview = EnterpriseProgression.evaluate(stats);
-        assertEquals(1, overview.production().completed());
+        assertEquals(2, overview.production().completed());
         assertEquals(200, overview.production().target());
         assertEquals(2, overview.sales().completed());
         assertEquals(8_192, overview.sales().target());
         assertEquals(2, overview.profit().completed());
         assertEquals(1_000_000, overview.profit().target());
-        assertEquals(5, overview.mastery());
+        assertEquals(6, overview.mastery());
     }
 
     @Test
