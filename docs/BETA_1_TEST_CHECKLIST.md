@@ -126,6 +126,7 @@ Expected: economy state is stored in the overworld persistent state. No offline 
 - [ ] At a normal market viewport, upcoming event forecast rows are visible and do not break goods pagination.
 - [ ] At a normal market viewport, search filters by Russian product name and item ID without changing server-side prices or stock.
 - [ ] Market sorting cycles through Russian name, unit price (including fractional coin values), and demand limit; filtered pagination never opens an empty page.
+- [ ] If the selected market item is hidden by a search filter, the first visible result becomes selected so the Buy action never targets an invisible row.
 
 
 - [ ] Check the expanded centered panel at a wide GUI viewport; confirm it is visibly wider than the previous 440-pixel cap.
