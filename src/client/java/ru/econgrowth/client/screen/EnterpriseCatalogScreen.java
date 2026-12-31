@@ -50,12 +50,13 @@ final class EnterpriseCatalogScreen extends Screen {
         int left = (width - panelWidth) / 2 + 12;
         int available = panelWidth - 24;
         int cardWidth = (available - 8) / 2;
-        int rows = pageSize() / 2;
+        int panelHeight = Math.min(height - 12, 520);
+        int panelTop = (height - panelHeight) / 2;
         int start = page * pageSize();
         var options = EnterpriseClientState.catalog();
         for (int i = 0; i < pageSize() && start + i < options.size(); i++) {
             int x = left + (i % 2) * (cardWidth + 8);
-            int y = 62 + (i / 2) * 42;
+            int y = panelTop + 54 + (i / 2) * 42;
             if (mouseX >= x && mouseX <= x + cardWidth && mouseY >= y && mouseY <= y + 36) {
                 if (client != null && client.getNetworkHandler() != null) {
                     ClientPlayNetworking.send(new EnterprisePayloads.PurchaseRequest(options.get(start + i).id()));
