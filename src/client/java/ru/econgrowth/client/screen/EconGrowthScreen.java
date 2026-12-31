@@ -169,10 +169,18 @@ public final class EconGrowthScreen extends Screen {
                 int panelTop = (this.height - panelHeight()) / 2;
                 int actionGap = 6;
                 boolean compactActions = panelWidth() < 480;
-                addDrawableChild(themedButton(Text.literal("Автоматизация и логистика"),
+                int workspaceButtonWidth = panelHeight() < 500
+                        ? (panelWidth() - 56) / 2 : Math.min(210, panelWidth() - 48);
+                addDrawableChild(themedButton(Text.literal("Автоматизация"),
                                 button -> this.client.setScreen(new EnterpriseAutomationScreen()))
                         .dimensions(panelLeft + 24, panelTop + 86,
-                                Math.min(210, panelWidth() - 48), 20).build());
+                                workspaceButtonWidth, 20).build());
+                if (panelHeight() < 500) {
+                    addDrawableChild(themedButton(Text.literal("Каталог предприятий"),
+                                    button -> this.client.setScreen(new EnterpriseCatalogScreen()))
+                            .dimensions(panelLeft + 32 + workspaceButtonWidth, panelTop + 86,
+                                    workspaceButtonWidth, 20).build());
+                }
                 int actionWidth = compactActions ? (panelWidth() - 56 - actionGap) / 2 : 90;
                 int actionY = panelTop + panelHeight() - enterpriseActionOffset();
 
@@ -663,6 +671,7 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int enterpriseVisibleOptions() {
+        if (panelHeight() < 500) return 0;
         int actionY = panelHeight() - enterpriseActionOffset();
         int optionY = enterpriseOptionStartOffset();
         int rows = Math.max(0, (actionY - optionY - 24) / 23 + 1);
@@ -1131,7 +1140,7 @@ public final class EconGrowthScreen extends Screen {
                         left + 24, top + optionStart + 2, 0xA8BAC5);
             } else if (visibleOptions == 0 && panelHeight() >= 410) {
                 context.drawTextWithShadow(this.textRenderer,
-                        Text.literal("Увеличьте высоту окна для покупки предприятия."),
+                        Text.literal("Откройте отдельный каталог, чтобы купить предприятие на любом разрешении."),
                         left + 24, top + optionStart + 2, 0xA8BAC5);
             } else if (options.size() > visibleOptions) {
                 context.drawTextWithShadow(this.textRenderer,
