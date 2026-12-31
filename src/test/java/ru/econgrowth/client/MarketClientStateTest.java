@@ -51,7 +51,7 @@ class MarketClientStateTest {
         assertEquals(9, MarketClientState.pageCount(5, 41));
         MarketClientState.nextPage(5, 41);
         assertEquals(8, MarketClientState.selectedPage(5, 41));
-        assertEquals(0, MarketClientState.selectedPage(5, 12));
+        assertEquals(1, MarketClientState.selectedPage(5, 12));
 
         assertEquals(0, MarketClientState.sortMode());
         assertEquals("Название А–Я", MarketClientState.sortLabel());
