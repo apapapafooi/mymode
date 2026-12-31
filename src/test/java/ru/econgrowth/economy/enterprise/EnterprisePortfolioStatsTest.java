@@ -22,7 +22,7 @@ class EnterprisePortfolioStatsTest {
         assertEquals(1_400, portfolio.totalCostsUnits());
         assertEquals(3_000, portfolio.grossSalesUnits());
         assertEquals(140, portfolio.commissionUnits());
-        assertEquals(1_660, portfolio.netResultUnits());
+        assertEquals(1_460, portfolio.netResultUnits());
     }
 
     @Test
