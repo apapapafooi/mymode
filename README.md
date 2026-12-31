@@ -51,6 +51,7 @@ The shared market has finite per-good demand and a finite cash budget. Prices, a
 - Configurable automatic input procurement, spending caps, preferred internal suppliers, fallback routing and donor reserves.
 - Internal warehouse logistics that transfer real surplus between enterprises owned by the same player.
 - Configurable automatic surplus sales, per-good reserves, per-cycle limits and direct-sale tariffs.
+- A dedicated searchable, paginated warehouse workspace with manual deposit/withdraw, direct sale and inter-enterprise transfer actions.
 - Lifetime enterprise financial statistics and owner-wide empire progression.
 
 ### Empire progression benefits
