@@ -224,14 +224,16 @@ public final class EconGrowthScreen extends Screen {
                 // Advanced automation is hosted by EnterpriseAutomationScreen so
                 // the warehouse, catalog and primary actions never overlap.
                 int catalogPageSize = Math.max(1, enterpriseVisibleOptions());
-                int catalogPagerY = panelTop + enterpriseOptionStartOffset() - 20;
-                int catalogPagerX = panelLeft + panelWidth() - 70;
-                addDrawableChild(themedButton(Text.literal("‹"),
-                                button -> EnterpriseClientState.previousCatalogPage(catalogPageSize))
-                        .dimensions(catalogPagerX, catalogPagerY, 24, 18).build());
-                addDrawableChild(themedButton(Text.literal("›"),
-                                button -> EnterpriseClientState.nextCatalogPage(catalogPageSize))
-                        .dimensions(catalogPagerX + 28, catalogPagerY, 24, 18).build());
+                if (enterpriseVisibleOptions() > 0) {
+                    int catalogPagerY = panelTop + enterpriseOptionStartOffset() - 20;
+                    int catalogPagerX = panelLeft + panelWidth() - 70;
+                    addDrawableChild(themedButton(Text.literal("‹"),
+                                    button -> EnterpriseClientState.previousCatalogPage(catalogPageSize))
+                            .dimensions(catalogPagerX, catalogPagerY, 24, 18).build());
+                    addDrawableChild(themedButton(Text.literal("›"),
+                                    button -> EnterpriseClientState.nextCatalogPage(catalogPageSize))
+                            .dimensions(catalogPagerX + 28, catalogPagerY, 24, 18).build());
+                }
 
                 if (panelHeight() >= 300) {
                     addDrawableChild(themedButton(Text.literal("Продать со склада"),
