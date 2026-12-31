@@ -23,6 +23,16 @@ class EmpireBenefitsTest {
     }
 
     @Test
+    void empireScaleReducesAutomaticProcurementCommission() {
+        var starter = EnterprisePortfolioStats.from(List.of());
+        var growing = new EnterprisePortfolioStats(3, 100, 0, 0, 0, 0, 1_000_000, 0);
+        var mature = new EnterprisePortfolioStats(10, 2_000, 0, 0, 0, 0, 100_000_000, 0);
+        assertEquals(250, EmpireBenefits.procurementCommissionBasisPoints(starter));
+        assertEquals(190, EmpireBenefits.procurementCommissionBasisPoints(growing));
+        assertEquals(150, EmpireBenefits.procurementCommissionBasisPoints(mature));
+    }
+
+    @Test
     void discountIsCappedAndNeverRaisesCost() {
         var portfolio = new EnterprisePortfolioStats(10, 2_000, 0, 0, 0, 0, 100_000_000, 0);
         assertEquals(500, EmpireBenefits.operatingCostDiscountBasisPoints(portfolio));
