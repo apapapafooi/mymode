@@ -1333,6 +1333,11 @@ public final class EconGrowthScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // Give real widgets first refusal. Custom market/warehouse/catalog hit tests
+        // must never steal a click from an overlapping button or text field.
+        if (super.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
         if (button == 0 && section == Section.MARKET) {
             int left = (this.width - panelWidth()) / 2;
             int top = (this.height - panelHeight()) / 2;
@@ -1429,7 +1434,7 @@ public final class EconGrowthScreen extends Screen {
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return false;
     }
 
     @Override
