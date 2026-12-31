@@ -22,7 +22,7 @@ class EmpireProgressionTest {
         assertEquals(2, overview.expansion().completed());
         assertEquals(2, overview.operations().completed());
         assertEquals(2, overview.turnover().completed());
-        assertEquals("Магнат", overview.title());
+        assertEquals("Промышленник", overview.title());
     }
 
     @Test
