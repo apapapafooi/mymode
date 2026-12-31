@@ -25,7 +25,19 @@ final class EnterpriseSnapshotFormatter {
             return "Пока нет предприятий.\nПриобретённые предприятия появятся здесь.";
         }
 
-        StringBuilder text = new StringBuilder("ВАШИ ПРЕДПРИЯТИЯ\n");
+        var portfolio = ru.econgrowth.economy.enterprise.EnterprisePortfolioStats.from(
+                enterprises.stream().map(enterprise ->
+                        economy.enterpriseBusinessStats(ownerId, enterprise.id())).toList());
+        StringBuilder text = new StringBuilder("ВАША ЭКОНОМИЧЕСКАЯ ИМПЕРИЯ\\n")
+                .append("Предприятий: ").append(portfolio.enterpriseCount())
+                .append(" • циклов: ").append(portfolio.completedCycles())
+                .append(" • произведено: ").append(portfolio.producedItems())
+                .append(" • продано: ").append(portfolio.soldItems())
+                .append("\\nВыручка: ").append(formatMoney(portfolio.grossSalesUnits()))
+                .append(" • комиссии: ").append(formatMoney(portfolio.commissionUnits()))
+                .append("\\nЗатраты: ").append(formatMoney(portfolio.totalCostsUnits()))
+                .append(" • чистый результат: ").append(formatSignedMoney(portfolio.netResultUnits()))
+                .append("\\n\\nВАШИ ПРЕДПРИЯТИЯ\\n");
         for (EnterpriseState.Snapshot enterprise : enterprises) {
             StringBuilder block = new StringBuilder();
             block.append("\n").append(displayName(enterprise.definitionId()))
