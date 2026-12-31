@@ -73,7 +73,7 @@ final class EnterpriseSnapshotFormatter {
                 .append(" • чистый результат: ").append(formatSignedMoney(portfolio.netResultUnits()))
                 .append("\n\nВАШИ ПРЕДПРИЯТИЯ\n");
         if (selectedEnterpriseId != null) {
-            text.append("SELECTED_DETAIL\\ttrue\\n");
+            text.append("SELECTED_DETAIL\ttrue\n");
         }
         for (EnterpriseState.Snapshot enterprise : enterprises) {
             StringBuilder block = new StringBuilder();
