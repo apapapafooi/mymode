@@ -138,6 +138,7 @@ final class EnterpriseSnapshotFormatter {
                     block.append(procurementReason(event.stop()));
                 }
             }
+            appendRecipeSummary(block, enterprise);
             block.append("\nСтатус: ").append(status(enterprise))
                     .append("\nЦикл: ");
             if (enterprise.status() == EnterpriseState.Status.RUNNING) {
@@ -187,6 +188,39 @@ final class EnterpriseSnapshotFormatter {
             text.append(block);
         }
         return text.toString();
+    }
+
+
+    /**
+     * Adds a compact, localized recipe preview to the owner-only enterprise snapshot.
+     * The preview is presentation data only; production continues to resolve recipes
+     * on the server from the authoritative catalog.
+     */
+    private static void appendRecipeSummary(StringBuilder block, EnterpriseState.Snapshot enterprise) {
+        var profile = ru.econgrowth.economy.enterprise.EnterpriseRecipeCatalog.global()
+                .find(enterprise.definitionId());
+        if (profile.isEmpty()) return;
+        var recipe = profile.get().recipe();
+        StringBuilder inputs = new StringBuilder();
+        for (var ingredient : recipe.inputs()) {
+            if (!inputs.isEmpty()) inputs.append(", ");
+            ItemStack item = ingredient.prototype();
+            inputs.append(item.getName().getString()).append(" ×").append(ingredient.quantity());
+            if (inputs.length() > 150) {
+                inputs.append("…");
+                break;
+            }
+        }
+        StringBuilder outputs = new StringBuilder();
+        for (ItemStack item : recipe.outputs()) {
+            if (!outputs.isEmpty()) outputs.append(", ");
+            outputs.append(item.getName().getString()).append(" ×").append(item.getCount());
+            if (outputs.length() > 100) {
+                outputs.append("…");
+                break;
+            }
+        }
+        block.append("\\nRECIPE\\t").append(inputs).append((char) 9).append(outputs);
     }
 
     private static String trackProgress(
