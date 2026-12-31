@@ -18,7 +18,7 @@ public final class EnterpriseClientState {
 
     public static void update(String value) {
         snapshot = value == null ? "" : value;
-        selectedDetailOnly = snapshot.contains("SELECTED_DETAIL\\ttrue");
+        selectedDetailOnly = snapshot.contains("SELECTED_DETAIL\ttrue");
     }
 
     public static void updateOwnedIndex(String encoded) {
