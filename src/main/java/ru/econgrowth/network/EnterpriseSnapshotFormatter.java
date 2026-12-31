@@ -81,6 +81,12 @@ final class EnterpriseSnapshotFormatter {
                     .append(" • маржа ")
                     .append(String.format(java.util.Locale.ROOT, "%+.2f%%",
                             businessStats.netMarginBasisPoints() / 100.0));
+            var progression = ru.econgrowth.economy.enterprise.EnterpriseProgression.evaluate(businessStats);
+            block.append("\nРАЗВИТИЕ ПРЕДПРИЯТИЯ")
+                    .append("\nМастерство: ").append(progression.mastery()).append("/12")
+                    .append("\nПроизводство: ").append(trackProgress(progression.production()))
+                    .append("\nПродажи: ").append(trackProgress(progression.sales()))
+                    .append("\nПрибыль: ").append(trackProgress(progression.profit()));
             block.append("\nРекомендация: ")
                     .append(operatingAdvice(enterprise, businessStats));
             block.append("\nBUSINESS_SUMMARY").append((char) 9)
@@ -148,6 +154,12 @@ final class EnterpriseSnapshotFormatter {
             text.append(block);
         }
         return text.toString();
+    }
+
+    private static String trackProgress(
+            ru.econgrowth.economy.enterprise.EnterpriseProgression.Track track) {
+        return track.completed() + "/" + track.total() + " этапов • "
+                + track.percent() + "% • до цели " + track.remaining();
     }
 
     private static void appendWarehouse(StringBuilder text, EnterpriseWarehouse warehouse) {
