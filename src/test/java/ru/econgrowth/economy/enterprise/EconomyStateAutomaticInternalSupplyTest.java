@@ -186,6 +186,44 @@ class EconomyStateAutomaticInternalSupplyTest {
         assertEquals(2, bakery.count(new ItemStack(Items.WHEAT)));
     }
 
+    @Test
+    void fallbackPrefersLargestAvailableSurplusAfterPreferredSupplierPriority() {
+        EconomyState economy = new EconomyState();
+        UUID owner = UUID.randomUUID();
+        UUID smallFarmId = UUID.fromString("00000000-0000-0000-0000-000000000121");
+        UUID largeFarmId = UUID.fromString("00000000-0000-0000-0000-000000000122");
+        UUID bakeryId = UUID.fromString("00000000-0000-0000-0000-000000000123");
+        economy.addEnterprise(new EnterpriseState(
+                smallFarmId, owner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        economy.addEnterprise(new EnterpriseState(
+                largeFarmId, owner, "econgrowth:farm", 1, 12_000, 10_000, 0));
+        economy.addEnterprise(new EnterpriseState(
+                bakeryId, owner, "econgrowth:bakery", 1, 12_000, 10_000, 0));
+        assertTrue(economy.installEnterpriseWarehouse(owner, smallFarmId, 4));
+        assertTrue(economy.installEnterpriseWarehouse(owner, largeFarmId, 4));
+        assertTrue(economy.installEnterpriseWarehouse(owner, bakeryId, 4));
+        assertTrue(economy.setProcurementSettings(owner, bakeryId,
+                new EnterpriseProcurementSettings(false, true, Money.ZERO, 1)));
+        var small = economy.enterpriseWarehouse(owner, smallFarmId).orElseThrow();
+        var large = economy.enterpriseWarehouse(owner, largeFarmId).orElseThrow();
+        var bakery = economy.enterpriseWarehouse(owner, bakeryId).orElseThrow();
+        small.insert(new ItemStack(Items.WHEAT, 3));
+        large.insert(new ItemStack(Items.WHEAT, 12));
+
+        var result = economy.transferRecipeInputsFromOwnedEnterprises(owner, bakeryId,
+                new EnterpriseRecipe("econgrowth:test_bread",
+                        List.of(new EnterpriseRecipe.Ingredient(new ItemStack(Items.WHEAT), 3)),
+                        List.of(new ItemStack(Items.BREAD))));
+
+        assertEquals(EconomyState.EnterpriseInternalSupplyStatus.TRANSFERRED, result.status());
+        assertEquals(1, result.sourceEnterprises());
+        assertEquals(3, small.count(new ItemStack(Items.WHEAT)),
+                "Smaller fallback stock should remain available for other destinations");
+        assertEquals(9, large.count(new ItemStack(Items.WHEAT)),
+                "The best-stocked fallback supplier should satisfy the transfer");
+        assertEquals(3, bakery.count(new ItemStack(Items.WHEAT)));
+    }
+
     @AfterEach
     void clearRecipeCatalog() {
         EnterpriseRecipeCatalog.global().clear();
