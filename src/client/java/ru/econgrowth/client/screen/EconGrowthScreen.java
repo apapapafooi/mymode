@@ -1075,8 +1075,17 @@ public final class EconGrowthScreen extends Screen {
                         Text.literal(this.textRenderer.trimToWidth(efficiencyLine, width - 58)),
                         left + 27, ledgerY + 24, 0xFFE7C879);
             }
+            if (panelHeight() >= 430) {
+                for (String rawLine : lines) {
+                    if (!rawLine.startsWith("Рекомендация:")) continue;
+                    context.drawTextWithShadow(this.textRenderer,
+                            Text.literal(this.textRenderer.trimToWidth(rawLine, width - 58)),
+                            left + 27, top + 278, 0xFFB8C8D1);
+                    break;
+                }
+            }
 
-            drawWarehouseGrid(context, lines, left + 24, top + 273, width - 48,
+            drawWarehouseGrid(context, lines, left + 24, top + 286, width - 48,
                     panelHeight() < 430 ? 0 : 12);
             int optionStart = enterpriseOptionStartOffset();
             context.drawTextWithShadow(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
@@ -1276,7 +1285,7 @@ public final class EconGrowthScreen extends Screen {
             int availableWidth = panelWidth - 48;
             int cellWidth = Math.min(28, Math.max(22, (availableWidth - (columns - 1) * 4) / columns));
             int gridX = left + 24;
-            int gridY = top + 273 + 13;
+            int gridY = top + 286 + 13;
             for (String line : EnterpriseClientState.selectedSnapshot().split("\\n")) {
                 String[] fields = line.split("\\t");
                 if (fields.length != 4 || !fields[0].equals("WAREHOUSE_SLOT")) continue;
