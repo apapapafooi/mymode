@@ -40,6 +40,9 @@ final class EnterpriseSnapshotFormatter {
                 .append("\nКомиссия автозакупки: ")
                 .append(ru.econgrowth.economy.enterprise.EmpireBenefits
                         .procurementCommissionBasisPoints(portfolio) / 100.0).append("%")
+                .append("\nДоп. пропускная способность автопродажи: +")
+                .append(ru.econgrowth.economy.enterprise.EmpireBenefits
+                        .automaticSaleCapacityBonus(portfolio)).append(" предметов/цикл")
                 .append("\nПредприятий: ").append(portfolio.enterpriseCount())
                 .append(" • циклов: ").append(portfolio.completedCycles())
                 .append(" • произведено: ").append(portfolio.producedItems())
