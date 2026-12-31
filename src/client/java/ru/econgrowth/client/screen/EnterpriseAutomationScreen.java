@@ -34,7 +34,9 @@ final class EnterpriseAutomationScreen extends Screen {
 
         int panelWidth = Math.min(520, width - 24);
         int left = (width - panelWidth) / 2 + 12;
-        int top = (height - Math.min(250, height - 16)) / 2 + 54;
+        int panelHeight = Math.min(250, height - 16);
+        int panelTop = (height - panelHeight) / 2;
+        int top = panelTop + 48;
         int available = panelWidth - 24;
         int half = Math.max(72, (available - 6) / 2);
 
@@ -94,17 +96,18 @@ final class EnterpriseAutomationScreen extends Screen {
                 b -> sendAutoSale(autoSale.enabled())));
 
         var tariff = EnterpriseClientState.selectedSaleTariff();
+        int halfControl = Math.max(72, (available - 6) / 2);
         addDrawableChild(button("Тариф: " + tariff.displayName() + " • " + tariff.feeBasisPoints() / 100.0 + "%",
-                left, top + 175, available, 20,
+                left, top + 175, halfControl, 20,
                 b -> sendTariff(nextTariffId(tariff.id()))));
 
         addDrawableChild(button("Специализация: " +
                         EnterpriseClientState.specializationLabel(EnterpriseClientState.selectedSpecializationId()),
-                left, top + 200, available, 20,
+                left + halfControl + 6, top + 175, halfControl, 20,
                 b -> sendSpecialization(EnterpriseClientState.nextSpecializationId())));
 
-        addDrawableChild(button("← Назад к предприятиям",
-                width / 2 - 90, height - 30, 180, 20,
+        addDrawableChild(button("← Назад",
+                width / 2 - 52, panelTop + 8, 104, 20,
                 b -> client.setScreen(EconGrowthScreen.enterprisesScreen())));
     }
 
