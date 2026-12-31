@@ -72,11 +72,18 @@ final class EnterpriseWarehouseScreen extends Screen {
         int bottomY = panelTop + panelHeight - 24;
         int buttonGap = 5;
         int actionWidth = (innerWidth - buttonGap * 3) / 4;
-        int pagerWidth = Math.min(64, (innerWidth - buttonGap) / 2);
+        int pagerWidth = Math.min(56, (innerWidth - buttonGap * 2) / 4);
+        int destinationWidth = innerWidth - pagerWidth * 2 - buttonGap * 2;
         addDrawableChild(button("‹", innerLeft, bottomY - 48, pagerWidth, 20,
                 b -> page = Math.max(0, page - 1)));
         addDrawableChild(button("›", innerLeft + pagerWidth + buttonGap, bottomY - 48,
                 pagerWidth, 20, b -> page = Math.min(pageCount() - 1, page + 1)));
+        addDrawableChild(button(destinationLabel(), innerLeft + (pagerWidth + buttonGap) * 2,
+                bottomY - 48, destinationWidth, 20,
+                b -> {
+                    EnterpriseClientState.cycleLogisticsDestination();
+                    b.setMessage(Text.literal(destinationLabel()));
+                }));
         addDrawableChild(button("Забрать", innerLeft, bottomY - 24, actionWidth, 20,
                 b -> withdrawSelected()));
         addDrawableChild(button("Продать", innerLeft + actionWidth + buttonGap,
@@ -213,10 +220,15 @@ final class EnterpriseWarehouseScreen extends Screen {
         send(new EnterprisePayloads.WarehouseTransferRequest(id(), itemId, quantity, true));
     }
 
+    private String destinationLabel() {
+        int number = EnterpriseClientState.logisticsDestinationNumber();
+        return number == 0 ? "Кому: нет" : "Получатель: " + number;
+    }
+
     private void transferSelected() {
         WarehouseSlot slot = selectedSlot();
         if (slot == null) { notice("Выбери предмет на складе."); return; }
-        Optional<UUID> destination = EnterpriseClientState.nextEnterpriseId();
+        Optional<UUID> destination = EnterpriseClientState.logisticsDestinationId();
         if (destination.isEmpty()) { notice("Для логистики нужны минимум два предприятия."); return; }
         int quantity = requestedQuantity(1);
         if (quantity < 1) { notice("Укажи количество от 1 до 1000000."); return; }
