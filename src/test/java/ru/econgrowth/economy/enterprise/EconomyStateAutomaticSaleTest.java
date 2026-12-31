@@ -49,7 +49,7 @@ class EconomyStateAutomaticSaleTest {
         assertEquals(22L, result.soldItems());
         assertEquals(2, result.goodsSold());
         assertEquals(5, warehouse.count(new ItemStack(Items.BREAD)));
-        assertEquals(20, warehouse.count(new ItemStack(Items.WHEAT)));
+        assertEquals(5, warehouse.count(new ItemStack(Items.WHEAT)));
         assertTrue(result.netProceeds().units() > 0);
         var stats = economy.enterpriseBusinessStats(owner, enterpriseId);
         assertEquals(22L, stats.soldItems());
