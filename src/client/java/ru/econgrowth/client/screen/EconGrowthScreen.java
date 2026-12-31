@@ -1297,10 +1297,15 @@ public final class EconGrowthScreen extends Screen {
     private static long marketNumber(String displayLine, int column) {
         String[] fields = displayLine.split("  ·  ", 4);
         if (fields.length <= column) return 0L;
-        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("\\d+").matcher(fields[column]);
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("[0-9]+(?:[.,][0-9]+)?")
+                .matcher(fields[column]);
         if (!matcher.find()) return 0L;
-        try { return Long.parseLong(matcher.group()); }
-        catch (NumberFormatException ignored) { return 0L; }
+        try {
+            java.math.BigDecimal value = new java.math.BigDecimal(matcher.group().replace(',', '.'));
+            return column == 1 ? value.movePointRight(2).longValue() : value.longValue();
+        } catch (NumberFormatException ignored) {
+            return 0L;
+        }
     }
 
     private static String marketItemId(String line) {
