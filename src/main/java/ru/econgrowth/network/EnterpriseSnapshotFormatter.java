@@ -46,7 +46,7 @@ final class EnterpriseSnapshotFormatter {
                 .append("\nБонус внутренней логистики: до ")
                 .append(ru.econgrowth.economy.enterprise.EmpireBenefits
                         .effectiveInternalSupplyTargetCycles(1, portfolio))
-                .append(" дополнительных циклов запаса")
+                .append(" циклов запаса")
                 .append("\nПредприятий: ").append(portfolio.enterpriseCount())
                 .append(" • циклов: ").append(portfolio.completedCycles())
                 .append(" • произведено: ").append(portfolio.producedItems())
