@@ -20,9 +20,22 @@ public final class EnterpriseNetworking {
         }
     }
 
+    private static void sendOwnedIndex(net.minecraft.server.network.ServerPlayerEntity player,
+                                       EconomyState economy) {
+        String entries = economy.enterprisesOf(player.getUuid()).stream()
+                .map(enterprise -> enterprise.id().toString())
+                .collect(java.util.stream.Collectors.joining("\\n"));
+        ServerPlayNetworking.send(player, new EnterprisePayloads.OwnedEnterpriseIndexSnapshot(entries));
+    }
+
     public static void register() {
         PayloadTypeRegistry.playC2S().register(
                 EnterprisePayloads.RequestSnapshot.ID, EnterprisePayloads.RequestSnapshot.CODEC);
+        PayloadTypeRegistry.playC2S().register(
+                EnterprisePayloads.SelectedSnapshotRequest.ID, EnterprisePayloads.SelectedSnapshotRequest.CODEC);
+        PayloadTypeRegistry.playS2C().register(
+                EnterprisePayloads.OwnedEnterpriseIndexSnapshot.ID,
+                EnterprisePayloads.OwnedEnterpriseIndexSnapshot.CODEC);
         PayloadTypeRegistry.playS2C().register(
                 EnterprisePayloads.Snapshot.ID, EnterprisePayloads.Snapshot.CODEC);
         PayloadTypeRegistry.playC2S().register(
@@ -169,6 +182,7 @@ public final class EnterpriseNetworking {
                 (payload, context) -> {
                     var player = context.player();
                     EconomyState economy = EconomyState.get(player.getServer());
+                    sendOwnedIndex(player, economy);
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
                             EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getServer().getOverworld().getTime())));
                     StringBuilder catalog = new StringBuilder();
@@ -191,6 +205,23 @@ public final class EnterpriseNetworking {
                     ServerPlayNetworking.send(player,
                             new EnterprisePayloads.CatalogSnapshot(catalog.toString()));
                 });
+        ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.SelectedSnapshotRequest.ID,
+                (payload, context) -> {
+                    var player = context.player();
+                    var enterpriseId = parseUuid(payload.enterpriseId());
+                    if (enterpriseId == null) return;
+                    EconomyState economy = EconomyState.get(player.getServer());
+                    boolean owned = economy.enterprisesOf(player.getUuid()).stream()
+                            .anyMatch(enterprise -> enterprise.id().equals(enterpriseId));
+                    if (!owned) {
+                        player.sendMessage(net.minecraft.text.Text.literal(
+                                "Предприятие не найдено или принадлежит другому игроку."), false);
+                        return;
+                    }
+                    ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
+                            EnterpriseSnapshotFormatter.formatSelected(economy, player.getUuid(),
+                                    player.getServer().getOverworld().getTime(), enterpriseId)));
+                });
         ServerPlayNetworking.registerGlobalReceiver(EnterprisePayloads.PurchaseRequest.ID,
                 (payload, context) -> {
                     var player = context.player();
@@ -208,6 +239,7 @@ public final class EnterpriseNetworking {
                     };
                     player.sendMessage(net.minecraft.text.Text.translatable(
                             messageKey, payload.definitionId()), false);
+                    sendOwnedIndex(player, economy);
                     ServerPlayNetworking.send(player, new EnterprisePayloads.Snapshot(
                             EnterpriseSnapshotFormatter.format(economy, player.getUuid(), player.getServer().getOverworld().getTime())));
                 });
