@@ -178,7 +178,7 @@ public final class EconGrowthScreen extends Screen {
                         button -> transferSelectedGoodsToNextEnterprise())
                         .dimensions(logisticsX, logisticsY, logisticsWidth, 20).build());
 
-                if (panelHeight() >= 500) {
+                if (panelHeight() >= 430) {
                 var procurement = EnterpriseClientState.selectedProcurement();
                 int procurementY = panelTop + 286;
                 int procurementStart = panelLeft + 24;
