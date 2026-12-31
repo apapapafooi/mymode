@@ -1144,7 +1144,7 @@ public final class EconGrowthScreen extends Screen {
                         left + 24, top + optionStart + 2, 0xA8BAC5);
             } else if (options.size() > visibleOptions) {
                 context.drawTextWithShadow(this.textRenderer,
-                        Text.literal("Увеличьте высоту окна для остальных вариантов."),
+                        Text.literal("Переключайте страницы стрелками для остальных вариантов."),
                         left + 24, top + optionStart + 2 + Math.min(2, visibleOptions / 2) * 23 + 20,
                         0xFF879AA6);
             }
