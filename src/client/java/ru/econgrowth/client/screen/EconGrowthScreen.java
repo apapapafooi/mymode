@@ -1014,7 +1014,7 @@ public final class EconGrowthScreen extends Screen {
             }
             if (progressPercent >= 0) {
                 int barX = left + 25;
-                int barY = top + 211;
+                int barY = top + 215;
                 int barWidth = width - 50;
                 context.fill(barX, barY, barX + barWidth, barY + 5, 0xFF263640);
                 context.fill(barX, barY, barX + barWidth * Math.min(100, progressPercent) / 100,
