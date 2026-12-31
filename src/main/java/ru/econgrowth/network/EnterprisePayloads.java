@@ -29,7 +29,7 @@ public final class EnterprisePayloads {
                 PacketCodec.tuple(PacketCodecs.STRING, Snapshot::text, Snapshot::new);
 
         public Snapshot {
-            if (text == null || text.length() > 8192) {
+            if (text == null || text.length() > 30_000) {
                 throw new IllegalArgumentException("Invalid enterprise snapshot text");
             }
         }
