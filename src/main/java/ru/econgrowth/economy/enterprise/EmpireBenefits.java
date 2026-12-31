@@ -18,6 +18,24 @@ public final class EmpireBenefits {
     }
 
     /**
+     * Each completed empire level adds sixteen items to the configured
+     * automatic-sale throughput allowance, up to 192 bonus items per cycle.
+     * The configured limit remains a floor; empire progression never reduces it.
+     */
+    public static long automaticSaleCapacityBonus(EnterprisePortfolioStats portfolio) {
+        if (portfolio == null) throw new NullPointerException("portfolio");
+        int level = EmpireProgression.evaluate(portfolio).level();
+        return Math.min(192L, Math.max(0, level - 1) * 16L);
+    }
+
+    public static long effectiveAutomaticSaleLimit(
+            int configuredLimit, EnterprisePortfolioStats portfolio) {
+        if (configuredLimit <= 0) throw new IllegalArgumentException("configuredLimit must be positive");
+        return Math.min(1_000_000L,
+                (long) configuredLimit + automaticSaleCapacityBonus(portfolio));
+    }
+
+    /**
      * Empire purchasing scale lowers the automatic-procurement commission.
      * The rate starts at 2.5%, falls by 0.1 percentage point per level,
      * and bottoms out at 1.5%; the minimum transaction fee remains unchanged.
