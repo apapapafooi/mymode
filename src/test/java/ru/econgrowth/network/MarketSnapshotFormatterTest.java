@@ -75,7 +75,7 @@ class MarketSnapshotFormatterTest {
 
         assertEquals(42, catalog.size());
         for (var good : catalog.all()) {
-            assertTrue(result.contains(good.id() + "\\t" + good.itemId()),
+            assertTrue(result.contains(good.id() + "\t" + good.itemId()),
                     "Missing selectable market item " + good.id());
         }
         assertTrue(result.contains("Сырая курятина"));
