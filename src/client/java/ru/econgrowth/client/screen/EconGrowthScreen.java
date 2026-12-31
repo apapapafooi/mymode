@@ -63,7 +63,9 @@ public final class EconGrowthScreen extends Screen {
                     availableWidth - recipientWidth - amountWidth - bankGap * 2);
             int bankGroupWidth = recipientWidth + amountWidth + transferWidth + bankGap * 2;
             int bankStart = this.width / 2 - bankGroupWidth / 2;
-            int bankY = this.height / 2 + 44;
+            int bankY = panelHeight() < 300
+                    ? (this.height - panelHeight()) / 2 + panelHeight() - 52
+                    : this.height / 2 + 44;
 
             recipientField = new TextFieldWidget(this.textRenderer, bankStart,
                     bankY, recipientWidth, 20, Text.literal("Получатель"));
@@ -882,9 +884,11 @@ public final class EconGrowthScreen extends Screen {
                     left + 28, top + 132, 0xFFE7C879);
             context.drawTextWithShadow(this.textRenderer, Text.literal(BankClientState.message()),
                     left + 24, top + 154, 0xB8C8D1);
-            context.drawTextWithShadow(this.textRenderer,
-                    Text.literal("Переводы доступны игрокам, находящимся на сервере."),
-                    left + 24, top + 174, 0xA8BAC5);
+            if (panelHeight() >= 300) {
+                context.drawTextWithShadow(this.textRenderer,
+                        Text.literal("Переводы доступны игрокам, находящимся на сервере."),
+                        left + 24, top + 174, 0xA8BAC5);
+            }
         } else if (section == Section.MARKET) {
             String[] lines = MarketClientState.snapshot().split("\\n");
             int lineY = top + (panelHeight() < 300 ? 92 : 140);
