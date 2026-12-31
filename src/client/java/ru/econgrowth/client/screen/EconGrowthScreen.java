@@ -1085,7 +1085,7 @@ public final class EconGrowthScreen extends Screen {
                         Text.literal(this.textRenderer.trimToWidth(efficiencyLine, width - 58)),
                         left + 27, ledgerY + 24, 0xFFE7C879);
             }
-            if (panelHeight() >= 430) {
+            if (panelHeight() >= 500) {
                 for (String rawLine : lines) {
                     if (!rawLine.startsWith("Рекомендация:")) continue;
                     context.drawTextWithShadow(this.textRenderer,
