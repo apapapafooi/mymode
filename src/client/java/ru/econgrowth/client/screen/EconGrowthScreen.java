@@ -690,10 +690,14 @@ public final class EconGrowthScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Keep the 3D world crisp and bright; no blurred world background is rendered.
-        context.fill(0, 0, this.width, this.height, 0x18000000);
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Match vanilla HandledScreen: darken the world without applying menu blur.
+        // Do not call super.renderBackground(), because Screen applies the blur there.
+        this.renderDarkening(context);
+    }
 
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         int panelWidth = panelWidth();
         int panelHeight = panelHeight();
         int left = (this.width - panelWidth) / 2;
