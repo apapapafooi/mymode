@@ -24,7 +24,7 @@ import net.minecraft.util.Identifier;
  * Economic values and operations are not fabricated or mutated on the client.
  */
 public final class EconGrowthScreen extends Screen {
-    private static final String BUILD_TAG = "eg-auto-sale-1";
+    private static final String BUILD_TAG = "2.0-rc";
 
     private final Section section;
     private TextFieldWidget recipientField;
@@ -115,6 +115,17 @@ public final class EconGrowthScreen extends Screen {
                 addDrawableChild(themedButton(Text.literal("Выполнить ежедневный контракт"),
                                 button -> fulfillDailyContract())
                         .dimensions(marketStart, marketControlY + 48, marketGroupWidth, 20).build());
+                int pageButtonY = marketControlY - 24;
+                int pageButtonWidth = 72;
+                int pageGroupWidth = pageButtonWidth * 2 + 96;
+                int pageStartX = this.width / 2 - pageGroupWidth / 2;
+                addDrawableChild(themedButton(Text.literal("◀ Назад"),
+                                button -> MarketClientState.previousPage())
+                        .dimensions(pageStartX, pageButtonY, pageButtonWidth, 20).build());
+                addDrawableChild(themedButton(Text.literal("Вперёд ▶"),
+                                button -> MarketClientState.nextPage())
+                        .dimensions(pageStartX + pageGroupWidth - pageButtonWidth,
+                                pageButtonY, pageButtonWidth, 20).build());
             } else if (section == Section.ENTERPRISES && this.client != null
                     && this.client.getNetworkHandler() != null) {
                 EnterpriseClientState.reset();
@@ -671,7 +682,7 @@ public final class EconGrowthScreen extends Screen {
 
     private int marketVisibleRows() {
         // Zero rows is preferable to drawing/selecting goods underneath the fixed controls.
-        return Math.max(0, Math.min(10, (panelHeight() - 112 - 140 - 8) / 12));
+        return Math.max(0, Math.min(11, (panelHeight() - 138 - 140 - 8) / 12));
     }
 
     private boolean compactEnterpriseActions() {
@@ -814,31 +825,26 @@ public final class EconGrowthScreen extends Screen {
                     Text.literal("Переводы доступны игрокам, находящимся на сервере."),
                     left + 24, top + 174, 0xA8BAC5);
         } else if (section == Section.MARKET) {
-            String[] lines = MarketClientState.snapshot().split("\n");
+            String[] lines = MarketClientState.snapshot().split("\\n");
             int lineY = top + 140;
-            int row = 0;
-            if (marketVisibleRows() == 0) {
-                context.drawTextWithShadow(this.textRenderer, Text.literal("Увеличьте высоту окна, чтобы увидеть товары."),
-                        left + 24, top + 140, 0xFFB8C8D1);
-            }
+            java.util.List<String> metadata = new java.util.ArrayList<>();
+            java.util.List<String> goods = new java.util.ArrayList<>();
             for (String rawLine : lines) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
+                if (rawLine.startsWith("DAILY_CONTRACT") || rawLine.startsWith("MARKET_REPUTATION")
+                        || rawLine.startsWith("ТОВАРЫ И ЦЕНЫ") || rawLine.startsWith("Бюджет рынка:")) {
+                    metadata.add(rawLine);
+                } else if (!marketItemId(rawLine).isEmpty()) goods.add(rawLine);
+            }
+            int row = 0;
+            for (String rawLine : metadata) {
+                if (row >= marketVisibleRows()) break;
+                int y = lineY + row * 12;
                 boolean contract = rawLine.startsWith("DAILY_CONTRACT");
                 boolean reputation = rawLine.startsWith("MARKET_REPUTATION");
                 boolean heading = rawLine.startsWith("ТОВАРЫ И ЦЕНЫ");
-                boolean budget = rawLine.startsWith("Бюджет рынка:");
-                String itemId = marketItemId(rawLine);
-                if (!contract && !reputation && !heading && !budget && itemId.isEmpty()) continue;
-                if (row >= marketVisibleRows()) break;
-                int y = lineY + row * 12;
-                boolean selected = !itemId.isEmpty()
-                        && itemId.equals(MarketClientState.selectedGoodItemId());
-                int rowColor = heading ? 0xE83A4B52
-                        : selected ? 0xD94A5960 : (row % 2 == 0 ? 0xA91A2A35 : 0x8F13212B);
-                context.fill(left + 20, y - 2, left + width - 20, y + 11, rowColor);
-                if (selected) {
-                    context.drawBorder(left + 20, y - 2, width - 40, 13, 0xFFE0B96C);
-                }
+                context.fill(left + 20, y - 2, left + width - 20, y + 11,
+                        heading ? 0xE83A4B52 : (row % 2 == 0 ? 0xA91A2A35 : 0x8F13212B));
                 if (contract) {
                     String[] fields = rawLine.split("\\t");
                     String text = fields.length >= 6
@@ -866,38 +872,57 @@ public final class EconGrowthScreen extends Screen {
                     context.drawTextWithShadow(this.textRenderer,
                             Text.literal(this.textRenderer.trimToWidth(text, width - 56)),
                             left + 28, y, 0xFF9CC8A5);
-                } else if (heading) {
-                    context.drawTextWithShadow(this.textRenderer, Text.literal(rawLine),
-                            left + 28, y, 0xFFE7C879);
-                } else if (!itemId.isEmpty()) {
-                    String[] columns = rawLine.split("  ·  ", 4);
-                    ItemStack icon = marketIcon(rawLine);
-                    if (!icon.isEmpty()) context.drawItem(icon, left + 27, y - 3);
-                    String name = columns[0];
-                    String price = columns.length > 1 ? columns[1] : "";
-                    String demand = columns.length > 2 ? columns[2] : "";
-                    String stock = columns.length > 3 ? columns[3] : "";
-                    int priceX = left + width - 195;
-                    int demandX = left + width - 130;
-                    int stockX = left + width - 65;
-                    int nameWidth = Math.max(42, priceX - (left + 49) - 6);
+                } else {
                     context.drawTextWithShadow(this.textRenderer,
-                            Text.literal(this.textRenderer.trimToWidth(name, nameWidth)),
-                            left + 49, y, 0xFFE0E8EC);
-                    context.drawTextWithShadow(this.textRenderer,
-                            Text.literal(this.textRenderer.trimToWidth(price, 60)),
-                            priceX, y, 0xFFE7C879);
-                    context.drawTextWithShadow(this.textRenderer,
-                            Text.literal(this.textRenderer.trimToWidth(demand, 60)),
-                            demandX, y, 0xFF8FD3A7);
-                    context.drawTextWithShadow(this.textRenderer,
-                            Text.literal(this.textRenderer.trimToWidth(stock, 60)),
-                            stockX, y, 0xFFB8C8D1);
-                } else if (budget) {
-                    context.drawTextWithShadow(this.textRenderer, Text.literal(rawLine),
-                            left + 28, y, 0xFF8FD3A7);
+                            Text.literal(this.textRenderer.trimToWidth(rawLine, width - 56)),
+                            left + 28, y, heading ? 0xFFE7C879 : 0xFF8FD3A7);
                 }
                 row++;
+            }
+            int page = MarketClientState.selectedPage();
+            int firstGood = page * 7;
+            for (int i = firstGood; i < Math.min(goods.size(), firstGood + 7)
+                    && row < marketVisibleRows(); i++) {
+                String rawLine = goods.get(i);
+                String displayLine = marketDisplayLine(rawLine);
+                String itemId = marketItemId(rawLine);
+                int y = lineY + row * 12;
+                boolean selected = itemId.equals(MarketClientState.selectedGoodItemId());
+                context.fill(left + 20, y - 2, left + width - 20, y + 11,
+                        selected ? 0xD94A5960 : (row % 2 == 0 ? 0xA91A2A35 : 0x8F13212B));
+                if (selected) context.drawBorder(left + 20, y - 2, width - 40, 13, 0xFFE0B96C);
+                ItemStack icon = marketIcon(rawLine);
+                if (!icon.isEmpty()) context.drawItem(icon, left + 27, y - 3);
+                String[] columns = displayLine.split("  ·  ", 4);
+                String name = columns[0];
+                String price = columns.length > 1 ? columns[1] : "";
+                String demand = columns.length > 2 ? columns[2] : "";
+                String stock = columns.length > 3 ? columns[3] : "";
+                int priceX = left + width - 195;
+                int demandX = left + width - 130;
+                int stockX = left + width - 65;
+                int nameWidth = Math.max(42, priceX - (left + 49) - 6);
+                context.drawTextWithShadow(this.textRenderer,
+                        Text.literal(this.textRenderer.trimToWidth(name, nameWidth)),
+                        left + 49, y, 0xFFE0E8EC);
+                context.drawTextWithShadow(this.textRenderer,
+                        Text.literal(this.textRenderer.trimToWidth(price, 60)),
+                        priceX, y, 0xFFE7C879);
+                context.drawTextWithShadow(this.textRenderer,
+                        Text.literal(this.textRenderer.trimToWidth(demand, 60)),
+                        demandX, y, 0xFF8FD3A7);
+                context.drawTextWithShadow(this.textRenderer,
+                        Text.literal(this.textRenderer.trimToWidth(stock, 60)),
+                        stockX, y, 0xFFB8C8D1);
+                row++;
+            }
+            context.drawTextWithShadow(this.textRenderer,
+                    Text.literal("Страница " + (page + 1) + " / " + MarketClientState.pageCount()
+                            + " · товаров " + goods.size()),
+                    this.width / 2 - 46, top + panelHeight - 132, 0xFFE0B96C);
+            if (goods.isEmpty()) {
+                context.drawTextWithShadow(this.textRenderer, Text.literal("Рынок загружается…"),
+                        left + 24, top + 140, 0xFFB8C8D1);
             }
         } else if (section == Section.ENTERPRISES) {
             context.fill(left + 18, top + 134, left + width - 18, top + 242, 0xC914222B);
@@ -1096,15 +1121,21 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private static String marketItemId(String line) {
-        if (line.startsWith("Пшеница")) return "minecraft:wheat";
-        if (line.startsWith("Хлеб")) return "minecraft:bread";
-        if (line.startsWith("Морковь")) return "minecraft:carrot";
-        if (line.startsWith("Картофель")) return "minecraft:potato";
-        if (line.startsWith("Дубовое бревно")) return "minecraft:oak_log";
-        if (line.startsWith("Камень")) return "minecraft:stone";
-        if (line.startsWith("Железный слиток")) return "minecraft:iron_ingot";
-        if (line.startsWith("Медный слиток")) return "minecraft:copper_ingot";
-        return "";
+        String[] fields = line.split("\\t", -1);
+        return fields.length >= 3 && fields[2].startsWith("minecraft:") ? fields[2] : "";
+    }
+
+    private static String marketDisplayLine(String line) {
+        int metadata = line.indexOf('\\t');
+        return metadata < 0 ? line : line.substring(0, metadata);
+    }
+
+    private static ItemStack marketIcon(String line) {
+        String itemId = marketItemId(line);
+        Identifier identifier = Identifier.tryParse(itemId);
+        if (identifier == null) return ItemStack.EMPTY;
+        var item = Registries.ITEM.getOrEmpty(identifier).orElse(null);
+        return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 
     private static ItemStack marketIcon(String line) {
@@ -1125,17 +1156,21 @@ public final class EconGrowthScreen extends Screen {
             int left = (this.width - panelWidth()) / 2;
             int top = (this.height - panelHeight()) / 2;
             int lineY = top + 140;
-            int row = 0;
-            for (String rawLine : MarketClientState.snapshot().split("\n")) {
+            java.util.List<String> metadata = new java.util.ArrayList<>();
+            java.util.List<String> goods = new java.util.ArrayList<>();
+            for (String rawLine : MarketClientState.snapshot().split("\\n")) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
-                boolean heading = rawLine.startsWith("ТОВАРЫ И ЦЕНЫ");
-                boolean budget = rawLine.startsWith("Бюджет рынка:");
-                String itemId = marketItemId(rawLine);
-                if (!heading && !budget && itemId.isEmpty()) continue;
-                if (row >= marketVisibleRows()) break;
+                if (rawLine.startsWith("DAILY_CONTRACT") || rawLine.startsWith("MARKET_REPUTATION")
+                        || rawLine.startsWith("ТОВАРЫ И ЦЕНЫ") || rawLine.startsWith("Бюджет рынка:")) {
+                    metadata.add(rawLine);
+                } else if (!marketItemId(rawLine).isEmpty()) goods.add(rawLine);
+            }
+            int row = metadata.size();
+            int firstGood = MarketClientState.selectedPage() * 7;
+            for (int i = firstGood; i < Math.min(goods.size(), firstGood + 7); i++) {
+                String itemId = marketItemId(goods.get(i));
                 int y = lineY + row * 12;
-                if (!itemId.isEmpty()
-                        && mouseX >= left + 20 && mouseX <= left + panelWidth() - 20
+                if (mouseX >= left + 20 && mouseX <= left + panelWidth() - 20
                         && mouseY >= y - 2 && mouseY <= y + 11) {
                     MarketClientState.selectGoodItemId(itemId);
                     return true;
