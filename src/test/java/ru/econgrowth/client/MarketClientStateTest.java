@@ -1,0 +1,56 @@
+package ru.econgrowth.client;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class MarketClientStateTest {
+    @AfterEach
+    void resetState() {
+        MarketClientState.reset();
+    }
+
+    @Test
+    void paginationAdaptsToViewportWithoutHidingCatalogEntries() {
+        StringBuilder snapshot = new StringBuilder();
+        for (int i = 0; i < 42; i++) {
+            snapshot.append("Товар ").append(i)
+                    .append("\t econgrowth:good_").append(i)
+                    .append("\tminecraft:stone\n");
+        }
+        MarketClientState.update(snapshot.toString());
+
+        assertEquals(6, MarketClientState.pageCount(7));
+        assertEquals(9, MarketClientState.pageCount(5));
+        assertEquals(21, MarketClientState.pageCount(2));
+
+        MarketClientState.nextPage(2);
+        assertEquals(1, MarketClientState.selectedPage(2));
+        for (int i = 0; i < 100; i++) {
+            MarketClientState.nextPage(2);
+        }
+        assertEquals(20, MarketClientState.selectedPage(2));
+        MarketClientState.nextPage(2);
+        assertEquals(20, MarketClientState.selectedPage(2));
+
+        MarketClientState.previousPage(2);
+        assertEquals(19, MarketClientState.selectedPage(2));
+    }
+
+    @Test
+    void pageSizeChangesClampPreviouslySelectedPage() {
+        StringBuilder snapshot = new StringBuilder();
+        for (int i = 0; i < 42; i++) {
+            snapshot.append("Товар ").append(i)
+                    .append("\tecongrowth:good_").append(i)
+                    .append("\tminecraft:stone\n");
+        }
+        MarketClientState.update(snapshot.toString());
+        for (int i = 0; i < 20; i++) {
+            MarketClientState.nextPage(2);
+        }
+
+        assertEquals(5, MarketClientState.selectedPage(7));
+    }
+}
