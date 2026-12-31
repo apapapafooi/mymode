@@ -10,6 +10,7 @@ public final class EnterpriseClientState {
     private static List<java.util.UUID> ownedIds = List.of();
     private static boolean selectedDetailOnly;
     private static int selectedEnterpriseIndex;
+    private static int selectedLogisticsDestinationIndex = -1;
     private static final ru.econgrowth.client.EnterpriseCatalogPagination CATALOG_PAGINATION =
             new ru.econgrowth.client.EnterpriseCatalogPagination();
     private static String selectedWarehouseItemId = "";
@@ -69,6 +70,7 @@ public final class EnterpriseClientState {
         ownedIds = List.of();
         selectedDetailOnly = false;
         selectedEnterpriseIndex = 0;
+        selectedLogisticsDestinationIndex = -1;
         CATALOG_PAGINATION.reset();
         selectedWarehouseItemId = "";
     }
@@ -290,12 +292,40 @@ public final class EnterpriseClientState {
         if (count > 0) selectedEnterpriseIndex = (selectedEnterpriseIndex + 1) % count;
     }
 
-    /** Returns the next owned enterprise as a logistics destination, if one exists. */
-    public static java.util.Optional<java.util.UUID> nextEnterpriseId() {
+    /** Returns the currently chosen owned logistics destination, excluding the source enterprise. */
+    public static java.util.Optional<java.util.UUID> logisticsDestinationId() {
         List<java.util.UUID> ids = ownedEnterpriseIds();
         if (ids.size() < 2) return java.util.Optional.empty();
-        int selected = Math.floorMod(selectedEnterpriseIndex, ids.size());
-        return java.util.Optional.of(ids.get((selected + 1) % ids.size()));
+        int source = Math.floorMod(selectedEnterpriseIndex, ids.size());
+        if (selectedLogisticsDestinationIndex < 0
+                || selectedLogisticsDestinationIndex >= ids.size()
+                || selectedLogisticsDestinationIndex == source) {
+            selectedLogisticsDestinationIndex = (source + 1) % ids.size();
+        }
+        return java.util.Optional.of(ids.get(selectedLogisticsDestinationIndex));
+    }
+
+    /** Cycles through every other owned enterprise as the logistics recipient. */
+    public static void cycleLogisticsDestination() {
+        List<java.util.UUID> ids = ownedEnterpriseIds();
+        if (ids.size() < 2) return;
+        logisticsDestinationId();
+        int source = Math.floorMod(selectedEnterpriseIndex, ids.size());
+        int next = selectedLogisticsDestinationIndex;
+        do {
+            next = (next + 1) % ids.size();
+        } while (next == source);
+        selectedLogisticsDestinationIndex = next;
+    }
+
+    public static int logisticsDestinationNumber() {
+        List<java.util.UUID> ids = ownedEnterpriseIds();
+        return logisticsDestinationId().isEmpty() ? 0 : selectedLogisticsDestinationIndex + 1;
+    }
+
+    /** Backward-compatible default route used by the compact overview. */
+    public static java.util.Optional<java.util.UUID> nextEnterpriseId() {
+        return logisticsDestinationId();
     }
 
     public static int selectedEnterpriseNumber() {
