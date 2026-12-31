@@ -360,6 +360,14 @@ public final class EnterpriseNetworking {
                 });
     }
 
+    /** Sends the same server-confirmed result to chat and the shared in-mod notification surface. */
+    private static void notify(net.minecraft.server.network.ServerPlayerEntity player,
+                               net.minecraft.text.Text message, boolean overlay) {
+        player.sendMessage(message, overlay);
+        long balance = EconomyState.get(player.getServer()).balanceOfPlayer(player.getUuid()).units();
+        ServerPlayNetworking.send(player, new BankingPayloads.BankUpdate(balance, message.getString()));
+    }
+
     private static void handleWarehouseSalePreview(
             net.minecraft.server.network.ServerPlayerEntity player,
             String enterpriseIdValue, String itemId, int quantity) {
