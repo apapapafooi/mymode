@@ -105,7 +105,7 @@ final class EnterpriseWarehouseScreen extends Screen {
     }
 
     private int rowsPerPage() {
-        return Math.max(1, Math.min(6, (panelHeight() - 160) / 34));
+        return Math.max(1, Math.min(6, (panelHeight() - 164) / 30));
     }
 
     private int pageSize() {
@@ -251,8 +251,8 @@ final class EnterpriseWarehouseScreen extends Screen {
             int column = i % COLUMNS;
             int row = i / COLUMNS;
             int x = innerLeft + column * (cellWidth + 4);
-            int y = gridTop + row * 34;
-            if (mouseX >= x && mouseX <= x + cellWidth && mouseY >= y && mouseY <= y + 30) {
+            int y = gridTop + row * 30;
+            if (mouseX >= x && mouseX <= x + cellWidth && mouseY >= y && mouseY <= y + 26) {
                 EnterpriseClientState.selectWarehouseItemId(slots.get(start + i).itemId());
                 return true;
             }
@@ -293,13 +293,13 @@ final class EnterpriseWarehouseScreen extends Screen {
             WarehouseSlot slot = slots.get(i);
             int local = i - start;
             int x = innerLeft + (local % COLUMNS) * (cellWidth + 4);
-            int y = gridTop + (local / COLUMNS) * 34;
+            int y = gridTop + (local / COLUMNS) * 30;
             boolean hovered = mouseX >= x && mouseX <= x + cellWidth
                     && mouseY >= y && mouseY <= y + 30;
             boolean active = slot.itemId().equals(selected);
-            context.fill(x, y, x + cellWidth, y + 30,
+            context.fill(x, y, x + cellWidth, y + 26,
                     active ? 0xE54A5960 : hovered ? 0xD9334650 : 0xA51A2A35);
-            context.drawBorder(x, y, cellWidth, 30, active ? 0xFFE0B96C : 0xFF526B78);
+            context.drawBorder(x, y, cellWidth, 26, active ? 0xFFE0B96C : 0xFF526B78);
             context.drawItem(slot.stack(), x + 4, y + 3);
             context.drawItemInSlot(textRenderer, slot.stack(), x + 4, y + 3);
             String name = textRenderer.trimToWidth(slot.stack().getName().getString(),
