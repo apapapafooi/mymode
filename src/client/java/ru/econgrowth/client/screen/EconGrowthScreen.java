@@ -171,12 +171,14 @@ public final class EconGrowthScreen extends Screen {
                         .dimensions(compactActions ? secondRowX + actionWidth + actionGap
                                 : secondRowX + actionWidth + actionGap, secondRowY, actionWidth, 22).build());
 
-                int logisticsY = panelTop + panelHeight() - 50;
-                int logisticsWidth = compactActions ? panelWidth() - 48 : 156;
-                int logisticsX = compactActions ? panelLeft + 24 : this.width / 2 - logisticsWidth / 2;
-                addDrawableChild(themedButton(Text.literal("Переместить на след. склад"),
-                        button -> transferSelectedGoodsToNextEnterprise())
-                        .dimensions(logisticsX, logisticsY, logisticsWidth, 20).build());
+                if (panelHeight() >= 300) {
+                    int logisticsY = panelTop + panelHeight() - 50;
+                    int logisticsWidth = compactActions ? panelWidth() - 48 : 156;
+                    int logisticsX = compactActions ? panelLeft + 24 : this.width / 2 - logisticsWidth / 2;
+                    addDrawableChild(themedButton(Text.literal("Переместить на след. склад"),
+                            button -> transferSelectedGoodsToNextEnterprise())
+                            .dimensions(logisticsX, logisticsY, logisticsWidth, 20).build());
+                }
 
                 if (panelHeight() >= 430) {
                 var procurement = EnterpriseClientState.selectedProcurement();
