@@ -50,6 +50,9 @@ final class EnterpriseWarehouseScreen extends Screen {
 
         addDrawableChild(button("← Предприятия", panelLeft + 10, panelTop + 8, 112, 20,
                 b -> client.setScreen(EconGrowthScreen.enterprisesScreen())));
+        addDrawableChild(button("Следующее предприятие  ›",
+                panelLeft + panelWidth - 174, panelTop + 8, 164, 20,
+                b -> selectNextEnterprise()));
 
         int quantityWidth = Math.min(72, Math.max(54, innerWidth / 6));
         searchField = new TextFieldWidget(textRenderer, innerLeft, panelTop + 38,
@@ -66,21 +69,22 @@ final class EnterpriseWarehouseScreen extends Screen {
         quantityField.setText("1");
         addDrawableChild(quantityField);
 
-        int bottomY = panelTop + panelHeight - 27;
+        int bottomY = panelTop + panelHeight - 24;
         int buttonGap = 5;
-        int buttonWidth = Math.max(58, (innerWidth - buttonGap * 5) / 6);
-        addDrawableChild(button("‹", innerLeft, bottomY - 25, buttonWidth, 20,
+        int actionWidth = (innerWidth - buttonGap * 3) / 4;
+        int pagerWidth = Math.min(64, (innerWidth - buttonGap) / 2);
+        addDrawableChild(button("‹", innerLeft, bottomY - 48, pagerWidth, 20,
                 b -> page = Math.max(0, page - 1)));
-        addDrawableChild(button("›", innerLeft + buttonWidth + buttonGap, bottomY - 25,
-                buttonWidth, 20, b -> page = Math.min(pageCount() - 1, page + 1)));
-        addDrawableChild(button("Забрать", innerLeft + (buttonWidth + buttonGap) * 2,
-                bottomY - 25, buttonWidth, 20, b -> withdrawSelected()));
-        addDrawableChild(button("Продать", innerLeft + (buttonWidth + buttonGap) * 3,
-                bottomY - 25, buttonWidth, 20, b -> sellSelected()));
-        addDrawableChild(button("Положить", innerLeft + (buttonWidth + buttonGap) * 4,
-                bottomY - 25, buttonWidth, 20, b -> depositHeld()));
-        addDrawableChild(button("Перенести", innerLeft + (buttonWidth + buttonGap) * 5,
-                bottomY - 25, buttonWidth, 20, b -> transferSelected()));
+        addDrawableChild(button("›", innerLeft + pagerWidth + buttonGap, bottomY - 48,
+                pagerWidth, 20, b -> page = Math.min(pageCount() - 1, page + 1)));
+        addDrawableChild(button("Забрать", innerLeft, bottomY - 24, actionWidth, 20,
+                b -> withdrawSelected()));
+        addDrawableChild(button("Продать", innerLeft + actionWidth + buttonGap,
+                bottomY - 24, actionWidth, 20, b -> sellSelected()));
+        addDrawableChild(button("Положить", innerLeft + (actionWidth + buttonGap) * 2,
+                bottomY - 24, actionWidth, 20, b -> depositHeld()));
+        addDrawableChild(button("Перенести", innerLeft + (actionWidth + buttonGap) * 3,
+                bottomY - 24, actionWidth, 20, b -> transferSelected()));
     }
 
     private ButtonWidget button(String label, int x, int y, int w, int h,
@@ -101,7 +105,7 @@ final class EnterpriseWarehouseScreen extends Screen {
     }
 
     private int rowsPerPage() {
-        return Math.max(1, Math.min(6, (panelHeight() - 150) / 42));
+        return Math.max(1, Math.min(6, (panelHeight() - 160) / 34));
     }
 
     private int pageSize() {
@@ -175,6 +179,14 @@ final class EnterpriseWarehouseScreen extends Screen {
         if (client != null && client.player != null) client.player.sendMessage(Text.literal(message), false);
     }
 
+    private void selectNextEnterprise() {
+        EnterpriseClientState.nextEnterprise();
+        EnterpriseClientState.selectWarehouseItemId("");
+        selectedEnterprise().ifPresent(id -> ClientPlayNetworking.send(
+                new EnterprisePayloads.SelectedSnapshotRequest(id.toString())));
+        page = 0;
+    }
+
     private void withdrawSelected() {
         WarehouseSlot slot = selectedSlot();
         if (slot == null) { notice("Выбери предмет на складе."); return; }
@@ -239,8 +251,8 @@ final class EnterpriseWarehouseScreen extends Screen {
             int column = i % COLUMNS;
             int row = i / COLUMNS;
             int x = innerLeft + column * (cellWidth + 4);
-            int y = gridTop + row * 42;
-            if (mouseX >= x && mouseX <= x + cellWidth && mouseY >= y && mouseY <= y + 38) {
+            int y = gridTop + row * 34;
+            if (mouseX >= x && mouseX <= x + cellWidth && mouseY >= y && mouseY <= y + 30) {
                 EnterpriseClientState.selectWarehouseItemId(slots.get(start + i).itemId());
                 return true;
             }
@@ -281,13 +293,13 @@ final class EnterpriseWarehouseScreen extends Screen {
             WarehouseSlot slot = slots.get(i);
             int local = i - start;
             int x = innerLeft + (local % COLUMNS) * (cellWidth + 4);
-            int y = gridTop + (local / COLUMNS) * 42;
+            int y = gridTop + (local / COLUMNS) * 34;
             boolean hovered = mouseX >= x && mouseX <= x + cellWidth
-                    && mouseY >= y && mouseY <= y + 38;
+                    && mouseY >= y && mouseY <= y + 30;
             boolean active = slot.itemId().equals(selected);
-            context.fill(x, y, x + cellWidth, y + 38,
+            context.fill(x, y, x + cellWidth, y + 30,
                     active ? 0xE54A5960 : hovered ? 0xD9334650 : 0xA51A2A35);
-            context.drawBorder(x, y, cellWidth, 38, active ? 0xFFE0B96C : 0xFF526B78);
+            context.drawBorder(x, y, cellWidth, 30, active ? 0xFFE0B96C : 0xFF526B78);
             context.drawItem(slot.stack(), x + 4, y + 3);
             context.drawItemInSlot(textRenderer, slot.stack(), x + 4, y + 3);
             String name = textRenderer.trimToWidth(slot.stack().getName().getString(),
