@@ -1384,7 +1384,11 @@ public final class EconomyState extends PersistentState {
         }
 
         EnterpriseWarehouse warehouse = warehouseOptional.get();
-        long remainingLimit = settings.maximumItemsPerCycle();
+        var ownerPortfolio = ru.econgrowth.economy.enterprise.EnterprisePortfolioStats.from(
+                enterprises.snapshotsForOwner(ownerId).stream().map(snapshot ->
+                        enterpriseBusinessStats.getOrDefault(snapshot.id(), EnterpriseBusinessStats.EMPTY)).toList());
+        long remainingLimit = ru.econgrowth.economy.enterprise.EmpireBenefits
+                .effectiveAutomaticSaleLimit(settings.maximumItemsPerCycle(), ownerPortfolio);
         long soldItems = 0L;
         Money netProceeds = Money.ZERO;
         int goodsSold = 0;
