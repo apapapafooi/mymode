@@ -7,6 +7,8 @@ import java.util.List;
 public final class EnterpriseClientState {
     private static String snapshot = "Запрашиваем предприятия…";
     private static List<PurchaseOption> catalog = List.of();
+    private static List<java.util.UUID> ownedIds = List.of();
+    private static boolean selectedDetailOnly;
     private static int selectedEnterpriseIndex;
     private static final ru.econgrowth.client.EnterpriseCatalogPagination CATALOG_PAGINATION =
             new ru.econgrowth.client.EnterpriseCatalogPagination();
@@ -16,6 +18,31 @@ public final class EnterpriseClientState {
 
     public static void update(String value) {
         snapshot = value == null ? "" : value;
+        selectedDetailOnly = snapshot.contains("SELECTED_DETAIL\\ttrue");
+    }
+
+    public static void updateOwnedIndex(String encoded) {
+        List<java.util.UUID> parsed = new ArrayList<>();
+        if (encoded != null && !encoded.isBlank()) {
+            for (String line : encoded.split("\\n")) {
+                try {
+                    parsed.add(java.util.UUID.fromString(line.trim()));
+                } catch (IllegalArgumentException ignored) {
+                    // Ignore malformed IDs; the server remains authoritative.
+                }
+            }
+        }
+        ownedIds = List.copyOf(parsed);
+        if (!ownedIds.isEmpty()) selectedEnterpriseIndex = Math.floorMod(selectedEnterpriseIndex, ownedIds.size());
+    }
+
+    public static boolean needsSelectedDetail() {
+        if (selectedDetailOnly || ownedIds.isEmpty()) return false;
+        int detailCount = 0;
+        for (String line : snapshot.split("\\n")) {
+            if (line.startsWith("ID: ")) detailCount++;
+        }
+        return selectedEnterpriseIndex >= detailCount && selectedEnterpriseIndex < ownedIds.size();
     }
 
     public static void updateCatalog(String encoded) {
@@ -39,6 +66,8 @@ public final class EnterpriseClientState {
     public static void reset() {
         snapshot = "Запрашиваем предприятия…";
         catalog = List.of();
+        ownedIds = List.of();
+        selectedDetailOnly = false;
         selectedEnterpriseIndex = 0;
         CATALOG_PAGINATION.reset();
         selectedWarehouseItemId = "";
@@ -279,8 +308,9 @@ public final class EnterpriseClientState {
     }
 
     private static List<java.util.UUID> ownedEnterpriseIds() {
+        if (!ownedIds.isEmpty()) return ownedIds;
         List<java.util.UUID> ids = new ArrayList<>();
-        for (String line : snapshot.split("\n")) {
+        for (String line : snapshot.split("\\n")) {
             if (!line.startsWith("ID: ")) continue;
             try {
                 ids.add(java.util.UUID.fromString(line.substring(4).trim()));
