@@ -4,6 +4,7 @@ import ru.econgrowth.economy.market.MarketPeriod;
 import ru.econgrowth.economy.market.MarketPriceBook;
 import ru.econgrowth.economy.market.MarketQuote;
 import ru.econgrowth.economy.market.MarketEventCatalog;
+import ru.econgrowth.economy.market.CoreGoodCatalog;
 
 import java.util.Comparator;
 import java.util.Locale;
