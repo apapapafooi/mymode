@@ -105,7 +105,7 @@ final class EnterpriseAutomationScreen extends Screen {
 
         addDrawableChild(button("← Назад к предприятиям",
                 width / 2 - 90, height - 30, 180, 20,
-                b -> client.setScreen(new EconGrowthScreen(EconGrowthScreen.enterpriseSection()))));
+                b -> client.setScreen(EconGrowthScreen.enterprisesScreen())));
     }
 
     private ButtonWidget button(String label, int x, int y, int w, int h, ButtonWidget.PressAction action) {
