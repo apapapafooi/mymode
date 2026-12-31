@@ -15,7 +15,7 @@ A server-authoritative economic progression mod for **Minecraft 1.21.1**, **Fabr
 
 1. Install Fabric Loader for Minecraft 1.21.1.
 2. Install the matching Fabric API.
-3. Download the latest successful **econgrowth-beta-1** artifact from [latest successful GitHub Actions build](https://github.com/apapapafooi/mymode/actions/runs/52922963921), extract the archive and put `econgrowth-0.1.0-beta.jar` into the instance's `mods` folder.
+3. Download the latest successful **econgrowth-beta-1** artifact from [latest successful GitHub Actions build](https://github.com/apapapafooi/mymode/actions/runs/52923522034), extract the archive and put `econgrowth-0.1.0-beta.jar` into the instance's `mods` folder.
 4. Launch the game and create a new world for the first test.
 5. Press **O** in-game to open the EconGrowth menu.
 
@@ -97,4 +97,4 @@ The remapped mod JAR is produced in `build/libs/`.
 - See [`docs/BETA_1_TEST_CHECKLIST.md`](docs/BETA_1_TEST_CHECKLIST.md) for the owner validation procedure.
 - See [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) for the current implementation baseline and accepted design constraints.
 
-The current build is a playable release candidate. Download it from [the successful build artifact](https://github.com/apapapafooi/mymode/actions/runs/52922963921). It is not yet a fully validated stable release until the in-game checklist is completed.
+The current build is a playable release candidate. Download it from [the successful build artifact](https://github.com/apapapafooi/mymode/actions/runs/52923522034). It is not yet a fully validated stable release until the in-game checklist is completed.
