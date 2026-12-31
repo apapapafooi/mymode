@@ -1,10 +1,10 @@
-# EconGrowth Beta-1 — owner test checklist
+# EconGrowth 2.0 — release-candidate owner test checklist
 
 Target: Minecraft 1.21.1 · Fabric · Java 21  
 Build: `econgrowth-0.1.0-beta.jar`  
 Primary target: a fresh singleplayer world. Use a copy of any existing world before testing persistence.
 
-This checklist is for the first playable beta. Automated tests and CI do not replace these in-game checks.
+This checklist covers the current expanded 2.0 release candidate. Automated tests and CI do not replace these in-game checks.
 
 ## 1. Install and launch
 
@@ -130,11 +130,62 @@ Expected: economy state is stored in the overworld persistent state. No offline 
 - [ ] Open/close sections repeatedly and verify no stale values or frozen screen.
 - [ ] If possible, test with another player on a LAN server: confirm each player sees their own balance and only their own enterprises.
 
-## 9. What is intentionally not in Beta-1
+## 9. Expanded 2.0 gameplay acceptance
 
-These features are not required for Beta-1 core acceptance: automatic input purchasing, automatic sales plans, direct enterprise-sale tariffs, random market events/seasons, T3/T4 maintenance, the full enterprise catalogue and the 42-good Release 2.0 market. Manual market purchases are present in the current working-branch build as a post-Beta-1 increment; they are optional to this Beta-1 checklist and must be tested separately using section 3 above.
+### Market contracts and reputation
+- [ ] Open the market and inspect the daily contract, requested good, quantity and reward.
+- [ ] Try to fulfill it without enough items; confirm no inventory or balance change.
+- [ ] Fulfill a valid contract; confirm exact item removal, reward credit and reputation progress.
+- [ ] Attempt a second completion on the same in-game day; confirm it is rejected.
+- [ ] Advance to another in-game day and confirm a new deterministic contract is available.
+- [ ] Confirm streak/rank bonuses affect future rewards without exceeding the documented cap.
 
-## 10. Bug report template
+### Enterprise specialization and financial reports
+- [ ] Modernize an enterprise to level 2 and inspect the specialization choices.
+- [ ] Select Economy, Expansion or Quality; confirm the displayed output/cost profile and charged selection fee.
+- [ ] Complete a production cycle and verify actual item output and actual charged cost match the selected profile.
+- [ ] Reconfigure a specialization and confirm the reconfiguration fee is charged exactly once.
+- [ ] Inspect lifetime cycles, produced/sold items, costs, gross sales, commissions and net result.
+- [ ] Confirm a different player cannot view or change the enterprise's settings or statistics.
+
+### Automatic procurement and internal logistics
+- [ ] Enable automatic input procurement with a low spend cap and a one-cycle target; confirm the cap is respected.
+- [ ] Disable market procurement but enable internal supply; confirm owned warehouses can still supply the destination.
+- [ ] Configure a preferred supplier and fallback; confirm the preferred warehouse is used first.
+- [ ] Disable fallback; confirm no other warehouse is consumed if the preferred supplier lacks stock.
+- [ ] Configure a donor reserve; confirm the donor retains enough inputs for its own next production cycle.
+- [ ] Confirm the system prioritizes a supplier with the largest available surplus when no preferred supplier is selected.
+- [ ] Confirm transfers never move items between different players' enterprises.
+- [ ] Grow the empire and confirm the receiving target buffer increases only up to four cycles; donor reserves remain intact.
+
+### Automatic sales and tariffs
+- [ ] Enable automatic sales with a per-good reserve and a per-cycle item cap.
+- [ ] Confirm only stock above each good's reserve is sold.
+- [ ] Confirm the shared per-cycle limit applies across all goods.
+- [ ] Confirm demand and market cash budgets constrain automatic sales just like manual direct sales.
+- [ ] Test Economy, Standard and Premium enterprise direct-sale tariffs; verify the fee is applied exactly once.
+- [ ] Grow the empire and confirm automatic-sale throughput increases while the market's demand/cash limits remain authoritative.
+- [ ] Disable automatic sales and confirm no warehouse stock is sold automatically.
+
+### Empire progression
+- [ ] Inspect the owner-wide empire level, title and expansion/operations/turnover progress tracks.
+- [ ] Complete enterprise, production and turnover milestones; confirm the level and title update.
+- [ ] Verify production-cost discounts are bounded and never make production free.
+- [ ] Verify automatic-procurement commission decreases within its documented 1.5%–2.5% range.
+- [ ] Verify automatic-sale capacity and internal supply buffers respect their documented caps.
+- [ ] Confirm benefits are owner-scoped and do not affect manual player purchases or unrelated market transactions.
+
+### Market events and world migration
+- [ ] Observe multiple market periods and confirm deterministic market events are displayed/applied as bounded price overlays.
+- [ ] Confirm price movement remains bounded and the market does not reprice every tick.
+- [ ] Load a copy of an older development world; confirm missing catalog goods are added without resetting existing balances, prices, consumed demand or remaining market cash.
+- [ ] Save and reload after contracts, enterprise configuration, warehouse transfers and market activity; confirm all persisted state remains consistent.
+
+## 10. Scope notes
+
+The current 2.0 release candidate includes the expanded 17-enterprise catalogue, 42-good market, daily contracts and reputation, specializations, automatic procurement, internal logistics, automatic sales, direct-sale tariffs and empire progression benefits. Seasonal simulation beyond the existing deterministic market-event rotation, T3/T4 enterprise modernization and progression beyond the bundled level-3 enterprise plans are not part of this release candidate.
+
+## 11. Bug report template
 
 For every issue, send:
 - Minecraft version and Fabric Loader version.
