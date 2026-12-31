@@ -105,7 +105,7 @@ public final class EconGrowthScreen extends Screen {
                 int marketPanelWidth = panelWidth();
                 int marketGroupWidth = Math.min(252, marketPanelWidth - 40);
                 int marketStart = this.width / 2 - marketGroupWidth / 2;
-                int marketControlY = marketPanelTop + panelHeight() - 112;
+                int marketControlY = marketPanelTop + panelHeight() - (panelHeight() < 300 ? 60 : 112);
                 int quantityWidth = Math.min(60, marketGroupWidth / 3);
                 int sellWidth = marketGroupWidth - quantityWidth - 8;
                 marketQuantityField = new TextFieldWidget(this.textRenderer,
@@ -117,9 +117,11 @@ public final class EconGrowthScreen extends Screen {
                         .dimensions(marketStart + quantityWidth + 8, marketControlY, sellWidth, 20).build());
                 addDrawableChild(themedButton(Text.literal("Купить выбранный товар"), button -> buySelectedMarketGood())
                         .dimensions(marketStart, marketControlY + 24, marketGroupWidth, 20).build());
-                addDrawableChild(themedButton(Text.literal("Выполнить ежедневный контракт"),
-                                button -> fulfillDailyContract())
-                        .dimensions(marketStart, marketControlY + 48, marketGroupWidth, 20).build());
+                if (panelHeight() >= 300) {
+                    addDrawableChild(themedButton(Text.literal("Выполнить ежедневный контракт"),
+                                    button -> fulfillDailyContract())
+                            .dimensions(marketStart, marketControlY + 48, marketGroupWidth, 20).build());
+                }
                 int pageButtonY = marketControlY - 24;
                 int pageButtonWidth = 72;
                 int pageGroupWidth = pageButtonWidth * 2 + 96;
@@ -702,7 +704,9 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int marketVisibleRows() {
-        // Zero rows is preferable to drawing/selecting goods underneath the fixed controls.
+        // On very short windows the screen switches to a two-row trading layout:
+        // goods remain selectable while the action controls occupy the bottom band.
+        if (panelHeight() < 300) return 2;
         return Math.max(0, Math.min(11, (panelHeight() - 138 - 140 - 8) / 12));
     }
 
@@ -870,7 +874,7 @@ public final class EconGrowthScreen extends Screen {
                     left + 24, top + 174, 0xA8BAC5);
         } else if (section == Section.MARKET) {
             String[] lines = MarketClientState.snapshot().split("\\n");
-            int lineY = top + 140;
+            int lineY = top + (panelHeight() < 300 ? 92 : 140);
             java.util.List<String> metadata = new java.util.ArrayList<>();
             java.util.List<String> goods = new java.util.ArrayList<>();
             for (String rawLine : lines) {
