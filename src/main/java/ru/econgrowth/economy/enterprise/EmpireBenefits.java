@@ -28,6 +28,22 @@ public final class EmpireBenefits {
         return Math.min(192L, Math.max(0, level - 1) * 16L);
     }
 
+    /**
+     * Growing empires coordinate larger internal input buffers. One extra
+     * target cycle is unlocked per three empire levels, while the global
+     * four-cycle ceiling and the owner's configured minimum are preserved.
+     */
+    public static int effectiveInternalSupplyTargetCycles(
+            int configuredCycles, EnterprisePortfolioStats portfolio) {
+        if (configuredCycles < 1 || configuredCycles > 4) {
+            throw new IllegalArgumentException("configuredCycles must be between 1 and 4");
+        }
+        if (portfolio == null) throw new NullPointerException("portfolio");
+        int level = EmpireProgression.evaluate(portfolio).level();
+        int coordinationBonus = Math.max(0, (level - 1) / 3);
+        return Math.min(4, configuredCycles + coordinationBonus);
+    }
+
     public static long effectiveAutomaticSaleLimit(
             int configuredLimit, EnterprisePortfolioStats portfolio) {
         if (configuredLimit <= 0) throw new IllegalArgumentException("configuredLimit must be positive");
