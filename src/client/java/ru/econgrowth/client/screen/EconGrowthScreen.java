@@ -715,7 +715,7 @@ public final class EconGrowthScreen extends Screen {
         int metadataRows = 0;
         boolean compactMarket = marketVisibleRows() < 7;
         for (String line : MarketClientState.snapshot().split("\\n")) {
-            if (line.startsWith("DAILY_CONTRACT") || line.startsWith("MARKET_REPUTATION")
+            if (panelHeight() >= 300 && (line.startsWith("DAILY_CONTRACT") || line.startsWith("MARKET_REPUTATION")
                     || (!compactMarket && (line.startsWith("ТОВАРЫ И ЦЕНЫ")
                     || line.startsWith("Бюджет рынка:") || line.startsWith("ПРОГНОЗ РЫНКА")
                     || line.startsWith("Период ")))) {
@@ -880,7 +880,7 @@ public final class EconGrowthScreen extends Screen {
             for (String rawLine : lines) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
                 boolean compactMarket = marketVisibleRows() < 7;
-                if (rawLine.startsWith("DAILY_CONTRACT") || rawLine.startsWith("MARKET_REPUTATION")
+                if (panelHeight() >= 300 && (rawLine.startsWith("DAILY_CONTRACT") || rawLine.startsWith("MARKET_REPUTATION")
                         || (!compactMarket && (rawLine.startsWith("ТОВАРЫ И ЦЕНЫ")
                         || rawLine.startsWith("Бюджет рынка:") || rawLine.startsWith("ПРОГНОЗ РЫНКА")
                         || rawLine.startsWith("Период ")))) {
@@ -968,9 +968,11 @@ public final class EconGrowthScreen extends Screen {
                         stockX, y, 0xFFB8C8D1);
                 row++;
             }
-            context.drawTextWithShadow(this.textRenderer,
-                    Text.literal((page + 1) + " / " + MarketClientState.pageCount(pageSize)),
-                    this.width / 2 - 12, top + panelHeight() - 132, 0xFFE0B96C);
+            if (panelHeight() >= 300) {
+                context.drawTextWithShadow(this.textRenderer,
+                        Text.literal((page + 1) + " / " + MarketClientState.pageCount(pageSize)),
+                        this.width / 2 - 12, top + panelHeight() - 132, 0xFFE0B96C);
+            }
             if (goods.isEmpty()) {
                 context.drawTextWithShadow(this.textRenderer, Text.literal("Рынок загружается…"),
                         left + 24, top + 140, 0xFFB8C8D1);
