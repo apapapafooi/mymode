@@ -220,7 +220,7 @@ final class EnterpriseSnapshotFormatter {
                 break;
             }
         }
-        block.append("\\nRECIPE\\t").append(inputs).append((char) 9).append(outputs);
+        block.append("\nRECIPE\t").append(inputs).append((char) 9).append(outputs);
     }
 
     private static String trackProgress(
