@@ -178,7 +178,7 @@ public final class EconGrowthScreen extends Screen {
                         button -> transferSelectedGoodsToNextEnterprise())
                         .dimensions(logisticsX, logisticsY, logisticsWidth, 20).build());
 
-                if (panelHeight() >= 430) {
+                if (panelHeight() >= 500) {
                 var procurement = EnterpriseClientState.selectedProcurement();
                 int procurementY = panelTop + 286;
                 int procurementStart = panelLeft + 24;
@@ -724,7 +724,7 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int enterpriseOptionStartOffset() {
-        return panelHeight() < 430 ? 283 : 356;
+        return panelHeight() < 500 ? 140 : 356;
     }
 
     private int enterpriseVisibleOptions() {
@@ -1096,7 +1096,7 @@ public final class EconGrowthScreen extends Screen {
             }
 
             drawWarehouseGrid(context, lines, left + 24, top + 286, width - 48,
-                    panelHeight() < 430 ? 0 : 12);
+                    panelHeight() < 500 ? 0 : 12);
             int optionStart = enterpriseOptionStartOffset();
             context.drawTextWithShadow(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
                     left + 24, optionStart - 16, 0xE7C879);
@@ -1300,8 +1300,7 @@ public final class EconGrowthScreen extends Screen {
             int panelWidth = panelWidth();
             int left = (this.width - panelWidth) / 2;
             int top = (this.height - panelHeight()) / 2;
-            int maxVisibleSlots = panelHeight() < (compactEnterpriseActions() ? 410 : 430) ? 0
-                    : panelHeight() < 430 ? 6 : 12;
+            int maxVisibleSlots = panelHeight() < 500 ? 0 : 12;
             int columns = 6;
             int availableWidth = panelWidth - 48;
             int cellWidth = Math.min(28, Math.max(22, (availableWidth - (columns - 1) * 4) / columns));
