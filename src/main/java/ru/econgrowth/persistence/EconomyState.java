@@ -55,8 +55,6 @@ import org.slf4j.LoggerFactory;
 public final class EconomyState extends PersistentState {
     private static final Logger LOGGER = LoggerFactory.getLogger("EconGrowth/EconomyState");
     private static final int DATA_VERSION = 22;
-    private static final CommissionPolicy ENTERPRISE_INPUT_PURCHASE_COMMISSION =
-            new CommissionPolicy(List.of(new CommissionPolicy.Tier(0, 250)), Money.of(1));
     /** First-beta onboarding grant in the smallest currency unit. Granted once per player per world. */
     public static final long STARTER_GRANT_UNITS = 7_500L;
     private static final String STORAGE_ID = "econgrowth_economy";
@@ -1108,7 +1106,13 @@ public final class EconomyState extends PersistentState {
         Money spent = Money.ZERO;
         long purchasedGoods = 0L;
         ProcurementStop stop = ProcurementStop.NONE;
-        CommissionPolicy procurementCommission = ENTERPRISE_INPUT_PURCHASE_COMMISSION;
+        var ownerPortfolio = ru.econgrowth.economy.enterprise.EnterprisePortfolioStats.from(
+                enterprises.snapshotsForOwner(ownerId).stream().map(snapshot ->
+                        enterpriseBusinessStats.getOrDefault(snapshot.id(), EnterpriseBusinessStats.EMPTY)).toList());
+        CommissionPolicy procurementCommission = new CommissionPolicy(List.of(
+                new CommissionPolicy.Tier(0,
+                        ru.econgrowth.economy.enterprise.EmpireBenefits
+                                .procurementCommissionBasisPoints(ownerPortfolio))), Money.of(1));
         for (EnterpriseRecipe.Ingredient ingredient : recipe.inputs()) {
             ItemStack prototype = ingredient.prototype();
             String itemId = Registries.ITEM.getId(prototype.getItem()).toString();
