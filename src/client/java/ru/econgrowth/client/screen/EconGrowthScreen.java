@@ -32,6 +32,7 @@ public final class EconGrowthScreen extends Screen {
     private TextFieldWidget enterpriseQuantityField;
     private TextFieldWidget marketQuantityField;
     private TextFieldWidget marketSearchField;
+    private ButtonWidget marketBuyButton;
     private TextFieldWidget procurementBudgetField;
     private TextFieldWidget autoSaleReserveField;
     private TextFieldWidget autoSaleLimitField;
@@ -115,6 +116,8 @@ public final class EconGrowthScreen extends Screen {
                             marketStart, marketPanelTop + 108, searchWidth, 20, Text.literal("Поиск"));
                     marketSearchField.setMaxLength(32);
                     marketSearchField.setPlaceholder(Text.literal("Найти товар…"));
+                    marketSearchField.setText(MarketClientState.searchQuery());
+                    marketSearchField.setChangedListener(MarketClientState::setSearchQuery);
                     addDrawableChild(marketSearchField);
                     addDrawableChild(themedButton(Text.literal(MarketClientState.sortLabel()),
                                     button -> {
@@ -133,8 +136,10 @@ public final class EconGrowthScreen extends Screen {
                 addDrawableChild(marketQuantityField);
                 addDrawableChild(themedButton(Text.literal("Продать из руки"), button -> sellHeldItem())
                         .dimensions(marketStart + quantityWidth + 8, marketControlY, sellWidth, 20).build());
-                addDrawableChild(themedButton(Text.literal("Купить выбранный товар"), button -> buySelectedMarketGood())
-                        .dimensions(marketStart, marketControlY + 24, marketGroupWidth, 20).build());
+                marketBuyButton = themedButton(Text.literal("Купить выбранный товар"), button -> buySelectedMarketGood())
+                        .dimensions(marketStart, marketControlY + 24, marketGroupWidth, 20).build();
+                marketBuyButton.active = false;
+                addDrawableChild(marketBuyButton);
                 if (panelHeight() >= 300) {
                     addDrawableChild(themedButton(Text.literal("Выполнить ежедневный контракт"),
                                     button -> fulfillDailyContract())
@@ -939,6 +944,11 @@ public final class EconGrowthScreen extends Screen {
                 }
             }
             java.util.List<String> goods = marketGoods();
+            if (marketBuyButton != null) {
+                marketBuyButton.active = !goods.isEmpty()
+                        && goods.stream().anyMatch(line ->
+                                marketItemId(line).equals(MarketClientState.selectedGoodItemId()));
+            }
             int row = 0;
             for (String rawLine : metadata) {
                 if (row >= marketVisibleRows()) break;
