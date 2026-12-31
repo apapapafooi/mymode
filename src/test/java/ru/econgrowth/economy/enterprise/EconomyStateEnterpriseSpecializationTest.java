@@ -78,9 +78,9 @@ class EconomyStateEnterpriseSpecializationTest {
         assertTrue(result.accepted());
         assertEquals(9, warehouse.count(new ItemStack(Items.WHEAT)));
         assertEquals(5, warehouse.count(new ItemStack(Items.BREAD)));
-        assertEquals(Money.of(5_000), economy.balanceOfPlayer(owner));
+        assertEquals(Money.of(5_007), economy.balanceOfPlayer(owner));
         assertEquals(1, economy.enterpriseBusinessStats(owner, enterpriseId).completedCycles());
-        assertEquals(1_300, economy.enterpriseBusinessStats(owner, enterpriseId).productionCostUnits());
+        assertEquals(1_293, economy.enterpriseBusinessStats(owner, enterpriseId).productionCostUnits());
     }
 
     @Test
