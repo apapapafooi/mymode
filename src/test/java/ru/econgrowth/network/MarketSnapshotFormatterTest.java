@@ -61,6 +61,28 @@ class MarketSnapshotFormatterTest {
     }
 
     @Test
+    void includesAllFortyTwoReleaseGoodsWithStableItemIdentifiers() {
+        var catalog = ru.econgrowth.economy.market.CoreGoodCatalog.catalog();
+        List<MarketQuote> quotes = catalog.all().stream()
+                .map(good -> new MarketQuote(good.id(), Money.of(100), 1_000))
+                .toList();
+        Map<String, Long> demand = new HashMap<>();
+        catalog.all().forEach(good -> demand.put(good.id(), 1_000L));
+        var prices = new MarketPriceBook.Snapshot(9, quotes);
+        var period = new MarketPeriod(demand, Money.of(1_000_000));
+
+        String result = MarketSnapshotFormatter.format(prices, period);
+
+        assertEquals(42, catalog.size());
+        for (var good : catalog.all()) {
+            assertTrue(result.contains(good.id() + "\\t" + good.itemId()),
+                    "Missing selectable market item " + good.id());
+        }
+        assertTrue(result.contains("Сырая курятина"));
+        assertTrue(result.contains("Грибной суп"));
+    }
+
+    @Test
     void formatsMissingMarketConfiguration() {
         String result = MarketSnapshotFormatter.format(null, null);
         assertTrue(result.contains("Рынок загружается"));
