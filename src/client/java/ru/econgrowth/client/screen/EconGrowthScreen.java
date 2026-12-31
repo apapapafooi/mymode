@@ -205,7 +205,7 @@ public final class EconGrowthScreen extends Screen {
                                 : secondRowX + actionWidth + actionGap, secondRowY, actionWidth, 22).build());
 
                 if (panelHeight() >= 300) {
-                    int logisticsY = panelTop + panelHeight() - 50;
+                    int logisticsY = panelTop + panelHeight() - 108;
                     int logisticsWidth = compactActions ? panelWidth() - 48 : 156;
                     int logisticsX = compactActions ? panelLeft + 24 : this.width / 2 - logisticsWidth / 2;
                     addDrawableChild(themedButton(Text.literal("Переместить на след. склад"),
@@ -213,114 +213,8 @@ public final class EconGrowthScreen extends Screen {
                             .dimensions(logisticsX, logisticsY, logisticsWidth, 20).build());
                 }
 
-                if (panelHeight() >= 430) {
-                var procurement = EnterpriseClientState.selectedProcurement();
-                int procurementY = panelTop + 286;
-                int procurementStart = panelLeft + 24;
-                int procurementWidth = panelWidth() - 48;
-                int toggleWidth = Math.min(132, Math.max(100, procurementWidth / 3));
-                int cycleWidth = 72;
-                int budgetWidth = Math.min(112, Math.max(80, procurementWidth / 4));
-                int saveWidth = Math.min(92, Math.max(72, procurementWidth - toggleWidth - cycleWidth - budgetWidth - 18));
-                addDrawableChild(themedButton(Text.literal(procurement.enabled() ? "Автоснабжение: ВКЛ" : "Автоснабжение: ВЫКЛ"),
-                        button -> sendProcurementSettings(!EnterpriseClientState.selectedProcurement().enabled(),
-                                readProcurementBudget(), EnterpriseClientState.selectedProcurement().targetCycles()))
-                        .dimensions(procurementStart, procurementY, toggleWidth, 20).build());
-                addDrawableChild(themedButton(Text.literal("−"),
-                        button -> sendProcurementSettings(EnterpriseClientState.selectedProcurement().enabled(),
-                                readProcurementBudget(), Math.max(1,
-                                        EnterpriseClientState.selectedProcurement().targetCycles() - 1)))
-                        .dimensions(procurementStart + toggleWidth + 5, procurementY, 20, 20).build());
-                addDrawableChild(themedButton(Text.literal("Циклы"),
-                        button -> sendProcurementSettings(EnterpriseClientState.selectedProcurement().enabled(),
-                                readProcurementBudget(),
-                                EnterpriseClientState.selectedProcurement().targetCycles() % 4 + 1))
-                        .dimensions(procurementStart + toggleWidth + 27, procurementY, cycleWidth - 22, 20).build());
-                addDrawableChild(themedButton(Text.literal("+"),
-                        button -> sendProcurementSettings(EnterpriseClientState.selectedProcurement().enabled(),
-                                readProcurementBudget(), Math.min(4,
-                                        EnterpriseClientState.selectedProcurement().targetCycles() + 1)))
-                        .dimensions(procurementStart + toggleWidth + cycleWidth - 1, procurementY, 20, 20).build());
-                int budgetX = procurementStart + toggleWidth + cycleWidth + 24;
-                procurementBudgetField = new TextFieldWidget(this.textRenderer, budgetX,
-                        procurementY, budgetWidth, 20, Text.literal("Лимит"));
-                procurementBudgetField.setMaxLength(12);
-                procurementBudgetField.setText(String.format(java.util.Locale.ROOT, "%.2f",
-                        procurement.maximumSpendUnits() / 100.0));
-                procurementBudgetField.setPlaceholder(Text.literal("Монеты"));
-                addDrawableChild(procurementBudgetField);
-                addDrawableChild(themedButton(Text.literal("Сохранить"),
-                        button -> sendProcurementSettings(procurement.enabled(),
-                                readProcurementBudget(), procurement.targetCycles()))
-                        .dimensions(budgetX + budgetWidth + 5, procurementY, saveWidth, 20).build());
-                int routeControlWidth = panelWidth() - 48;
-                int routeGap = 6;
-                int routeButtonWidth = Math.max(72, (routeControlWidth - routeGap * 2) / 3);
-                int routeButtonY = panelTop + 310;
-                int routeButtonX = panelLeft + 24;
-                addDrawableChild(themedButton(Text.literal(
-                                EnterpriseClientState.selectedInternalSupplyEnabled()
-                                        ? "Свои поставки: ВКЛ" : "Свои поставки: ВЫКЛ"),
-                        button -> sendInternalSupplyToggle(
-                                !EnterpriseClientState.selectedInternalSupplyEnabled()))
-                        .dimensions(routeButtonX, routeButtonY, routeButtonWidth, 20).build());
-                String preferredSourceLabel = EnterpriseClientState.selectedPreferredSourceLabel();
-                addDrawableChild(themedButton(Text.literal(preferredSourceLabel),
-                        button -> cyclePreferredSupplier())
-                        .dimensions(routeButtonX + routeButtonWidth + routeGap,
-                                routeButtonY, routeButtonWidth, 20).build());
-                addDrawableChild(themedButton(Text.literal(
-                                EnterpriseClientState.selectedFallbackSourcesEnabled()
-                                        ? "Резервные склады: ВКЛ" : "Только приоритет"),
-                        button -> toggleFallbackSources())
-                        .dimensions(routeButtonX + (routeButtonWidth + routeGap) * 2,
-                                routeButtonY, routeButtonWidth, 20).build());
-                var selectedTariff = EnterpriseClientState.selectedSaleTariff();
-                addDrawableChild(themedButton(Text.literal(
-                                "Тариф продажи: " + selectedTariff.displayName()
-                                        + " (" + (selectedTariff.feeBasisPoints() / 100.0) + "%)"),
-                        button -> cycleEnterpriseSaleTariff())
-                        .dimensions(panelLeft + 24, panelTop + 358, 250, 20).build());
-                var autoSale = EnterpriseClientState.selectedAutoSale();
-                int autoSaleY = panelTop + 334;
-                int autoSaleStart = panelLeft + 24;
-                int autoSaleWidth = panelWidth() - 48;
-                int autoSaleToggleWidth = Math.min(132, Math.max(100, autoSaleWidth / 3));
-                int reserveWidth = 58;
-                int limitWidth = 66;
-                int autoSaleSaveWidth = Math.max(64,
-                        autoSaleWidth - autoSaleToggleWidth - reserveWidth - limitWidth - 24);
-                addDrawableChild(themedButton(Text.literal(autoSale.enabled()
-                                ? "Автопродажа: ВКЛ" : "Автопродажа: ВЫКЛ"),
-                        button -> sendAutoSaleSettings(!EnterpriseClientState.selectedAutoSale().enabled(),
-                                readAutoSaleReserve(), readAutoSaleLimit()))
-                        .dimensions(autoSaleStart, autoSaleY, autoSaleToggleWidth, 20).build());
-                autoSaleReserveField = new TextFieldWidget(this.textRenderer,
-                        autoSaleStart + autoSaleToggleWidth + 5, autoSaleY, reserveWidth, 20,
-                        Text.literal("Резерв"));
-                autoSaleReserveField.setMaxLength(7);
-                autoSaleReserveField.setText(Integer.toString(autoSale.reservePerGood()));
-                autoSaleReserveField.setPlaceholder(Text.literal("Резерв"));
-                addDrawableChild(autoSaleReserveField);
-                autoSaleLimitField = new TextFieldWidget(this.textRenderer,
-                        autoSaleStart + autoSaleToggleWidth + reserveWidth + 10, autoSaleY,
-                        limitWidth, 20, Text.literal("Лимит"));
-                autoSaleLimitField.setMaxLength(7);
-                autoSaleLimitField.setText(Integer.toString(autoSale.maximumItemsPerCycle()));
-                autoSaleLimitField.setPlaceholder(Text.literal("Лимит"));
-                addDrawableChild(autoSaleLimitField);
-                addDrawableChild(themedButton(Text.literal("Сохранить"),
-                        button -> sendAutoSaleSettings(autoSale.enabled(),
-                                readAutoSaleReserve(), readAutoSaleLimit()))
-                        .dimensions(autoSaleStart + autoSaleToggleWidth + reserveWidth
-                                + limitWidth + 15, autoSaleY, autoSaleSaveWidth, 20).build());
-                String specializationId = EnterpriseClientState.selectedSpecializationId();
-                addDrawableChild(themedButton(Text.literal(
-                                "Специализация: " + EnterpriseClientState.specializationLabel(specializationId)),
-                        button -> cycleEnterpriseSpecialization())
-                        .dimensions(panelLeft + 24, panelTop + 382, 250, 20).build());
-                }
-
+                // Advanced automation is hosted by EnterpriseAutomationScreen so
+                // the warehouse, catalog and primary actions never overlap.
                 int catalogPageSize = Math.max(1, enterpriseVisibleOptions());
                 int catalogPagerY = panelTop + enterpriseOptionStartOffset() - 20;
                 int catalogPagerX = panelLeft + panelWidth() - 70;
@@ -1193,7 +1087,7 @@ public final class EconGrowthScreen extends Screen {
             }
 
             drawWarehouseGrid(context, lines, left + 24, top + 286, width - 48,
-                    panelHeight() < 500 ? 0 : 12);
+                    panelHeight() >= 360 ? 12 : 0);
             int optionStart = enterpriseOptionStartOffset();
             context.drawTextWithShadow(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
                     left + 24, optionStart - 16, 0xE7C879);
@@ -1449,7 +1343,7 @@ public final class EconGrowthScreen extends Screen {
             int panelWidth = panelWidth();
             int left = (this.width - panelWidth) / 2;
             int top = (this.height - panelHeight()) / 2;
-            int maxVisibleSlots = panelHeight() < 500 ? 0 : 12;
+            int maxVisibleSlots = panelHeight() >= 360 ? 12 : 0;
             int columns = 6;
             int availableWidth = panelWidth - 48;
             int cellWidth = Math.min(28, Math.max(22, (availableWidth - (columns - 1) * 4) / columns));
