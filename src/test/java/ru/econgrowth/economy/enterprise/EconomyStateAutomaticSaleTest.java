@@ -25,7 +25,7 @@ class EconomyStateAutomaticSaleTest {
     }
 
     @Test
-    void sellsOnlySurplusAndHonorsPerCycleLimit() {
+    void empireScaleExpandsSaleAllowanceWithoutBreakingWarehouseReserves() {
         EconomyState economy = new EconomyState();
         UUID owner = UUID.randomUUID();
         UUID enterpriseId = UUID.randomUUID();
@@ -46,17 +46,17 @@ class EconomyStateAutomaticSaleTest {
                 BetaMarketService.enterpriseDirectSaleCommission(), 0);
 
         assertEquals(EconomyState.EnterpriseAutoSaleStatus.SOLD, result.status());
-        assertEquals(6L, result.soldItems());
-        assertEquals(1, result.goodsSold());
-        assertEquals(6, warehouse.count(new ItemStack(Items.BREAD)));
+        assertEquals(22L, result.soldItems());
+        assertEquals(2, result.goodsSold());
+        assertEquals(5, warehouse.count(new ItemStack(Items.BREAD)));
         assertEquals(20, warehouse.count(new ItemStack(Items.WHEAT)));
         assertTrue(result.netProceeds().units() > 0);
         var stats = economy.enterpriseBusinessStats(owner, enterpriseId);
-        assertEquals(6L, stats.soldItems());
+        assertEquals(22L, stats.soldItems());
         assertTrue(stats.grossSalesUnits() > stats.commissionUnits());
         assertEquals(result.netProceeds().units(),
                 stats.grossSalesUnits() - stats.commissionUnits());
-        assertEquals(94L, economy.marketPeriod().remainingDemand("econgrowth:bread"));
+        assertEquals(93L, economy.marketPeriod().remainingDemand("econgrowth:bread"));
     }
 
     @Test
