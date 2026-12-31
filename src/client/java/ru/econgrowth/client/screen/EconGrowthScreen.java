@@ -1014,7 +1014,7 @@ public final class EconGrowthScreen extends Screen {
             }
             if (progressPercent >= 0) {
                 int barX = left + 25;
-                int barY = top + 215;
+                int barY = top + 211;
                 int barWidth = width - 50;
                 context.fill(barX, barY, barX + barWidth, barY + 5, 0xFF263640);
                 context.fill(barX, barY, barX + barWidth * Math.min(100, progressPercent) / 100,
@@ -1047,9 +1047,35 @@ public final class EconGrowthScreen extends Screen {
                 }
             }
 
-            drawWarehouseGrid(context, lines, left + 24, top + 230, width - 48,
-                    panelHeight() < (compactEnterpriseActions() ? 410 : 430) ? 0
-                            : panelHeight() < 430 ? 6 : 12);
+            // Make the business ledger visible without forcing players to inspect
+            // the raw snapshot or the chat log.
+            String salesLine = null;
+            String efficiencyLine = null;
+            String costLine = null;
+            for (String rawLine : lines) {
+                if (rawLine.startsWith("Продажи:")) salesLine = rawLine;
+                else if (rawLine.startsWith("Эффективность:")) efficiencyLine = rawLine;
+                else if (rawLine.startsWith("Затраты:")) costLine = rawLine;
+            }
+            int ledgerY = top + 241;
+            if (salesLine != null) {
+                context.drawTextWithShadow(this.textRenderer,
+                        Text.literal(this.textRenderer.trimToWidth(salesLine, width - 58)),
+                        left + 27, ledgerY, 0xFF8FD3A7);
+            }
+            if (costLine != null) {
+                context.drawTextWithShadow(this.textRenderer,
+                        Text.literal(this.textRenderer.trimToWidth(costLine, width - 58)),
+                        left + 27, ledgerY + 12, 0xFFB8C8D1);
+            }
+            if (efficiencyLine != null) {
+                context.drawTextWithShadow(this.textRenderer,
+                        Text.literal(this.textRenderer.trimToWidth(efficiencyLine, width - 58)),
+                        left + 27, ledgerY + 24, 0xFFE7C879);
+            }
+
+            drawWarehouseGrid(context, lines, left + 24, top + 273, width - 48,
+                    panelHeight() < 430 ? 0 : 12);
             int optionStart = enterpriseOptionStartOffset();
             context.drawTextWithShadow(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
                     left + 24, optionStart - 16, 0xE7C879);
