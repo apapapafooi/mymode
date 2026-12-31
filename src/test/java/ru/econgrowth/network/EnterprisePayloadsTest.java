@@ -63,9 +63,9 @@ class EnterprisePayloadsTest {
 
     @Test
     void snapshotsEnforcePresentationSizeLimits() {
-        assertDoesNotThrow(() -> new EnterprisePayloads.Snapshot("x".repeat(8192)));
+        assertDoesNotThrow(() -> new EnterprisePayloads.Snapshot("x".repeat(30000)));
         assertThrows(IllegalArgumentException.class,
-                () -> new EnterprisePayloads.Snapshot("x".repeat(8193)));
+                () -> new EnterprisePayloads.Snapshot("x".repeat(30001)));
         assertDoesNotThrow(() -> new EnterprisePayloads.CatalogSnapshot("x".repeat(4096)));
         assertThrows(IllegalArgumentException.class,
                 () -> new EnterprisePayloads.CatalogSnapshot("x".repeat(4097)));
