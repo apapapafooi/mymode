@@ -249,7 +249,9 @@ public final class EconGrowthScreen extends Screen {
                                                     + " из " + EnterpriseClientState.ownedEnterpriseCount()), false);
                                 }
                                 if (this.client != null && this.client.getNetworkHandler() != null) {
-                                    ClientPlayNetworking.send(new EnterprisePayloads.RequestSnapshot());
+                                    EnterpriseClientState.firstEnterpriseId().ifPresent(id ->
+                                            ClientPlayNetworking.send(
+                                                    new EnterprisePayloads.SelectedSnapshotRequest(id.toString())));
                                 }
                             })
                              .dimensions(this.width / 2 + 6, panelTop + panelHeight() - 76,
