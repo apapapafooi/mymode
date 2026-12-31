@@ -497,3 +497,12 @@ This section records code that exists in the repository; it does not imply full 
 - The original 75-coin starter grant, original eight good prices, server-authoritative transactions, no-debt behavior and chunk-independent simulation remain unchanged.
 
 - Existing world saves with the earlier market catalogue are migrated in place: missing quotes and demand buckets are added at current base policy while existing quotes, consumed demand and remaining cash are preserved.
+
+
+### Enterprise development milestones — implemented
+
+- Each enterprise now shows three long-term tracks derived from its existing persisted lifetime counters: production cycles, sold items and positive net business result.
+- Each track has four milestones, a current percentage, completed-stage count and remaining amount to its next target.
+- Mastery is the combined count of completed milestones (0–12), making long-term progress visible without adding a separate currency or artificial claim loop.
+- Progress is derived from existing statistics, so old saves migrate automatically and no additional per-tick work or NBT fields are required.
+- Negative enterprise results never count toward profit milestones; progress cannot be farmed by costs or failed sales.
