@@ -132,6 +132,12 @@ Expected: economy state is stored in the overworld persistent state. No offline 
 
 ## 9. Expanded 2.0 gameplay acceptance
 
+### Full market catalogue
+- [ ] Browse all six pages of the 42-good market catalogue.
+- [ ] Confirm every good has the correct Minecraft item icon, localized name, price, remaining demand and supply signal.
+- [ ] Select goods from the first, middle and final pages; confirm the selected row is highlighted and the buy action requests the matching Minecraft item ID.
+- [ ] Confirm previous/next navigation stays within the first and last pages and never selects hidden rows.
+
 ### Market contracts and reputation
 - [ ] Open the market and inspect the daily contract, requested good, quantity and reward.
 - [ ] Try to fulfill it without enough items; confirm no inventory or balance change.
