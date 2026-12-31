@@ -22,6 +22,42 @@ public final class EnterprisePayloads {
         }
     }
 
+    /** Requests one owner-authorized enterprise detail block without retransmitting the full portfolio. */
+    public record SelectedSnapshotRequest(String enterpriseId) implements CustomPayload {
+        public static final Id<SelectedSnapshotRequest> ID =
+                new Id<>(Identifier.of("econgrowth", "enterprise_selected_snapshot_request"));
+        public static final PacketCodec<PacketByteBuf, SelectedSnapshotRequest> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, SelectedSnapshotRequest::enterpriseId,
+                        SelectedSnapshotRequest::new);
+
+        public SelectedSnapshotRequest {
+            if (enterpriseId == null || enterpriseId.isBlank() || enterpriseId.length() > 36) {
+                throw new IllegalArgumentException("Invalid selected enterprise snapshot request");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
+    /** Complete compact list of owner enterprise IDs, independent of detail snapshot size. */
+    public record OwnedEnterpriseIndexSnapshot(String entries) implements CustomPayload {
+        public static final Id<OwnedEnterpriseIndexSnapshot> ID =
+                new Id<>(Identifier.of("econgrowth", "owned_enterprise_index"));
+        public static final PacketCodec<PacketByteBuf, OwnedEnterpriseIndexSnapshot> CODEC =
+                PacketCodec.tuple(PacketCodecs.STRING, OwnedEnterpriseIndexSnapshot::entries,
+                        OwnedEnterpriseIndexSnapshot::new);
+
+        public OwnedEnterpriseIndexSnapshot {
+            if (entries == null || entries.length() > 4096) {
+                throw new IllegalArgumentException("Invalid owned enterprise index");
+            }
+        }
+
+        @Override
+        public Id<? extends CustomPayload> getId() { return ID; }
+    }
+
     public record Snapshot(String text) implements CustomPayload {
         public static final Id<Snapshot> ID =
                 new Id<>(Identifier.of("econgrowth", "enterprise_snapshot"));
