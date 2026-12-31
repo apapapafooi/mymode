@@ -36,25 +36,35 @@ public final class MarketSnapshotFormatter {
             append(text, "Рынок загружается…\n");
         } else {
             append(text, "ТОВАРЫ И ЦЕНЫ · ревизия " + prices.revision() + "\n");
-            prices.quotes().stream()
-                    .sorted(Comparator.comparing(MarketQuote::goodId))
-                    .limit(MAX_QUOTES)
-                    .forEach(quote -> {
-                        var signal = signals.get(quote.goodId());
-                        long stock = signal == null ? 0L : signal.supply();
-                        long demandSignal = signal == null ? 0L : signal.demand();
-                        String pressure = signal == null || demandSignal == stock ? "баланс"
-                                : demandSignal > stock ? "спрос выше предложения" : "избыток предложения";
-                        var definition = CoreGoodCatalog.catalog().findGood(quote.goodId()).orElse(null);
-                        String itemId = definition == null ? "" : definition.itemId();
-                        append(text, goodName(quote.goodId())
-                                + "  ·  " + money(quote.unitPrice().units())
-                                + "  ·  лимит спроса: " + (period == null
-                                ? quote.availableDemand()
-                                : period.remainingDemand(quote.goodId()))
-                                + "  ·  запас: " + stock + "  ·  " + pressure
-                                + "\t" + quote.goodId() + "\t" + itemId + "\n");
-                    });
+            var orderedQuotes = prices.quotes().stream()
+                    .sorted(Comparator.comparing(MarketQuote::goodId)).toList();
+            int shownQuotes = 0;
+            for (MarketQuote quote : orderedQuotes) {
+                if (shownQuotes >= MAX_QUOTES) break;
+                var signal = signals.get(quote.goodId());
+                long stock = signal == null ? 0L : signal.supply();
+                long demandSignal = signal == null ? 0L : signal.demand();
+                String pressure = signal == null || demandSignal == stock ? "баланс"
+                        : demandSignal > stock ? "спрос выше предложения" : "избыток предложения";
+                var definition = CoreGoodCatalog.catalog().findGood(quote.goodId()).orElse(null);
+                String itemId = definition == null ? "" : definition.itemId();
+                String row = goodName(quote.goodId())
+                        + "  ·  " + money(quote.unitPrice().units())
+                        + "  ·  лимит спроса: " + (period == null
+                        ? quote.availableDemand()
+                        : period.remainingDemand(quote.goodId()))
+                        + "  ·  запас: " + stock + "  ·  " + pressure
+                        + "\\t" + quote.goodId() + "\\t" + itemId + "\\n";
+                // Reserve room for an explicit truncation notice and the market footer.
+                if (text.length() + row.length() + 96 > MAX_TEXT_LENGTH) break;
+                append(text, row);
+                shownQuotes++;
+            }
+            if (shownQuotes < orderedQuotes.size()) {
+                append(text, "… показаны первые " + shownQuotes + " из "
+                        + orderedQuotes.size() + " товаров\\n");
+            }
+        });
             if (prices.quotes().size() > MAX_QUOTES) {
                 append(text, "… показаны первые " + MAX_QUOTES + " товаров\n");
             }
