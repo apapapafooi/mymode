@@ -40,7 +40,7 @@ public final class EnterpriseClientState {
         snapshot = "Запрашиваем предприятия…";
         catalog = List.of();
         selectedEnterpriseIndex = 0;
-        selectedCatalogPage = 0;
+        CATALOG_PAGINATION.reset();
         selectedWarehouseItemId = "";
     }
 
