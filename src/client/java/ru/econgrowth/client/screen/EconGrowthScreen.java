@@ -286,6 +286,16 @@ public final class EconGrowthScreen extends Screen {
                         .dimensions(panelLeft + 24, panelTop + 382, 250, 20).build());
                 }
 
+                int catalogPageSize = Math.max(1, enterpriseVisibleOptions());
+                int catalogPagerY = panelTop + enterpriseOptionStartOffset() - 20;
+                int catalogPagerX = panelLeft + panelWidth() - 70;
+                addDrawableChild(themedButton(Text.literal("‹"),
+                                button -> EnterpriseClientState.previousCatalogPage(catalogPageSize))
+                        .dimensions(catalogPagerX, catalogPagerY, 24, 18).build());
+                addDrawableChild(themedButton(Text.literal("›"),
+                                button -> EnterpriseClientState.nextCatalogPage(catalogPageSize))
+                        .dimensions(catalogPagerX + 28, catalogPagerY, 24, 18).build());
+
                 addDrawableChild(themedButton(Text.literal("Продать со склада"),
                         button -> sellSelectedWarehouseGoods())
                         .dimensions(this.width / 2 - 146, panelTop + panelHeight() - 76,
@@ -1092,9 +1102,11 @@ public final class EconGrowthScreen extends Screen {
                     left + 24, optionStart - 16, 0xE7C879);
             var options = EnterpriseClientState.catalog();
             int visibleOptions = enterpriseVisibleOptions();
+            int catalogPage = EnterpriseClientState.selectedCatalogPage(Math.max(1, visibleOptions));
+            int catalogStart = catalogPage * Math.max(1, visibleOptions);
             int optionWidth = (width - 56) / 2;
-            for (int i = 0; i < Math.min(options.size(), visibleOptions); i++) {
-                var option = options.get(i);
+            for (int i = 0; i < visibleOptions && catalogStart + i < options.size(); i++) {
+                var option = options.get(catalogStart + i);
                 int column = i % 2;
                 int row = i / 2;
                 int x = left + 24 + column * (optionWidth + 8);
@@ -1115,6 +1127,12 @@ public final class EconGrowthScreen extends Screen {
                 context.drawTextWithShadow(this.textRenderer,
                         Text.literal(label + " • " + EnterpriseClientState.displayCost(option.cost())),
                         x + (enterpriseIcon.isEmpty() ? 6 : 25), y + 6, 0xF0F5F7);
+            }
+            if (!options.isEmpty() && visibleOptions > 0) {
+                String pageLabel = (catalogPage + 1) + " / "
+                        + EnterpriseClientState.catalogPageCount(visibleOptions);
+                context.drawTextWithShadow(this.textRenderer, Text.literal(pageLabel),
+                        left + width - 58, top + optionStart - 14, 0xFFE0B96C);
             }
             if (options.isEmpty()) {
                 context.drawTextWithShadow(this.textRenderer,
@@ -1261,7 +1279,10 @@ public final class EconGrowthScreen extends Screen {
             int top = (this.height - panelHeight()) / 2;
             int optionWidth = (panelWidth - 56) / 2;
             var options = EnterpriseClientState.catalog();
-            for (int i = 0; i < Math.min(options.size(), enterpriseVisibleOptions()); i++) {
+            int visibleOptions = enterpriseVisibleOptions();
+            int catalogPage = EnterpriseClientState.selectedCatalogPage(Math.max(1, visibleOptions));
+            int catalogStart = catalogPage * Math.max(1, visibleOptions);
+            for (int i = 0; i < visibleOptions && catalogStart + i < options.size(); i++) {
                 int column = i % 2;
                 int row = i / 2;
                 int x = left + 24 + column * (optionWidth + 8);
@@ -1269,7 +1290,7 @@ public final class EconGrowthScreen extends Screen {
                 if (mouseX >= x && mouseX <= x + optionWidth
                         && mouseY >= y && mouseY <= y + 20) {
                     ClientPlayNetworking.send(new EnterprisePayloads.PurchaseRequest(
-                            options.get(i).id()));
+                            options.get(catalogStart + i).id()));
                     return true;
                 }
             }
