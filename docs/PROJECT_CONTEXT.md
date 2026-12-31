@@ -514,3 +514,12 @@ This section records code that exists in the repository; it does not imply full 
 - It totals enterprise count, completed production cycles, produced/sold items, gross sales, commissions, total recorded costs and net result.
 - Aggregation is derived from existing owner-scoped enterprise statistics; no additional persistent fields, scheduled work or world migration are required.
 - Long totals saturate safely instead of wrapping, and the portfolio can explicitly show negative net results.
+
+
+### Owner-wide empire progression
+
+- The owner-wide enterprise overview includes an empire level and title derived from three portfolio milestone tracks: enterprise expansion, completed production cycles, and positive net sales.
+- Each track has four milestones and shows completed steps, percent, and remaining amount.
+- Level is calculated from the twelve completed milestones; it is not a spendable currency and grants no hidden economic modifiers.
+- All values derive from existing enterprise portfolio counters, so no additional save migration or tick processing is needed.
+- The portfolio summary uses actual newline separators in its text protocol.
