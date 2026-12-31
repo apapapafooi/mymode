@@ -974,8 +974,8 @@ public final class EconGrowthScreen extends Screen {
             // Recipe inputs and outputs are shown as first-class operating information,
             // not buried in the scroll-like diagnostic snapshot.
             for (String rawLine : lines) {
-                if (!rawLine.startsWith("RECIPE\\t")) continue;
-                String[] recipe = rawLine.split("\\\\t", 3);
+                if (!rawLine.startsWith("RECIPE\t")) continue;
+                String[] recipe = rawLine.split("\\t", 3);
                 if (recipe.length == 3) {
                     int recipeY = lineY + displayedLines * 14;
                     context.fill(left + 22, recipeY - 2, left + width - 22, recipeY + 25, 0xD91A2A35);
