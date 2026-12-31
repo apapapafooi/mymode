@@ -21,6 +21,16 @@ A server-authoritative economic progression mod for **Minecraft 1.21.1**, **Fabr
 
 Back up existing worlds before testing. New players receive **75.00 coins exactly once per player UUID per world**. Existing development worlds retain their saved balances.
 
+## Quick start
+
+1. Join a fresh world and press **O** to open EconGrowth.
+2. Start with **75.00 coins**. Open Market and sell eligible items from your inventory to earn the remaining money for your first enterprise (the cheapest currently costs 120 coins).
+3. Buy an enterprise, open its management page, and deposit the real Minecraft ingredients shown by its recipe.
+4. Start production and let the scheduled cycle finish. Withdraw the produced items and sell them on the market, or configure direct/automatic enterprise sales.
+5. Expand your portfolio, unlock specializations and empire benefits, and use internal logistics to move surplus inputs between your own enterprises.
+
+The shared market has finite per-good demand and a finite cash budget. Prices, available demand and market events update on the in-game market schedule; a depleted market may require waiting for the next period.
+
 ## Gameplay
 
 ### Player economy and market
