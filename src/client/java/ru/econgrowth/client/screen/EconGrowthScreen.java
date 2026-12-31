@@ -142,10 +142,10 @@ public final class EconGrowthScreen extends Screen {
                 int pageGroupWidth = pageButtonWidth * 2 + 96;
                 int pageStartX = this.width / 2 - pageGroupWidth / 2;
                 addDrawableChild(themedButton(Text.literal("◀ Назад"),
-                                button -> MarketClientState.previousPage(marketPageSize()))
+                                button -> MarketClientState.previousPage(marketPageSize(), marketGoods().size()))
                         .dimensions(pageStartX, pageButtonY, pageButtonWidth, 20).build());
                 addDrawableChild(themedButton(Text.literal("Вперёд ▶"),
-                                button -> MarketClientState.nextPage(marketPageSize()))
+                                button -> MarketClientState.nextPage(marketPageSize(), marketGoods().size()))
                         .dimensions(pageStartX + pageGroupWidth - pageButtonWidth,
                                 pageButtonY, pageButtonWidth, 20).build());
             } else if (section == Section.ENTERPRISES && this.client != null
@@ -961,7 +961,7 @@ public final class EconGrowthScreen extends Screen {
                 row++;
             }
             int pageSize = Math.max(1, marketVisibleRows() - metadata.size());
-            int page = MarketClientState.selectedPage(pageSize);
+            int page = MarketClientState.selectedPage(pageSize, goods.size());
             int firstGood = page * pageSize;
             for (int i = firstGood; i < Math.min(goods.size(), firstGood + pageSize)
                     && row < marketVisibleRows(); i++) {
@@ -1000,7 +1000,7 @@ public final class EconGrowthScreen extends Screen {
             }
             if (panelHeight() >= 300) {
                 context.drawTextWithShadow(this.textRenderer,
-                        Text.literal((page + 1) + " / " + MarketClientState.pageCount(pageSize)),
+                        Text.literal((page + 1) + " / " + MarketClientState.pageCount(pageSize, goods.size())),
                         this.width / 2 - 12, top + panelHeight() - 132, 0xFFE0B96C);
             }
             if (goods.isEmpty()) {
@@ -1338,7 +1338,7 @@ public final class EconGrowthScreen extends Screen {
             java.util.List<String> goods = marketGoods();
             int row = metadata.size();
             int pageSize = Math.max(1, marketVisibleRows() - metadata.size());
-            int firstGood = MarketClientState.selectedPage(pageSize) * pageSize;
+            int firstGood = MarketClientState.selectedPage(pageSize, goods.size()) * pageSize;
             for (int i = firstGood; i < Math.min(goods.size(), firstGood + pageSize)
                     && row < marketVisibleRows(); i++) {
                 String itemId = marketItemId(goods.get(i));
