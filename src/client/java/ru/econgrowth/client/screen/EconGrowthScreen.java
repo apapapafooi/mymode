@@ -931,7 +931,7 @@ public final class EconGrowthScreen extends Screen {
             }
         } else if (section == Section.MARKET) {
             String[] lines = MarketClientState.snapshot().split("\\n");
-            int lineY = top + (panelHeight() < 300 ? 92 : 140);
+            int lineY = top + (panelHeight() < 300 ? 92 : 152);
             java.util.List<String> metadata = new java.util.ArrayList<>();
             for (String rawLine : lines) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
@@ -944,6 +944,21 @@ public final class EconGrowthScreen extends Screen {
                 }
             }
             java.util.List<String> goods = marketGoods();
+            if (panelHeight() >= 300) {
+                String selectedLabel = "Товар не выбран";
+                for (String good : goods) {
+                    if (marketItemId(good).equals(MarketClientState.selectedGoodItemId())) {
+                        selectedLabel = "Выбран: " + marketDisplayLine(good).split("  ·  ", 2)[0];
+                        break;
+                    }
+                }
+                context.fill(left + 20, top + 126, left + width - 20, top + 145, 0xA91A2A35);
+                context.drawTextWithShadow(this.textRenderer,
+                        Text.literal(this.textRenderer.trimToWidth(
+                                "Баланс " + formatMoney(BankClientState.balance()) + "  •  " + selectedLabel,
+                                width - 56)),
+                        left + 27, top + 132, 0xFFE7C879);
+            }
             if (marketBuyButton != null) {
                 marketBuyButton.active = !goods.isEmpty()
                         && goods.stream().anyMatch(line ->
