@@ -37,6 +37,9 @@ final class EnterpriseSnapshotFormatter {
                 .append("\nБонус империи: скидка на производственные расходы ")
                 .append(ru.econgrowth.economy.enterprise.EmpireBenefits
                         .operatingCostDiscountBasisPoints(portfolio) / 100.0).append("%")
+                .append("\nКомиссия автозакупки: ")
+                .append(ru.econgrowth.economy.enterprise.EmpireBenefits
+                        .procurementCommissionBasisPoints(portfolio) / 100.0).append("%")
                 .append("\nПредприятий: ").append(portfolio.enterpriseCount())
                 .append(" • циклов: ").append(portfolio.completedCycles())
                 .append(" • произведено: ").append(portfolio.producedItems())
