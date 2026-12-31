@@ -41,9 +41,13 @@ public final class EconGrowthScreen extends Screen {
         this(Section.HOME);
     }
 
-    private EconGrowthScreen(Section section) {
+    EconGrowthScreen(Section section) {
         super(Text.literal("EconGrowth 2.0"));
         this.section = section;
+    }
+
+    static Section enterpriseSection() {
+        return Section.ENTERPRISES;
     }
 
     @Override
@@ -165,6 +169,10 @@ public final class EconGrowthScreen extends Screen {
                 int panelTop = (this.height - panelHeight()) / 2;
                 int actionGap = 6;
                 boolean compactActions = panelWidth() < 480;
+                addDrawableChild(themedButton(Text.literal("Автоматизация и логистика"),
+                                button -> this.client.setScreen(new EnterpriseAutomationScreen()))
+                        .dimensions(panelLeft + 24, panelTop + 86,
+                                Math.min(210, panelWidth() - 48), 20).build());
                 int actionWidth = compactActions ? (panelWidth() - 56 - actionGap) / 2 : 90;
                 int actionY = panelTop + panelHeight() - enterpriseActionOffset();
 
