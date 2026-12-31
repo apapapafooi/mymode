@@ -520,7 +520,7 @@ This section records code that exists in the repository; it does not imply full 
 
 - The owner-wide enterprise overview includes an empire level and title derived from three portfolio milestone tracks: enterprise expansion, completed production cycles, and positive net sales.
 - Each track has four milestones and shows completed steps, percent, and remaining amount.
-- Level is calculated from the twelve completed milestones; it is not a spendable currency and grants no hidden economic modifiers.
+- Level is calculated from the twelve completed milestones; it is not a spendable currency. It unlocks bounded operating and procurement efficiencies described below.
 - All values derive from existing enterprise portfolio counters, so no additional save migration or tick processing is needed.
 - The portfolio summary uses actual newline separators in its text protocol.
 
@@ -529,5 +529,6 @@ This section records code that exists in the repository; it does not imply full 
 
 - Owner-wide empire progression unlocks a modest operational cost reduction: 0.5% per empire level above level 1, capped at 5%.
 - The reduction applies only to enterprise production cycle operating costs, after the enterprise's own specialization multiplier.
-- The calculation uses the owner's existing enterprise portfolio counters, runs only when a production cycle is completed, and is server-authoritative.
-- No new persisted fields, currency, debt, or world migration are introduced.
+- Empire scale also reduces automatic market-procurement commission from 2.5% by 0.1 percentage point per level above level 1, capped at a 1.5% rate. The minimum transaction fee remains unchanged.
+- The procurement rate is calculated from the owner's existing portfolio and used consistently for affordability previews and the atomic warehouse purchase; it is not applied to manual player purchases or direct sales.
+- The empire overview displays both active benefits. Calculations remain server-authoritative and require no new persisted fields, currency, debt, per-tick work, or world migration.
