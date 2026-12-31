@@ -8,7 +8,8 @@ public final class EnterpriseClientState {
     private static String snapshot = "Запрашиваем предприятия…";
     private static List<PurchaseOption> catalog = List.of();
     private static int selectedEnterpriseIndex;
-    private static int selectedCatalogPage;
+    private static final ru.econgrowth.client.EnterpriseCatalogPagination CATALOG_PAGINATION =
+            new ru.econgrowth.client.EnterpriseCatalogPagination();
     private static String selectedWarehouseItemId = "";
 
     private EnterpriseClientState() {}
@@ -32,7 +33,7 @@ public final class EnterpriseClientState {
             }
         }
         catalog = List.copyOf(parsed);
-        selectedCatalogPage = 0;
+        CATALOG_PAGINATION.reset();
     }
 
     public static void reset() {
@@ -49,24 +50,19 @@ public final class EnterpriseClientState {
 
     /** Catalog pagination is independent from owned-enterprise selection. */
     public static int selectedCatalogPage(int pageSize) {
-        int safeSize = Math.max(1, Math.min(8, pageSize));
-        int pages = Math.max(1, (catalog.size() + safeSize - 1) / safeSize);
-        selectedCatalogPage = Math.max(0, Math.min(selectedCatalogPage, pages - 1));
-        return selectedCatalogPage;
+        return CATALOG_PAGINATION.selectedPage(catalog.size(), pageSize);
     }
 
     public static int catalogPageCount(int pageSize) {
-        int safeSize = Math.max(1, Math.min(8, pageSize));
-        return Math.max(1, (catalog.size() + safeSize - 1) / safeSize);
+        return CATALOG_PAGINATION.pageCount(catalog.size(), pageSize);
     }
 
     public static void nextCatalogPage(int pageSize) {
-        selectedCatalogPage = Math.min(catalogPageCount(pageSize) - 1,
-                selectedCatalogPage(pageSize) + 1);
+        CATALOG_PAGINATION.next(catalog.size(), pageSize);
     }
 
     public static void previousCatalogPage(int pageSize) {
-        selectedCatalogPage = Math.max(0, selectedCatalogPage(pageSize) - 1);
+        CATALOG_PAGINATION.previous(catalog.size(), pageSize);
     }
 
     public static void selectWarehouseItemId(String itemId) {
