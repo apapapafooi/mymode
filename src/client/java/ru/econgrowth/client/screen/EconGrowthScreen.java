@@ -917,9 +917,8 @@ public final class EconGrowthScreen extends Screen {
                 row++;
             }
             context.drawTextWithShadow(this.textRenderer,
-                    Text.literal("Страница " + (page + 1) + " / " + MarketClientState.pageCount()
-                            + " · товаров " + goods.size()),
-                    this.width / 2 - 46, top + panelHeight - 132, 0xFFE0B96C);
+                    Text.literal((page + 1) + " / " + MarketClientState.pageCount()),
+                    this.width / 2 - 12, top + panelHeight - 132, 0xFFE0B96C);
             if (goods.isEmpty()) {
                 context.drawTextWithShadow(this.textRenderer, Text.literal("Рынок загружается…"),
                         left + 24, top + 140, 0xFFB8C8D1);
