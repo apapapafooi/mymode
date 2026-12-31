@@ -120,7 +120,7 @@ Expected: economy state is stored in the overworld persistent state. No offline 
 - [ ] Check a narrow viewport; confirm the frame remains within the screen edges.
 - [ ] Check the Enterprises screen at a normal viewport; confirm warehouse, catalogue, action controls, Next Enterprise, Back and Close remain reachable and do not overlap.
 - [ ] Check the Enterprises screen at a short viewport; confirm the warehouse slot grid and catalogue reduce their visible rows before the action controls, and hidden catalogue entries cannot be clicked.
-- [ ] Check the Market screen at a short viewport; confirm item rows disappear rather than render underneath purchase/sale controls when there is insufficient vertical room. At a normal viewport, confirm at least seven market goods are visible per page.
+- [ ] Check the Market screen at normal and short viewports; confirm page size adapts to the available rows, every catalog good remains reachable, and no item overlaps purchase/sale controls.
 - [ ] Check very short windows with compact enterprise controls; confirm warehouse slots are hidden when necessary rather than drawn underneath the controls.
 
 - [ ] Check Home, Market, Bank and Enterprises sections.
