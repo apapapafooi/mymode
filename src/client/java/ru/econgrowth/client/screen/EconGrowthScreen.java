@@ -1276,7 +1276,7 @@ public final class EconGrowthScreen extends Screen {
             int availableWidth = panelWidth - 48;
             int cellWidth = Math.min(28, Math.max(22, (availableWidth - (columns - 1) * 4) / columns));
             int gridX = left + 24;
-            int gridY = top + 230 + 13;
+            int gridY = top + 273 + 13;
             for (String line : EnterpriseClientState.selectedSnapshot().split("\\n")) {
                 String[] fields = line.split("\\t");
                 if (fields.length != 4 || !fields[0].equals("WAREHOUSE_SLOT")) continue;
