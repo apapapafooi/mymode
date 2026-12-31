@@ -175,12 +175,10 @@ public final class EconGrowthScreen extends Screen {
                                 button -> this.client.setScreen(new EnterpriseAutomationScreen()))
                         .dimensions(panelLeft + 24, panelTop + 86,
                                 workspaceButtonWidth, 20).build());
-                if (panelHeight() < 500 || compactActions) {
-                    addDrawableChild(themedButton(Text.literal("Каталог предприятий"),
-                                    button -> this.client.setScreen(new EnterpriseCatalogScreen()))
-                            .dimensions(panelLeft + 32 + workspaceButtonWidth, panelTop + 86,
-                                    workspaceButtonWidth, 20).build());
-                }
+                addDrawableChild(themedButton(Text.literal("Каталог предприятий"),
+                                button -> this.client.setScreen(new EnterpriseCatalogScreen()))
+                        .dimensions(panelLeft + 32 + workspaceButtonWidth, panelTop + 86,
+                                workspaceButtonWidth, 20).build());
                 if (panelHeight() < 300) {
                     addDrawableChild(themedButton(Text.literal("›"), button -> {
                                 EnterpriseClientState.nextEnterprise();
@@ -233,18 +231,7 @@ public final class EconGrowthScreen extends Screen {
 
                 // Advanced automation is hosted by EnterpriseAutomationScreen so
                 // the warehouse, catalog and primary actions never overlap.
-                int catalogPageSize = Math.max(1, enterpriseVisibleOptions());
-                if (enterpriseVisibleOptions() > 0) {
-                    int catalogPagerY = panelTop + enterpriseOptionStartOffset() - 20;
-                    int catalogPagerX = panelLeft + panelWidth() - 70;
-                    addDrawableChild(themedButton(Text.literal("‹"),
-                                    button -> EnterpriseClientState.previousCatalogPage(catalogPageSize))
-                            .dimensions(catalogPagerX, catalogPagerY, 24, 18).build());
-                    addDrawableChild(themedButton(Text.literal("›"),
-                                    button -> EnterpriseClientState.nextCatalogPage(catalogPageSize))
-                            .dimensions(catalogPagerX + 28, catalogPagerY, 24, 18).build());
-                }
-
+                // Catalog pagination is handled by EnterpriseCatalogScreen.
                 if (panelHeight() >= 300) {
                     addDrawableChild(themedButton(Text.literal("Продать со склада"),
                             button -> sellSelectedWarehouseGoods())
@@ -1109,58 +1096,12 @@ public final class EconGrowthScreen extends Screen {
                 }
             }
 
-            drawWarehouseGrid(context, lines, left + 24, top + 286, width - 48,
-                    panelHeight() >= 360 ? 12 : 0);
-            int optionStart = enterpriseOptionStartOffset();
-            context.drawTextWithShadow(this.textRenderer, Text.literal("ДОСТУПНЫ ДЛЯ ПОКУПКИ"),
-                    left + 24, optionStart - 16, 0xE7C879);
-            var options = EnterpriseClientState.catalog();
-            int visibleOptions = enterpriseVisibleOptions();
-            int catalogPage = EnterpriseClientState.selectedCatalogPage(Math.max(1, visibleOptions));
-            int catalogStart = catalogPage * Math.max(1, visibleOptions);
-            int optionWidth = (width - 56) / 2;
-            for (int i = 0; i < visibleOptions && catalogStart + i < options.size(); i++) {
-                var option = options.get(catalogStart + i);
-                int column = i % 2;
-                int row = i / 2;
-                int x = left + 24 + column * (optionWidth + 8);
-                int y = top + optionStart + row * 23;
-                boolean hovered = mouseX >= x && mouseX <= x + optionWidth
-                        && mouseY >= y && mouseY <= y + 20;
-                context.fill(x, y, x + optionWidth, y + 20,
-                        hovered ? 0xF04A5960 : 0xE51A2A35);
-                context.drawBorder(x, y, optionWidth, 20,
-                        hovered ? 0xFFE0B96C : 0xFF718A96);
-                String label = EnterpriseClientState.displayName(option.id());
-                ItemStack enterpriseIcon = option.id().endsWith(":farm")
-                        ? new ItemStack(Items.WHEAT)
-                        : option.id().endsWith(":sawmill") ? new ItemStack(Items.OAK_LOG)
-                        : option.id().endsWith(":bakery") ? new ItemStack(Items.BREAD)
-                        : ItemStack.EMPTY;
-                if (!enterpriseIcon.isEmpty()) context.drawItem(enterpriseIcon, x + 5, y + 2);
+            if (panelHeight() >= 500) {
+                drawWarehouseGrid(context, lines, left + 24, top + 286, width - 48, 12);
+            } else {
                 context.drawTextWithShadow(this.textRenderer,
-                        Text.literal(label + " • " + EnterpriseClientState.displayCost(option.cost())),
-                        x + (enterpriseIcon.isEmpty() ? 6 : 25), y + 6, 0xF0F5F7);
-            }
-            if (!options.isEmpty() && visibleOptions > 0) {
-                String pageLabel = (catalogPage + 1) + " / "
-                        + EnterpriseClientState.catalogPageCount(visibleOptions);
-                context.drawTextWithShadow(this.textRenderer, Text.literal(pageLabel),
-                        left + width - 58, top + optionStart - 14, 0xFFE0B96C);
-            }
-            if (options.isEmpty()) {
-                context.drawTextWithShadow(this.textRenderer,
-                        Text.literal("Нет доступных определений предприятий в datapack."),
-                        left + 24, top + optionStart + 2, 0xA8BAC5);
-            } else if (visibleOptions == 0 && panelHeight() >= 410) {
-                context.drawTextWithShadow(this.textRenderer,
-                        Text.literal("Откройте отдельный каталог, чтобы купить предприятие на любом разрешении."),
-                        left + 24, top + optionStart + 2, 0xA8BAC5);
-            } else if (options.size() > visibleOptions) {
-                context.drawTextWithShadow(this.textRenderer,
-                        Text.literal("Переключайте страницы стрелками для остальных вариантов."),
-                        left + 24, top + optionStart + 2 + Math.min(2, visibleOptions / 2) * 23 + 20,
-                        0xFF879AA6);
+                        Text.literal("Склад: увеличьте размер интерфейса для просмотра ячеек."),
+                        left + 24, top + 278, 0xFF879AA6);
             }
         }
     }
@@ -1336,29 +1277,6 @@ public final class EconGrowthScreen extends Screen {
                     return true;
                 }
                 row++;
-            }
-        }
-        if (button == 0 && section == Section.ENTERPRISES
-                && this.client != null && this.client.getNetworkHandler() != null) {
-            int panelWidth = panelWidth();
-            int left = (this.width - panelWidth) / 2;
-            int top = (this.height - panelHeight()) / 2;
-            int optionWidth = (panelWidth - 56) / 2;
-            var options = EnterpriseClientState.catalog();
-            int visibleOptions = enterpriseVisibleOptions();
-            int catalogPage = EnterpriseClientState.selectedCatalogPage(Math.max(1, visibleOptions));
-            int catalogStart = catalogPage * Math.max(1, visibleOptions);
-            for (int i = 0; i < visibleOptions && catalogStart + i < options.size(); i++) {
-                int column = i % 2;
-                int row = i / 2;
-                int x = left + 24 + column * (optionWidth + 8);
-                int y = top + enterpriseOptionStartOffset() + row * 23;
-                if (mouseX >= x && mouseX <= x + optionWidth
-                        && mouseY >= y && mouseY <= y + 20) {
-                    ClientPlayNetworking.send(new EnterprisePayloads.PurchaseRequest(
-                            options.get(catalogStart + i).id()));
-                    return true;
-                }
             }
         }
         if (button == 0 && section == Section.ENTERPRISES
