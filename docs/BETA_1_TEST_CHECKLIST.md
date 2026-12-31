@@ -32,7 +32,7 @@ Expected: the 75-coin grant is issued once per player UUID per world and persist
 
 The Beta-1 market supports wheat, bread, carrots, potatoes, oak logs, stone, iron ingots and copper ingots.
 
-- [ ] Open the market section and inspect all listed goods, prices and demand.
+- [ ] Open the market section and browse all six pages of the 42-good catalogue; inspect names, icons, prices, remaining demand and supply signals.
 - [ ] Put a supported good in the selected hotbar slot / hand as required by the UI.
 - [ ] Enter a small sale quantity and sell.
 - [ ] Confirm the inventory count decreases by exactly the accepted quantity.
@@ -46,7 +46,7 @@ Expected: server validation is authoritative; commission is applied once; reject
 
 ### Current working-branch increment — manual market purchases
 
-The working branch adds a post-Beta-1 market purchase flow. Test it separately from the original Beta-1 baseline:
+The current 2.0 release candidate supports purchases across the complete 42-good catalogue. Test the full purchase flow:
 
 - [ ] Select a good directly in the market list; confirm the selected row is highlighted.
 - [ ] Enter a quantity and choose **Купить выбранный товар**.
@@ -62,8 +62,8 @@ Expected: purchases are all-or-nothing and server-authoritative. The UI selectio
 ## 4. Enterprise purchase and ownership
 
 - [ ] Earn enough money for the first enterprise (the cheapest costs 120 coins; the initial grant is intentionally only 75).
-- [ ] Open Enterprises and inspect the catalogue.
-- [ ] Purchase a farm or sawmill; confirm the correct amount is charged exactly once.
+- [ ] Open Enterprises and inspect the complete 17-enterprise catalogue.
+- [ ] Purchase different enterprise types from the 17-entry catalogue; confirm the correct amount is charged exactly once.
 - [ ] Confirm the enterprise appears in the owned-enterprise list.
 - [ ] Attempt an unaffordable purchase; balance and ownership must remain unchanged.
 - [ ] Reopen the menu and confirm the enterprise remains listed.
@@ -120,7 +120,7 @@ Expected: economy state is stored in the overworld persistent state. No offline 
 - [ ] Check a narrow viewport; confirm the frame remains within the screen edges.
 - [ ] Check the Enterprises screen at a normal viewport; confirm warehouse, catalogue, action controls, Next Enterprise, Back and Close remain reachable and do not overlap.
 - [ ] Check the Enterprises screen at a short viewport; confirm the warehouse slot grid and catalogue reduce their visible rows before the action controls, and hidden catalogue entries cannot be clicked.
-- [ ] Check the Market screen at a short viewport; confirm item rows disappear rather than render underneath purchase/sale controls when there is insufficient vertical room.
+- [ ] Check the Market screen at a short viewport; confirm item rows disappear rather than render underneath purchase/sale controls when there is insufficient vertical room. At a normal viewport, confirm at least seven market goods are visible per page.
 - [ ] Check very short windows with compact enterprise controls; confirm warehouse slots are hidden when necessary rather than drawn underneath the controls.
 
 - [ ] Check Home, Market, Bank and Enterprises sections.
@@ -189,7 +189,7 @@ Expected: economy state is stored in the overworld persistent state. No offline 
 
 ## 10. Scope notes
 
-The current 2.0 release candidate includes the expanded 17-enterprise catalogue, 42-good market, daily contracts and reputation, specializations, automatic procurement, internal logistics, automatic sales, direct-sale tariffs and empire progression benefits. Seasonal simulation beyond the existing deterministic market-event rotation, T3/T4 enterprise modernization and progression beyond the bundled level-3 enterprise plans are not part of this release candidate.
+The current 2.0 release candidate includes the expanded 17-enterprise catalogue, all 42 market goods with six-page browsing, 13 deterministic market events, daily contracts and reputation, specializations, automatic procurement, internal logistics, automatic sales, direct-sale tariffs and empire progression benefits. Seasonal simulation beyond the existing deterministic market-event rotation, T3/T4 enterprise modernization and progression beyond the bundled level-3 enterprise plans are not part of this release candidate.
 
 ## 11. Bug report template
 
