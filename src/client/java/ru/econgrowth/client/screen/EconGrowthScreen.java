@@ -141,7 +141,7 @@ public final class EconGrowthScreen extends Screen {
                 int actionGap = 6;
                 boolean compactActions = panelWidth() < 480;
                 int actionWidth = compactActions ? (panelWidth() - 56 - actionGap) / 2 : 90;
-                int actionY = panelTop + panelHeight() - (compactActions ? 154 : 112);
+                int actionY = panelTop + panelHeight() - enterpriseActionOffset();
 
                 // On narrow screens use a two-column action grid instead of
                 // forcing four buttons and the quantity field into one row.
