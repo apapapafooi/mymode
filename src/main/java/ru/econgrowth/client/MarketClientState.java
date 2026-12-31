@@ -32,7 +32,11 @@ public final class MarketClientState {
     }
 
     public static int selectedPage(int pageSize) {
-        selectedPage = Math.min(selectedPage, Math.max(0, pageCount(pageSize) - 1));
+        return selectedPage(pageSize, marketGoodCount());
+    }
+
+    public static int selectedPage(int pageSize, int visibleGoods) {
+        selectedPage = Math.min(selectedPage, Math.max(0, pageCount(pageSize, visibleGoods) - 1));
         return selectedPage;
     }
 
@@ -41,14 +45,22 @@ public final class MarketClientState {
     }
 
     public static int pageCount(int pageSize) {
+        return pageCount(pageSize, marketGoodCount());
+    }
+
+    public static int pageCount(int pageSize, int visibleGoods) {
         int safePageSize = Math.max(1, Math.min(42, pageSize));
+        return Math.max(1, (Math.max(0, visibleGoods) + safePageSize - 1) / safePageSize);
+    }
+
+    private static int marketGoodCount() {
         int goods = 0;
         for (String line : snapshot.split("\\n")) {
             String[] fields = line.split("\\t", -1);
             if (fields.length >= 3 && fields[1].startsWith("econgrowth:")
                     && fields[2].startsWith("minecraft:")) goods++;
         }
-        return Math.max(1, (goods + safePageSize - 1) / safePageSize);
+        return goods;
     }
 
     public static void previousPage() {
@@ -56,7 +68,11 @@ public final class MarketClientState {
     }
 
     public static void previousPage(int pageSize) {
-        selectedPage = Math.max(0, selectedPage(pageSize) - 1);
+        previousPage(pageSize, marketGoodCount());
+    }
+
+    public static void previousPage(int pageSize, int visibleGoods) {
+        selectedPage = Math.max(0, selectedPage(pageSize, visibleGoods) - 1);
     }
 
     public static void nextPage() {
@@ -64,7 +80,12 @@ public final class MarketClientState {
     }
 
     public static void nextPage(int pageSize) {
-        selectedPage = Math.min(pageCount(pageSize) - 1, selectedPage(pageSize) + 1);
+        nextPage(pageSize, marketGoodCount());
+    }
+
+    public static void nextPage(int pageSize, int visibleGoods) {
+        selectedPage = Math.min(pageCount(pageSize, visibleGoods) - 1,
+                selectedPage(pageSize, visibleGoods) + 1);
     }
 
 
