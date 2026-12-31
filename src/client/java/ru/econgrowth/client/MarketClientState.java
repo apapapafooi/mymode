@@ -37,7 +37,7 @@ public final class MarketClientState {
             if (fields.length >= 3 && fields[1].startsWith("econgrowth:")
                     && fields[2].startsWith("minecraft:")) goods++;
         }
-        return Math.max(1, (goods + 7) / 8);
+        return Math.max(1, (goods + 6) / 7);
     }
 
     public static void previousPage() {
