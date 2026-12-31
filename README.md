@@ -24,7 +24,7 @@ Back up existing worlds before testing. New players receive **75.00 coins exactl
 ## Quick start
 
 1. Join a fresh world and press **O** to open EconGrowth.
-2. Start with **75.00 coins**. Open Market and sell eligible items from your inventory to earn the remaining money for your first enterprise (the cheapest currently costs 120 coins).
+2. Start with **75.00 coins**. Open Market, hold an eligible item in your main hand and use the sell-from-hand action to earn the remaining money for your first enterprise (the cheapest currently costs 120 coins).
 3. Buy an enterprise, open its management page, and deposit the real Minecraft ingredients shown by its recipe.
 4. Start production and let the scheduled cycle finish. Withdraw the produced items and sell them on the market, or configure direct/automatic enterprise sales.
 5. Expand your portfolio, unlock specializations and empire benefits, and use internal logistics to move surplus inputs between your own enterprises.
