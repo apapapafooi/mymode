@@ -28,16 +28,21 @@ final class EnterpriseSnapshotFormatter {
         var portfolio = ru.econgrowth.economy.enterprise.EnterprisePortfolioStats.from(
                 enterprises.stream().map(enterprise ->
                         economy.enterpriseBusinessStats(ownerId, enterprise.id())).toList());
-        StringBuilder text = new StringBuilder("ВАША ЭКОНОМИЧЕСКАЯ ИМПЕРИЯ\\n")
-                .append("Предприятий: ").append(portfolio.enterpriseCount())
+        var empire = ru.econgrowth.economy.enterprise.EmpireProgression.evaluate(portfolio);
+        StringBuilder text = new StringBuilder("ВАША ЭКОНОМИЧЕСКАЯ ИМПЕРИЯ\n")
+                .append("Уровень ").append(empire.level()).append(" • ").append(empire.title())
+                .append("\nРазвитие: предприятия ").append(trackProgress(empire.expansion()))
+                .append("\nОперации: ").append(trackProgress(empire.operations()))
+                .append("\nОборот: ").append(trackProgress(empire.turnover()))
+                .append("\nПредприятий: ").append(portfolio.enterpriseCount())
                 .append(" • циклов: ").append(portfolio.completedCycles())
                 .append(" • произведено: ").append(portfolio.producedItems())
                 .append(" • продано: ").append(portfolio.soldItems())
-                .append("\\nВыручка: ").append(formatMoney(portfolio.grossSalesUnits()))
+                .append("\nВыручка: ").append(formatMoney(portfolio.grossSalesUnits()))
                 .append(" • комиссии: ").append(formatMoney(portfolio.commissionUnits()))
-                .append("\\nЗатраты: ").append(formatMoney(portfolio.totalCostsUnits()))
+                .append("\nЗатраты: ").append(formatMoney(portfolio.totalCostsUnits()))
                 .append(" • чистый результат: ").append(formatSignedMoney(portfolio.netResultUnits()))
-                .append("\\n\\nВАШИ ПРЕДПРИЯТИЯ\\n");
+                .append("\n\nВАШИ ПРЕДПРИЯТИЯ\n");
         for (EnterpriseState.Snapshot enterprise : enterprises) {
             StringBuilder block = new StringBuilder();
             block.append("\n").append(displayName(enterprise.definitionId()))
