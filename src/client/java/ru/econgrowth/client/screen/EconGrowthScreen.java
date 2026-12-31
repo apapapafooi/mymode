@@ -117,7 +117,10 @@ public final class EconGrowthScreen extends Screen {
                     marketSearchField.setPlaceholder(Text.literal("Найти товар…"));
                     addDrawableChild(marketSearchField);
                     addDrawableChild(themedButton(Text.literal(MarketClientState.sortLabel()),
-                                    button -> MarketClientState.cycleSortMode())
+                                    button -> {
+                                        MarketClientState.cycleSortMode();
+                                        button.setMessage(Text.literal(MarketClientState.sortLabel()));
+                                    })
                             .dimensions(marketStart + searchWidth + 8, marketPanelTop + 108,
                                     marketGroupWidth - searchWidth - 8, 20).build());
                 }
