@@ -861,7 +861,8 @@ public final class EconGrowthScreen extends Screen {
                 boolean compactMarket = marketVisibleRows() < 7;
                 if (rawLine.startsWith("DAILY_CONTRACT") || rawLine.startsWith("MARKET_REPUTATION")
                         || (!compactMarket && (rawLine.startsWith("ТОВАРЫ И ЦЕНЫ")
-                        || rawLine.startsWith("Бюджет рынка:")))) {
+                        || rawLine.startsWith("Бюджет рынка:") || rawLine.startsWith("ПРОГНОЗ РЫНКА")
+                        || rawLine.startsWith("Период ")))) {
                     metadata.add(rawLine);
                 } else if (!marketItemId(rawLine).isEmpty()) goods.add(rawLine);
             }
