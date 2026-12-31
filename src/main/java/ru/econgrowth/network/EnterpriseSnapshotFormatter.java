@@ -21,13 +21,28 @@ final class EnterpriseSnapshotFormatter {
     private EnterpriseSnapshotFormatter() {}
 
     static String format(EconomyState economy, UUID ownerId, long worldTime) {
-        List<EnterpriseState.Snapshot> enterprises = economy.enterprisesOf(ownerId);
-        if (enterprises.isEmpty()) {
+        return format(economy, ownerId, worldTime, null);
+    }
+
+    static String formatSelected(EconomyState economy, UUID ownerId, long worldTime, UUID selectedEnterpriseId) {
+        return format(economy, ownerId, worldTime, selectedEnterpriseId);
+    }
+
+    private static String format(EconomyState economy, UUID ownerId, long worldTime, UUID selectedEnterpriseId) {
+        List<EnterpriseState.Snapshot> allEnterprises = economy.enterprisesOf(ownerId);
+        if (allEnterprises.isEmpty()) {
             return "Пока нет предприятий.\nПриобретённые предприятия появятся здесь.";
+        }
+        List<EnterpriseState.Snapshot> enterprises = selectedEnterpriseId == null
+                ? allEnterprises
+                : allEnterprises.stream().filter(enterprise ->
+                        enterprise.id().equals(selectedEnterpriseId)).toList();
+        if (enterprises.isEmpty()) {
+            return "Предприятие не найдено или принадлежит другому игроку.";
         }
 
         var portfolio = ru.econgrowth.economy.enterprise.EnterprisePortfolioStats.from(
-                enterprises.stream().map(enterprise ->
+                allEnterprises.stream().map(enterprise ->
                         economy.enterpriseBusinessStats(ownerId, enterprise.id())).toList());
         var empire = ru.econgrowth.economy.enterprise.EmpireProgression.evaluate(portfolio);
         StringBuilder text = new StringBuilder("ВАША ЭКОНОМИЧЕСКАЯ ИМПЕРИЯ\n")
@@ -57,6 +72,9 @@ final class EnterpriseSnapshotFormatter {
                 .append("\nЗатраты: ").append(formatMoney(portfolio.totalCostsUnits()))
                 .append(" • чистый результат: ").append(formatSignedMoney(portfolio.netResultUnits()))
                 .append("\n\nВАШИ ПРЕДПРИЯТИЯ\n");
+        if (selectedEnterpriseId != null) {
+            text.append("SELECTED_DETAIL\\ttrue\\n");
+        }
         for (EnterpriseState.Snapshot enterprise : enterprises) {
             StringBuilder block = new StringBuilder();
             block.append("\n").append(displayName(enterprise.definitionId()))
