@@ -5,6 +5,7 @@ public final class MarketClientState {
     private static String snapshot = "Запрашиваем данные рынка…";
     private static String selectedGoodItemId = "minecraft:wheat";
     private static int selectedPage;
+    private static int sortMode;
 
     private MarketClientState() {}
 
@@ -15,6 +16,7 @@ public final class MarketClientState {
     public static void reset() {
         snapshot = "Запрашиваем данные рынка…";
         selectedPage = 0;
+        sortMode = 0;
     }
 
     public static String snapshot() {
@@ -63,6 +65,25 @@ public final class MarketClientState {
 
     public static void nextPage(int pageSize) {
         selectedPage = Math.min(pageCount(pageSize) - 1, selectedPage(pageSize) + 1);
+    }
+
+
+    /** 0=name, 1=price ascending, 2=demand descending. */
+    public static int sortMode() {
+        return sortMode;
+    }
+
+    public static void cycleSortMode() {
+        sortMode = (sortMode + 1) % 3;
+        selectedPage = 0;
+    }
+
+    public static String sortLabel() {
+        return switch (sortMode) {
+            case 1 -> "Цена ↑";
+            case 2 -> "Спрос ↓";
+            default -> "Название А–Я";
+        };
     }
 
     public static void selectGoodItemId(String itemId) {
