@@ -179,16 +179,10 @@ public final class EconGrowthScreen extends Screen {
                                 button -> this.client.setScreen(new EnterpriseCatalogScreen()))
                         .dimensions(panelLeft + 32 + workspaceButtonWidth, panelTop + 86,
                                 workspaceButtonWidth, 20).build());
-                if (panelHeight() < 300) {
-                    addDrawableChild(themedButton(Text.literal("›"), button -> {
-                                EnterpriseClientState.nextEnterprise();
-                                EnterpriseClientState.selectWarehouseItemId("");
-                                EnterpriseClientState.firstEnterpriseId().ifPresent(id ->
-                                        ClientPlayNetworking.send(new EnterprisePayloads.SelectedSnapshotRequest(
-                                                id.toString())));
-                            })
-                            .dimensions(panelLeft + panelWidth() - 48, panelTop + 110, 24, 20).build());
-                }
+                addDrawableChild(themedButton(Text.literal("Склад и логистика  →"),
+                                button -> this.client.setScreen(new EnterpriseWarehouseScreen()))
+                        .dimensions(panelLeft + 24, panelTop + 110,
+                                panelWidth() - 48, 20).build());
                 int actionWidth = compactActions ? (panelWidth() - 56 - actionGap) / 2 : 90;
                 int actionY = panelTop + panelHeight() - enterpriseActionOffset();
 
