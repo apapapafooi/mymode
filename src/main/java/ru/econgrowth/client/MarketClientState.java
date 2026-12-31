@@ -6,6 +6,7 @@ public final class MarketClientState {
     private static String selectedGoodItemId = "minecraft:wheat";
     private static int selectedPage;
     private static int sortMode;
+    private static String searchQuery = "";
 
     private MarketClientState() {}
 
@@ -16,7 +17,13 @@ public final class MarketClientState {
     public static void reset() {
         snapshot = "Запрашиваем данные рынка…";
         selectedPage = 0;
-        sortMode = 0;
+    }
+
+    public static String searchQuery() { return searchQuery; }
+
+    public static void setSearchQuery(String value) {
+        searchQuery = value == null ? "" : value.substring(0, Math.min(32, value.length()));
+        selectedPage = 0;
     }
 
     public static String snapshot() {
