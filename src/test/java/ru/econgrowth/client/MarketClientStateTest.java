@@ -43,14 +43,14 @@ class MarketClientStateTest {
         StringBuilder snapshot = new StringBuilder();
         for (int i = 0; i < 42; i++) {
             snapshot.append("Товар ").append(i)
-                    .append("\\tecongrowth:good_").append(i)
-                    .append("\\tminecraft:stone\\n");
+                    .append("\tecongrowth:good_").append(i)
+                    .append("\tminecraft:stone\n");
         }
         MarketClientState.update(snapshot.toString());
 
         assertEquals(9, MarketClientState.pageCount(5, 41));
         MarketClientState.nextPage(5, 41);
-        assertEquals(8, MarketClientState.selectedPage(5, 41));
+        assertEquals(1, MarketClientState.selectedPage(5, 41));
         assertEquals(1, MarketClientState.selectedPage(5, 12));
 
         assertEquals(0, MarketClientState.sortMode());
