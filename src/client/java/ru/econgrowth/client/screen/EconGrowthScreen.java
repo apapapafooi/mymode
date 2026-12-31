@@ -82,6 +82,11 @@ public final class EconGrowthScreen extends Screen {
                 ClientPlayNetworking.send(new BankingPayloads.RequestBalance());
             }
         } else if (section == Section.HOME) {
+            if (this.client != null && this.client.getNetworkHandler() != null) {
+                ClientPlayNetworking.send(new BankingPayloads.RequestBalance());
+                EnterpriseClientState.reset();
+                ClientPlayNetworking.send(new EnterprisePayloads.RequestSnapshot());
+            }
             addDrawableChild(themedButton(Text.literal("Банк"),
                     button -> open(Section.BANK))
                     .dimensions(startX, buttonY, buttonWidth, 28).build());
@@ -792,10 +797,18 @@ public final class EconGrowthScreen extends Screen {
         }
 
         context.drawTextWithShadow(this.textRenderer,
-                Text.literal("Зимний сезон начинается с больших начинаний."),
-                left + 24, top + 238, 0xE6EEF2);
+                Text.literal("БАЛАНС  " + formatMoney(BankClientState.balance())),
+                left + 24, top + 238, 0xFFE7C879);
+        String nextGoal;
+        if (EnterpriseClientState.ownedEnterpriseCount() == 0) {
+            nextGoal = BankClientState.balance() >= 12_000
+                    ? "ЦЕЛЬ  Открой «Предприятия» и купи свой первый бизнес."
+                    : "ЦЕЛЬ  Продай ресурсы на рынке и накопи 120 монет на первый бизнес.";
+        } else {
+            nextGoal = "ЦЕЛЬ  Пополни склад предприятия реальными ресурсами и запусти производство.";
+        }
         context.drawTextWithShadow(this.textRenderer,
-                Text.literal("Продавай ресурсы, чтобы открыть своё первое предприятие."),
+                Text.literal(this.textRenderer.trimToWidth(nextGoal, width - 48)),
                 left + 24, top + 256, 0xA8BAC5);
     }
 
