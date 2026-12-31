@@ -805,6 +805,25 @@ public final class EconGrowthScreen extends Screen {
                 left + 24, top + panelHeight - 10, 0xFF879AA6);
 
         super.render(context, mouseX, mouseY, delta);
+        drawActionNotice(context);
+    }
+
+    /** Displays the latest server-confirmed bank, market, or enterprise result above the screen. */
+    private void drawActionNotice(DrawContext context) {
+        String message = BankClientState.message();
+        if (message == null || message.isBlank()
+                || message.equals("Баланс обновлён.")
+                || message.equals("Подключение к банковскому счёту…")) {
+            return;
+        }
+        int noticeWidth = Math.min(this.width - 24, 440);
+        int noticeX = (this.width - noticeWidth) / 2;
+        String visible = this.textRenderer.trimToWidth(message, noticeWidth - 24);
+        int noticeY = 8;
+        context.fill(noticeX, noticeY, noticeX + noticeWidth, noticeY + 28, 0xF21A2A35);
+        context.drawBorder(noticeX, noticeY, noticeWidth, 28, 0xFFE0B96C);
+        context.drawTextWithShadow(this.textRenderer, Text.literal(visible),
+                noticeX + 12, noticeY + 10, 0xFFF0F5F7);
     }
 
     private void drawHome(DrawContext context, int left, int top, int width) {
