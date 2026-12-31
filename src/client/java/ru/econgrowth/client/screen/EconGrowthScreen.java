@@ -215,8 +215,12 @@ public final class EconGrowthScreen extends Screen {
                 int budgetWidth = Math.min(112, Math.max(80, procurementWidth / 4));
                 int saveWidth = Math.min(92, Math.max(72, procurementWidth - toggleWidth - cycleWidth - budgetWidth - 18));
                 addDrawableChild(themedButton(Text.literal(procurement.enabled() ? "Автоснабжение: ВКЛ" : "Автоснабжение: ВЫКЛ"),
-                        button -> sendProcurementSettings(!EnterpriseClientState.selectedProcurement().enabled(),
-                                readProcurementBudget(), EnterpriseClientState.selectedProcurement().targetCycles()))
+                        button -> {
+                            boolean enabled = !EnterpriseClientState.selectedProcurement().enabled();
+                            sendProcurementSettings(enabled, readProcurementBudget(),
+                                    EnterpriseClientState.selectedProcurement().targetCycles());
+                            button.setMessage(Text.literal(enabled ? "Автоснабжение: ВКЛ" : "Автоснабжение: ВЫКЛ"));
+                        })
                         .dimensions(procurementStart, procurementY, toggleWidth, 20).build());
                 addDrawableChild(themedButton(Text.literal("−"),
                         button -> sendProcurementSettings(EnterpriseClientState.selectedProcurement().enabled(),
@@ -253,8 +257,11 @@ public final class EconGrowthScreen extends Screen {
                 addDrawableChild(themedButton(Text.literal(
                                 EnterpriseClientState.selectedInternalSupplyEnabled()
                                         ? "Свои поставки: ВКЛ" : "Свои поставки: ВЫКЛ"),
-                        button -> sendInternalSupplyToggle(
-                                !EnterpriseClientState.selectedInternalSupplyEnabled()))
+                        button -> {
+                            boolean enabled = !EnterpriseClientState.selectedInternalSupplyEnabled();
+                            sendInternalSupplyToggle(enabled);
+                            button.setMessage(Text.literal(enabled ? "Свои поставки: ВКЛ" : "Свои поставки: ВЫКЛ"));
+                        })
                         .dimensions(routeButtonX, routeButtonY, routeButtonWidth, 20).build());
                 String preferredSourceLabel = EnterpriseClientState.selectedPreferredSourceLabel();
                 addDrawableChild(themedButton(Text.literal(preferredSourceLabel),
@@ -264,7 +271,11 @@ public final class EconGrowthScreen extends Screen {
                 addDrawableChild(themedButton(Text.literal(
                                 EnterpriseClientState.selectedFallbackSourcesEnabled()
                                         ? "Резервные склады: ВКЛ" : "Только приоритет"),
-                        button -> toggleFallbackSources())
+                        button -> {
+                            boolean enabled = !EnterpriseClientState.selectedFallbackSourcesEnabled();
+                            toggleFallbackSources();
+                            button.setMessage(Text.literal(enabled ? "Резервные склады: ВКЛ" : "Только приоритет"));
+                        })
                         .dimensions(routeButtonX + (routeButtonWidth + routeGap) * 2,
                                 routeButtonY, routeButtonWidth, 20).build());
                 var selectedTariff = EnterpriseClientState.selectedSaleTariff();
@@ -284,8 +295,11 @@ public final class EconGrowthScreen extends Screen {
                         autoSaleWidth - autoSaleToggleWidth - reserveWidth - limitWidth - 24);
                 addDrawableChild(themedButton(Text.literal(autoSale.enabled()
                                 ? "Автопродажа: ВКЛ" : "Автопродажа: ВЫКЛ"),
-                        button -> sendAutoSaleSettings(!EnterpriseClientState.selectedAutoSale().enabled(),
-                                readAutoSaleReserve(), readAutoSaleLimit()))
+                        button -> {
+                            boolean enabled = !EnterpriseClientState.selectedAutoSale().enabled();
+                            sendAutoSaleSettings(enabled, readAutoSaleReserve(), readAutoSaleLimit());
+                            button.setMessage(Text.literal(enabled ? "Автопродажа: ВКЛ" : "Автопродажа: ВЫКЛ"));
+                        })
                         .dimensions(autoSaleStart, autoSaleY, autoSaleToggleWidth, 20).build());
                 autoSaleReserveField = new TextFieldWidget(this.textRenderer,
                         autoSaleStart + autoSaleToggleWidth + 5, autoSaleY, reserveWidth, 20,
