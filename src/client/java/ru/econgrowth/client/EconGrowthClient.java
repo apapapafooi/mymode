@@ -23,8 +23,17 @@ public final class EconGrowthClient implements ClientModInitializer {
                 (payload, context) -> BankClientState.update(payload.balance(), payload.message()));
         ClientPlayNetworking.registerGlobalReceiver(MarketPayloads.Snapshot.ID,
                 (payload, context) -> MarketClientState.update(payload.text()));
+        ClientPlayNetworking.registerGlobalReceiver(EnterprisePayloads.OwnedEnterpriseIndexSnapshot.ID,
+                (payload, context) -> EnterpriseClientState.updateOwnedIndex(payload.entries()));
         ClientPlayNetworking.registerGlobalReceiver(EnterprisePayloads.Snapshot.ID,
-                (payload, context) -> EnterpriseClientState.update(payload.text()));
+                (payload, context) -> {
+                    EnterpriseClientState.update(payload.text());
+                    if (EnterpriseClientState.needsSelectedDetail()) {
+                        EnterpriseClientState.firstEnterpriseId().ifPresent(id ->
+                                ClientPlayNetworking.send(new EnterprisePayloads.SelectedSnapshotRequest(
+                                        id.toString())));
+                    }
+                });
         ClientPlayNetworking.registerGlobalReceiver(EnterprisePayloads.CatalogSnapshot.ID,
                 (payload, context) -> EnterpriseClientState.updateCatalog(payload.entries()));
         openMenuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
