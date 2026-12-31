@@ -506,3 +506,11 @@ This section records code that exists in the repository; it does not imply full 
 - Mastery is the combined count of completed milestones (0–12), making long-term progress visible without adding a separate currency or artificial claim loop.
 - Progress is derived from existing statistics, so old saves migrate automatically and no additional per-tick work or NBT fields are required.
 - Negative enterprise results never count toward profit milestones; progress cannot be farmed by costs or failed sales.
+
+
+### Owner-wide enterprise portfolio analytics
+
+- The enterprise overview now starts with an aggregate economic-empire summary across all enterprises owned by the requesting player.
+- It totals enterprise count, completed production cycles, produced/sold items, gross sales, commissions, total recorded costs and net result.
+- Aggregation is derived from existing owner-scoped enterprise statistics; no additional persistent fields, scheduled work or world migration are required.
+- Long totals saturate safely instead of wrapping, and the portfolio can explicitly show negative net results.
