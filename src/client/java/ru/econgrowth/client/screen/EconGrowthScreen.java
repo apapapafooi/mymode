@@ -918,7 +918,7 @@ public final class EconGrowthScreen extends Screen {
             }
             context.drawTextWithShadow(this.textRenderer,
                     Text.literal((page + 1) + " / " + MarketClientState.pageCount()),
-                    this.width / 2 - 12, top + panelHeight - 132, 0xFFE0B96C);
+                    this.width / 2 - 12, top + panelHeight() - 132, 0xFFE0B96C);
             if (goods.isEmpty()) {
                 context.drawTextWithShadow(this.textRenderer, Text.literal("Рынок загружается…"),
                         left + 24, top + 140, 0xFFB8C8D1);
@@ -1135,18 +1135,6 @@ public final class EconGrowthScreen extends Screen {
         if (identifier == null) return ItemStack.EMPTY;
         var item = Registries.ITEM.getOrEmpty(identifier).orElse(null);
         return item == null || item == Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
-    }
-
-    private static ItemStack marketIcon(String line) {
-        if (line.startsWith("Пшеница")) return new ItemStack(Items.WHEAT);
-        if (line.startsWith("Хлеб")) return new ItemStack(Items.BREAD);
-        if (line.startsWith("Морковь")) return new ItemStack(Items.CARROT);
-        if (line.startsWith("Картофель")) return new ItemStack(Items.POTATO);
-        if (line.startsWith("Дубовое бревно")) return new ItemStack(Items.OAK_LOG);
-        if (line.startsWith("Камень")) return new ItemStack(Items.STONE);
-        if (line.startsWith("Железный слиток")) return new ItemStack(Items.IRON_INGOT);
-        if (line.startsWith("Медный слиток")) return new ItemStack(Items.COPPER_INGOT);
-        return ItemStack.EMPTY;
     }
 
     @Override
