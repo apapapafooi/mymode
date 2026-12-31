@@ -115,6 +115,17 @@ Expected: economy state is stored in the overworld persistent state. No offline 
 
 ## 8. UI and stability
 
+### Compact viewport checks added in the current UI pass
+
+- [ ] At 320×240, Home keeps the balance, next goal and all three section buttons visible without overlapping the hero.
+- [ ] At 320×240, Market shows two selectable goods per page; previous/next navigation reaches all 42 goods, and quantity, hand-sale and purchase controls remain visible.
+- [ ] At 320×240, Bank transfer fields remain below the latest account status and the transfer button is reachable.
+- [ ] At 320×240, Enterprises shows paginated purchase choices and keeps Start, Deposit, Withdraw and Upgrade actions reachable; warehouse/logistics extras are intentionally hidden at this size.
+- [ ] At 640×360 and 854×480, all 17 enterprise choices remain reachable through catalog pagination.
+- [ ] At a normal enterprise viewport, recipe inputs/outputs, production progress, sales, costs, average result, margin and operating advice are all visible without covering the warehouse grid.
+- [ ] At a normal market viewport, upcoming event forecast rows are visible and do not break goods pagination.
+
+
 - [ ] Check the expanded centered panel at a wide GUI viewport; confirm it is visibly wider than the previous 440-pixel cap.
 - [ ] Check the panel at a medium viewport and confirm it uses the intermediate width without covering the full screen.
 - [ ] Check a narrow viewport; confirm the frame remains within the screen edges.
