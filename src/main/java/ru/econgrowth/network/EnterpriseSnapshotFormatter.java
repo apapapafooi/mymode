@@ -200,7 +200,8 @@ final class EnterpriseSnapshotFormatter {
         var profile = ru.econgrowth.economy.enterprise.EnterpriseRecipeCatalog.global()
                 .find(enterprise.definitionId());
         if (profile.isEmpty()) return;
-        var recipe = profile.get().recipe();
+        var recipe = profile.get().recipe()
+                .withOutputMultiplierBasisPoints(enterprise.outputMultiplierBasisPoints());
         StringBuilder inputs = new StringBuilder();
         for (var ingredient : recipe.inputs()) {
             if (!inputs.isEmpty()) inputs.append(", ");
