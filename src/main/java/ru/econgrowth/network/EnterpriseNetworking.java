@@ -24,7 +24,7 @@ public final class EnterpriseNetworking {
                                        EconomyState economy) {
         String entries = economy.enterprisesOf(player.getUuid()).stream()
                 .map(enterprise -> enterprise.id().toString())
-                .collect(java.util.stream.Collectors.joining("\\n"));
+                .collect(java.util.stream.Collectors.joining("\n"));
         ServerPlayNetworking.send(player, new EnterprisePayloads.OwnedEnterpriseIndexSnapshot(entries));
     }
 
