@@ -16,7 +16,7 @@ class MarketClientStateTest {
         StringBuilder snapshot = new StringBuilder();
         for (int i = 0; i < 42; i++) {
             snapshot.append("Товар ").append(i)
-                    .append("\tecongrowth:good_").append(i);
+                    .append("\tecongrowth:good_").append(i)
                     .append("\tminecraft:stone\n");
         }
         MarketClientState.update(snapshot.toString());
@@ -43,7 +43,7 @@ class MarketClientStateTest {
         StringBuilder snapshot = new StringBuilder();
         for (int i = 0; i < 42; i++) {
             snapshot.append("Товар ").append(i)
-                    .append("\tecongrowth:good_").append(i);
+                    .append("\tecongrowth:good_").append(i)
                     .append("\tminecraft:stone\n");
         }
         MarketClientState.update(snapshot.toString());
