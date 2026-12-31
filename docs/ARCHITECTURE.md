@@ -1,64 +1,66 @@
-# EconGrowth 2.0 — Working Architecture
+# EconGrowth 2.0 — Runtime Architecture
 
-This document describes implementation boundaries for the first beta. It records architectural constraints, not unresolved gameplay balance values.
+Target: Minecraft 1.21.1 · Fabric · Java 21
+
+This document describes the current implementation boundaries and runtime invariants for the 2.0 release candidate.
 
 ## 1. Runtime layers
 
 ### Minecraft integration
-Owns Fabric entrypoints, server lifecycle hooks, item stacks, player inventories, network packets, screens, and Minecraft persistence APIs.
+Owns Fabric entrypoints, server lifecycle hooks, item stacks, player inventories, network payloads, client screens, and Minecraft persistence APIs.
 
 - Common/server-safe code lives under `src/main/java`.
 - Client-only screens, rendering, and client initialization live under `src/client/java`.
 - Dedicated servers must never load client-only classes.
 
 ### Application services
-Coordinate player-facing use cases: deposit items, withdraw items, quote a trade, confirm a sale, start an upgrade, or request an enterprise action. They validate requests and call domain services. They do not own a second copy of balances or item stock.
+Coordinate player-facing use cases: deposit/withdraw items, quote and confirm trades, fulfill daily contracts, purchase enterprises, configure procurement and auto-sale, start production, and upgrade businesses. They validate requests and call domain services rather than owning duplicate balances or stock.
 
-### Economic domain core
-Plain Java logic with no dependency on `World`, `Entity`, `BlockPos`, `ItemStack`, screens, or packet classes.
-
-Logical responsibilities include money and ledger invariants, trade validation, market demand and cash-budget accounting, enterprise production and upgrade state, event effects and scheduled work.
+### Economic domain
+Owns exact money arithmetic, ledger invariants, trade policies, market demand and cash budgets, reputation/contracts, enterprise production and upgrade state, specializations, portfolio progression, and bounded operational benefits.
 
 ### Persistence and adapters
-Translate domain state to Minecraft/world persistence and translate real Minecraft items to stable economic item identifiers. The first beta's enterprise warehouse must have one authoritative owner for each real item stack.
+Translate domain state to Minecraft/world persistence and real Minecraft items. World state is stored in the overworld persistent-state manager and versioned. Enterprise warehouses contain real item stacks; each item movement must preserve one authoritative location.
 
 ## 2. Data ownership and authority
 
-- The logical server is authoritative for balances, market state, enterprise state, item transfers, production, and sales.
-- Client screens display snapshots and submit requests; they never decide prices, fees, balances, stock availability, or transaction success.
-- A real item stack must exist in exactly one authoritative inventory/storage location at a time.
-- The economic core stores stable identifiers and domain values, not live Minecraft object references.
-- Persistence must be versioned. Item movement, production, and sale paths need explicit recovery/idempotency design before they are enabled.
+- The logical server is authoritative for balances, market state, ownership, warehouse stock, production, procurement, internal transfers and sales.
+- Client screens display server snapshots and submit requests; they do not decide prices, fees, balances, stock availability or transaction success.
+- Enterprise settings and statistics are scoped to the owning player.
+- Internal logistics may move goods only between enterprises owned by the same player.
+- A failed item or money transaction must restore its pre-transaction state.
+- Persistent data migrations add missing catalog state without resetting existing balances, prices, consumed demand or remaining market budget.
 
 ## 3. Processing model
 
-Use immediate server-thread operations for player requests and invariants, scheduled work for production/market/event processing, and no economy-wide calculations every Minecraft tick. Scheduled work must be bounded and independent of loaded chunks.
+Player requests execute on the server thread. Production, procurement and automatic sales run through a bounded world-time scheduler. The scheduler processes at most 16 due tasks per in-game second, retries blocked operations after a bounded delay, and does not perform offline wall-clock catch-up.
 
-## 4. Implemented primitives
+The market updates in scheduled 12,000-world-tick periods. Price and demand calculations are batch-oriented. No individual NPC wallets, daily schedules, pathfinding or per-tick business simulation are used.
 
-### Money
-Exact non-negative `long` units with checked arithmetic. Beta-1 uses 100 smallest units per coin, displays balances in coins, starts new players with 75 coins, and rounds commissions upward. Additional money sources/sinks beyond the approved Beta-1 loop remain open.
+## 4. Current gameplay implementation
 
-### Ledger
-In-memory server-thread-confined accounts and atomic transfers. Immutable snapshots can now be exported and restored at the persistence boundary. Opening balances remain trusted initialization only.
+- Persistent accounts with a one-time **75-coin** starter grant and 100 smallest units per coin.
+- Shared market with **42 ordinary goods**, finite demand and cash budgets, scheduled prices and 13 deterministic market events.
+- Manual player market purchases and sales with server validation and transactional inventory handling.
+- Daily personal delivery contracts, persistent reputation ranks and streak rewards.
+- **17 virtual enterprises** with bundled definitions/recipes, real-item warehouses, scheduled production and level-2/level-3 modernization.
+- Enterprise operating specializations that affect actual recipe output and charged production cost.
+- Configurable automatic input procurement with spending limits, target stock cycles and dynamic empire commission.
+- Internal warehouse logistics with preferred suppliers, optional fallback, surplus-aware routing and donor production reserves.
+- Configurable automatic sales with per-good reserves, shared per-cycle caps, market demand/cash limits and direct-sale tariffs.
+- Lifetime business statistics and owner-wide empire progression with bounded production, procurement, sale-throughput and internal-stock-buffer benefits.
 
-### World persistence
-`EconomyState` is stored in the overworld `PersistentStateManager`, currently data version 9. Player accounts use stable UUID-based IDs and receive one persisted 75-coin starter grant per player per world. The server thread owns all mutations; changes mark the state dirty for normal world saving.
+## 5. Economy and performance invariants
 
-The persisted format stores account IDs and exact integer balances. Unknown versions, duplicate IDs, invalid IDs, and negative balances fail loading rather than silently corrupting money.
+- Starting capital remains 75 coins; market scaling does not inflate player starting money or commodity prices.
+- No enterprise debt or negative player balance. Production stops when funding, inputs or output capacity are insufficient.
+- No progression-breaking rare loot or high-tier combat gear is generated by the economy.
+- Enterprises are virtual and independent of loaded chunks.
+- Market and enterprise work is scheduled and bounded; no unbounded per-tick scans.
+- Empire benefits are capped, owner-scoped and do not bypass market demand, market cash, warehouse capacity, configured safety reserves or ownership checks.
 
-## 5. Beta-1 implementation status
+## 6. Verification
 
-- Account ownership, server-authoritative transfers, and the persisted 75-coin starter grant are implemented.
-- The eight-good shared market has initial prices, bounded dynamic pricing, finite per-good demand, a finite period cash budget, 12,000-tick periods, and persisted period state.
-- Manual player inventory sales are exposed through the market UI and use rolling 30-day commissions.
-- Manual market purchases are server-authoritative: the player selects a catalog good and quantity; the transaction checks persisted aggregate stock, balance and inventory capacity, then commits the money, stock and real item delivery together. A failed insertion restores the exact pre-purchase inventory slots.
-- Beta-1 bundles three virtual enterprises (farm, sawmill, bakery), real-item warehouses, production recipes, scheduled production, and level-2/level-3 timed upgrades.
-- The Enterprises UI supports purchasing, selecting, starting, depositing, withdrawing and upgrading owned enterprises.
-- The Bank UI displays coin denominations and supports player-to-player transfers.
-- Post-beta: automatic input purchasing, standing sales plans, direct-sale tariff UI, random events/seasons, T3/T4 maintenance taxes, larger catalogues, and broader progression gates.
-- Full Minecraft in-game validation remains outstanding; CI compilation and unit tests are not a substitute for owner testing.
+GitHub Actions compiles common/client/test code, runs the enabled JUnit suite and packages the remapped mod JAR. Tests cover domain rules and selected Minecraft registry-backed transaction/production paths.
 
-## 6. Testing policy
-
-Pure domain rules require unit tests. Minecraft adapters require integration tests or explicit in-game test plans. Test exact arithmetic, overflow, transaction atomicity, persistence reloads, production constraints, demand/cash limits and item duplication/loss. Performance claims require profiling.
+CI does not prove correct rendering or behavior in a real client/server session. Fresh-world onboarding, real inventory interaction, datapack reload, GUI scaling, multiplayer ownership, world save/reload and older-world migration still require the owner acceptance checklist in `docs/BETA_1_TEST_CHECKLIST.md`.
