@@ -969,6 +969,11 @@ public final class EconomyState extends PersistentState {
         long movedItems = 0L;
         Set<UUID> sourcesUsed = new HashSet<>();
         List<EnterpriseState.Snapshot> ownedEnterprises = enterprises.snapshotsForOwner(ownerId);
+        var ownerPortfolio = ru.econgrowth.economy.enterprise.EnterprisePortfolioStats.from(
+                ownedEnterprises.stream().map(snapshot ->
+                        enterpriseBusinessStats.getOrDefault(snapshot.id(), EnterpriseBusinessStats.EMPTY)).toList());
+        int effectiveTargetCycles = ru.econgrowth.economy.enterprise.EmpireBenefits
+                .effectiveInternalSupplyTargetCycles(supplySettings.targetCycles(), ownerPortfolio);
         UUID preferredSource = supplySettings.preferredSourceEnterpriseId();
         List<EnterpriseState.Snapshot> orderedSources = new java.util.ArrayList<>(ownedEnterprises);
         if (preferredSource != null) {
@@ -988,7 +993,7 @@ public final class EconomyState extends PersistentState {
                     totalRequired = Math.addExact(totalRequired, required.quantity());
                 }
             }
-            long targetStock = (long) totalRequired * supplySettings.targetCycles();
+            long targetStock = (long) totalRequired * effectiveTargetCycles;
             int deficit = (int) Math.min(Integer.MAX_VALUE,
                     Math.max(0L, targetStock - destination.count(prototype)));
             if (deficit == 0) continue;
