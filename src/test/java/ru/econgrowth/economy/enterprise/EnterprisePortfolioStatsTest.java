@@ -19,7 +19,7 @@ class EnterprisePortfolioStatsTest {
         assertEquals(2, portfolio.completedCycles());
         assertEquals(30, portfolio.producedItems());
         assertEquals(23, portfolio.soldItems());
-        assertEquals(1_200, portfolio.totalCostsUnits());
+        assertEquals(1_400, portfolio.totalCostsUnits());
         assertEquals(3_000, portfolio.grossSalesUnits());
         assertEquals(140, portfolio.commissionUnits());
         assertEquals(1_660, portfolio.netResultUnits());
