@@ -790,6 +790,19 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private void drawHome(DrawContext context, int left, int top, int width) {
+        if (panelHeight() < 300) {
+            drawWinterTownBanner(context, left + 18, top + 66, width - 36, 48);
+            context.drawTextWithShadow(this.textRenderer,
+                    Text.literal("БАЛАНС  " + formatMoney(BankClientState.balance())),
+                    left + 24, top + 120, 0xFFE7C879);
+            String goal = EnterpriseClientState.ownedEnterpriseCount() == 0
+                    ? "ЦЕЛЬ: Продай ресурсы и накопи 120 монет."
+                    : "ЦЕЛЬ: Пополни склад и запусти производство.";
+            context.drawTextWithShadow(this.textRenderer,
+                    Text.literal(this.textRenderer.trimToWidth(goal, width - 48)),
+                    left + 24, top + 136, 0xFFB8C8D1);
+            return;
+        }
         drawWinterTownBanner(context, left + 18, top + 66, width - 36, 68);
         int cardY = top + 146;
         int cardWidth = (width - 64) / 3;
