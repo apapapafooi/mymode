@@ -12,7 +12,7 @@ import java.util.Map;
 /** Builds a bounded, player-readable snapshot of the shared beta market. */
 public final class MarketSnapshotFormatter {
     public static final int MAX_TEXT_LENGTH = 7_500;
-    private static final int MAX_QUOTES = 12;
+    private static final int MAX_QUOTES = 42;
 
     private MarketSnapshotFormatter() {}
 
@@ -44,12 +44,15 @@ public final class MarketSnapshotFormatter {
                         long demandSignal = signal == null ? 0L : signal.demand();
                         String pressure = signal == null || demandSignal == stock ? "баланс"
                                 : demandSignal > stock ? "спрос выше предложения" : "избыток предложения";
+                        var definition = CoreGoodCatalog.catalog().findGood(quote.goodId()).orElse(null);
+                        String itemId = definition == null ? "" : definition.itemId();
                         append(text, goodName(quote.goodId())
                                 + "  ·  " + money(quote.unitPrice().units())
                                 + "  ·  лимит спроса: " + (period == null
                                 ? quote.availableDemand()
                                 : period.remainingDemand(quote.goodId()))
-                                + "  ·  запас: " + stock + "  ·  " + pressure + "\n");
+                                + "  ·  запас: " + stock + "  ·  " + pressure
+                                + "\t" + quote.goodId() + "\t" + itemId + "\n");
                     });
             if (prices.quotes().size() > MAX_QUOTES) {
                 append(text, "… показаны первые " + MAX_QUOTES + " товаров\n");
@@ -84,6 +87,40 @@ public final class MarketSnapshotFormatter {
             case "econgrowth:stone" -> "Камень";
             case "econgrowth:iron_ingot" -> "Железный слиток";
             case "econgrowth:copper_ingot" -> "Медный слиток";
+            case "econgrowth:bricks" -> "Кирпичи";
+            case "econgrowth:glass" -> "Стекло";
+            case "econgrowth:charcoal" -> "Древесный уголь";
+            case "econgrowth:paper" -> "Бумага";
+            case "econgrowth:stone_bricks" -> "Каменные кирпичи";
+            case "econgrowth:clay_ball" -> "Глиняные шарики";
+            case "econgrowth:sand" -> "Песок";
+            case "econgrowth:coal" -> "Уголь";
+            case "econgrowth:sugar_cane" -> "Сахарный тростник";
+            case "econgrowth:raw_iron" -> "Необработанное железо";
+            case "econgrowth:raw_copper" -> "Необработанная медь";
+            case "econgrowth:raw_gold" -> "Необработанное золото";
+            case "econgrowth:gold_ingot" -> "Золотой слиток";
+            case "econgrowth:cocoa_beans" -> "Какао-бобы";
+            case "econgrowth:sugar" -> "Сахар";
+            case "econgrowth:cookie" -> "Печенье";
+            case "econgrowth:beef" -> "Сырая говядина";
+            case "econgrowth:cooked_beef" -> "Жареная говядина";
+            case "econgrowth:cod" -> "Сырая треска";
+            case "econgrowth:cooked_cod" -> "Жареная треска";
+            case "econgrowth:white_wool" -> "Белая шерсть";
+            case "econgrowth:white_carpet" -> "Белый ковёр";
+            case "econgrowth:brick" -> "Кирпич";
+            case "econgrowth:flower_pot" -> "Цветочный горшок";
+            case "econgrowth:leather" -> "Кожа";
+            case "econgrowth:book" -> "Книга";
+            case "econgrowth:red_mushroom" -> "Красный гриб";
+            case "econgrowth:brown_mushroom" -> "Коричневый гриб";
+            case "econgrowth:bowl" -> "Миска";
+            case "econgrowth:mushroom_stew" -> "Грибной суп";
+            case "econgrowth:egg" -> "Яйцо";
+            case "econgrowth:pumpkin" -> "Тыква";
+            case "econgrowth:pumpkin_pie" -> "Тыквенный пирог";
+            case "econgrowth:chicken" -> "Сырая курятина";
             default -> id;
         };
     }
