@@ -175,7 +175,7 @@ public final class EconGrowthScreen extends Screen {
                                 button -> this.client.setScreen(new EnterpriseAutomationScreen()))
                         .dimensions(panelLeft + 24, panelTop + 86,
                                 workspaceButtonWidth, 20).build());
-                if (panelHeight() < 500) {
+                if (panelHeight() < 500 || compactActions) {
                     addDrawableChild(themedButton(Text.literal("Каталог предприятий"),
                                     button -> this.client.setScreen(new EnterpriseCatalogScreen()))
                             .dimensions(panelLeft + 32 + workspaceButtonWidth, panelTop + 86,
@@ -671,7 +671,7 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private int enterpriseVisibleOptions() {
-        if (panelHeight() < 500) return 0;
+        if (panelHeight() < 500 || compactEnterpriseActions()) return 0;
         int actionY = panelHeight() - enterpriseActionOffset();
         int optionY = enterpriseOptionStartOffset();
         int rows = Math.max(0, (actionY - optionY - 24) / 23 + 1);
