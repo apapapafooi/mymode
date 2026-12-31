@@ -12,9 +12,10 @@ import java.util.UUID;
  * Formats only the requesting owner's persisted enterprise data for the UI.
  * The wire representation is deliberately compact: the screen renders at most
  * twelve warehouse slots, so sending the remaining slot payload is wasted traffic.
+ * The snapshot budget is large enough to retain a substantially bigger owner portfolio.
  */
 final class EnterpriseSnapshotFormatter {
-    private static final int MAX_SNAPSHOT_CHARS = 7_800;
+    private static final int MAX_SNAPSHOT_CHARS = 30_000;
     private static final int VISIBLE_WAREHOUSE_SLOTS = 12;
 
     private EnterpriseSnapshotFormatter() {}
