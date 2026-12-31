@@ -15,9 +15,10 @@ A server-authoritative economic progression mod for **Minecraft 1.21.1**, **Fabr
 
 1. Install Fabric Loader for Minecraft 1.21.1.
 2. Install the matching Fabric API.
-3. Download the latest successful **econgrowth-beta-1** artifact from [latest successful GitHub Actions build](https://github.com/apapapafooi/mymode/actions/runs/52923522034), extract the archive and put `econgrowth-0.1.0-beta.jar` into the instance's `mods` folder.
-4. Launch the game and create a new world for the first test.
-5. Press **O** in-game to open the EconGrowth menu.
+3. Download the **econgrowth-beta-1** artifact from the newest successful [GitHub Actions build on main](https://github.com/apapapafooi/mymode/actions/workflows/build.yml?query=branch%3Amain), extract it and put `econgrowth-0.1.0-beta.jar` into the client's `mods` folder.
+4. For multiplayer, install the same JAR and required Fabric API on the dedicated server as well as every client; EconGrowth runs on both sides.
+5. Launch the game and create a new world for the first test.
+6. Press **O** in-game to open the EconGrowth menu.
 
 Back up existing worlds before testing. New players receive **75.00 coins exactly once per player UUID per world**. Existing development worlds retain their saved balances.
 
