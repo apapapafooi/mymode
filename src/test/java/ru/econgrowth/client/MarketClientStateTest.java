@@ -39,6 +39,33 @@ class MarketClientStateTest {
     }
 
     @Test
+    void filteredPaginationUsesVisibleResultCountAndSortCycles() {
+        StringBuilder snapshot = new StringBuilder();
+        for (int i = 0; i < 42; i++) {
+            snapshot.append("Товар ").append(i)
+                    .append("\\tecongrowth:good_").append(i)
+                    .append("\\tminecraft:stone\\n");
+        }
+        MarketClientState.update(snapshot.toString());
+
+        assertEquals(9, MarketClientState.pageCount(5, 41));
+        MarketClientState.nextPage(5, 41);
+        assertEquals(8, MarketClientState.selectedPage(5, 41));
+        assertEquals(0, MarketClientState.selectedPage(5, 12));
+
+        assertEquals(0, MarketClientState.sortMode());
+        assertEquals("Название А–Я", MarketClientState.sortLabel());
+        MarketClientState.cycleSortMode();
+        assertEquals(1, MarketClientState.sortMode());
+        assertEquals("Цена ↑", MarketClientState.sortLabel());
+        MarketClientState.cycleSortMode();
+        assertEquals(2, MarketClientState.sortMode());
+        assertEquals("Спрос ↓", MarketClientState.sortLabel());
+        MarketClientState.cycleSortMode();
+        assertEquals(0, MarketClientState.sortMode());
+    }
+
+    @Test
     void pageSizeChangesClampPreviouslySelectedPage() {
         StringBuilder snapshot = new StringBuilder();
         for (int i = 0; i < 42; i++) {
