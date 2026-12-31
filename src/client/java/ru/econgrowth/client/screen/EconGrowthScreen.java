@@ -31,6 +31,7 @@ public final class EconGrowthScreen extends Screen {
     private TextFieldWidget amountField;
     private TextFieldWidget enterpriseQuantityField;
     private TextFieldWidget marketQuantityField;
+    private TextFieldWidget marketSearchField;
     private TextFieldWidget procurementBudgetField;
     private TextFieldWidget autoSaleReserveField;
     private TextFieldWidget autoSaleLimitField;
@@ -108,6 +109,18 @@ public final class EconGrowthScreen extends Screen {
                 int marketGroupWidth = Math.min(252, marketPanelWidth - 40);
                 int marketStart = this.width / 2 - marketGroupWidth / 2;
                 int marketControlY = marketPanelTop + panelHeight() - (panelHeight() < 300 ? 60 : 112);
+                if (panelHeight() >= 300) {
+                    int searchWidth = Math.min(170, marketGroupWidth - 96);
+                    marketSearchField = new TextFieldWidget(this.textRenderer,
+                            marketStart, marketPanelTop + 108, searchWidth, 20, Text.literal("Поиск"));
+                    marketSearchField.setMaxLength(32);
+                    marketSearchField.setPlaceholder(Text.literal("Найти товар…"));
+                    addDrawableChild(marketSearchField);
+                    addDrawableChild(themedButton(Text.literal(MarketClientState.sortLabel()),
+                                    button -> MarketClientState.cycleSortMode())
+                            .dimensions(marketStart + searchWidth + 8, marketPanelTop + 108,
+                                    marketGroupWidth - searchWidth - 8, 20).build());
+                }
                 int quantityWidth = Math.min(60, marketGroupWidth / 3);
                 int sellWidth = marketGroupWidth - quantityWidth - 8;
                 marketQuantityField = new TextFieldWidget(this.textRenderer,
@@ -893,7 +906,6 @@ public final class EconGrowthScreen extends Screen {
             String[] lines = MarketClientState.snapshot().split("\\n");
             int lineY = top + (panelHeight() < 300 ? 92 : 140);
             java.util.List<String> metadata = new java.util.ArrayList<>();
-            java.util.List<String> goods = new java.util.ArrayList<>();
             for (String rawLine : lines) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
                 boolean compactMarket = marketVisibleRows() < 7;
@@ -902,8 +914,9 @@ public final class EconGrowthScreen extends Screen {
                         || rawLine.startsWith("Бюджет рынка:") || rawLine.startsWith("ПРОГНОЗ РЫНКА")
                         || rawLine.startsWith("Период "))))) {
                     metadata.add(rawLine);
-                } else if (!marketItemId(rawLine).isEmpty()) goods.add(rawLine);
+                }
             }
+            java.util.List<String> goods = marketGoods();
             int row = 0;
             for (String rawLine : metadata) {
                 if (row >= marketVisibleRows()) break;
@@ -1250,6 +1263,43 @@ public final class EconGrowthScreen extends Screen {
         }
     }
 
+
+    private java.util.List<String> marketGoods() {
+        java.util.List<String> goods = new java.util.ArrayList<>();
+        for (String line : MarketClientState.snapshot().split("\\n")) {
+            if (!marketItemId(line).isEmpty()) goods.add(line);
+        }
+        String query = marketSearchField == null ? "" : marketSearchField.getText().trim()
+                .toLowerCase(java.util.Locale.ROOT);
+        if (!query.isEmpty()) {
+            goods.removeIf(line -> !marketDisplayLine(line).toLowerCase(java.util.Locale.ROOT).contains(query)
+                    && !marketItemId(line).toLowerCase(java.util.Locale.ROOT).contains(query));
+        }
+        java.util.Comparator<String> byName = java.util.Comparator.comparing(
+                line -> marketDisplayLine(line).split("  ·  ", 2)[0],
+                java.text.Collator.getInstance(new java.util.Locale("ru", "RU")));
+        java.util.Comparator<String> byPrice = java.util.Comparator.comparingLong(
+                line -> marketNumber(marketDisplayLine(line), 1));
+        java.util.Comparator<String> byDemand = java.util.Comparator.comparingLong(
+                (String line) -> marketNumber(marketDisplayLine(line), 2)).reversed();
+        java.util.Comparator<String> order = switch (MarketClientState.sortMode()) {
+            case 1 -> byPrice.thenComparing(byName);
+            case 2 -> byDemand.thenComparing(byName);
+            default -> byName;
+        };
+        goods.sort(order);
+        return goods;
+    }
+
+    private static long marketNumber(String displayLine, int column) {
+        String[] fields = displayLine.split("  ·  ", 4);
+        if (fields.length <= column) return 0L;
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("\\d+").matcher(fields[column]);
+        if (!matcher.find()) return 0L;
+        try { return Long.parseLong(matcher.group()); }
+        catch (NumberFormatException ignored) { return 0L; }
+    }
+
     private static String marketItemId(String line) {
         String[] fields = line.split("\\t", -1);
         return fields.length >= 3 && fields[2].startsWith("minecraft:") ? fields[2] : "";
@@ -1275,7 +1325,6 @@ public final class EconGrowthScreen extends Screen {
             int top = (this.height - panelHeight()) / 2;
             int lineY = top + (panelHeight() < 300 ? 92 : 140);
             java.util.List<String> metadata = new java.util.ArrayList<>();
-            java.util.List<String> goods = new java.util.ArrayList<>();
             for (String rawLine : MarketClientState.snapshot().split("\\n")) {
                 if (rawLine.isBlank() || rawLine.startsWith("Лимиты")) continue;
                 boolean compactMarket = marketVisibleRows() < 7;
@@ -1284,8 +1333,9 @@ public final class EconGrowthScreen extends Screen {
                         || rawLine.startsWith("Бюджет рынка:") || rawLine.startsWith("ПРОГНОЗ РЫНКА")
                         || rawLine.startsWith("Период "))))) {
                     metadata.add(rawLine);
-                } else if (!marketItemId(rawLine).isEmpty()) goods.add(rawLine);
+                }
             }
+            java.util.List<String> goods = marketGoods();
             int row = metadata.size();
             int pageSize = Math.max(1, marketVisibleRows() - metadata.size());
             int firstGood = MarketClientState.selectedPage(pageSize) * pageSize;
