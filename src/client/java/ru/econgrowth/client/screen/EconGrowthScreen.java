@@ -1126,7 +1126,7 @@ public final class EconGrowthScreen extends Screen {
     }
 
     private static String marketDisplayLine(String line) {
-        int metadata = line.indexOf('\\t');
+        int metadata = line.indexOf('\t');
         return metadata < 0 ? line : line.substring(0, metadata);
     }
 
