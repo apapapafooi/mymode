@@ -249,6 +249,12 @@ final class EnterpriseWarehouseScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Keep EconGrowth workspaces visually consistent and avoid vanilla menu blur.
+        this.renderDarkening(context);
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, width, height, 0xB9000000);
         int panelWidth = panelWidth();
