@@ -8,6 +8,7 @@ public final class EnterpriseClientState {
     private static String snapshot = "Запрашиваем предприятия…";
     private static List<PurchaseOption> catalog = List.of();
     private static int selectedEnterpriseIndex;
+    private static int selectedCatalogPage;
     private static String selectedWarehouseItemId = "";
 
     private EnterpriseClientState() {}
@@ -31,17 +32,41 @@ public final class EnterpriseClientState {
             }
         }
         catalog = List.copyOf(parsed);
+        selectedCatalogPage = 0;
     }
 
     public static void reset() {
         snapshot = "Запрашиваем предприятия…";
         catalog = List.of();
         selectedEnterpriseIndex = 0;
+        selectedCatalogPage = 0;
         selectedWarehouseItemId = "";
     }
 
     public static String snapshot() {
         return snapshot;
+    }
+
+    /** Catalog pagination is independent from owned-enterprise selection. */
+    public static int selectedCatalogPage(int pageSize) {
+        int safeSize = Math.max(1, Math.min(8, pageSize));
+        int pages = Math.max(1, (catalog.size() + safeSize - 1) / safeSize);
+        selectedCatalogPage = Math.max(0, Math.min(selectedCatalogPage, pages - 1));
+        return selectedCatalogPage;
+    }
+
+    public static int catalogPageCount(int pageSize) {
+        int safeSize = Math.max(1, Math.min(8, pageSize));
+        return Math.max(1, (catalog.size() + safeSize - 1) / safeSize);
+    }
+
+    public static void nextCatalogPage(int pageSize) {
+        selectedCatalogPage = Math.min(catalogPageCount(pageSize) - 1,
+                selectedCatalogPage(pageSize) + 1);
+    }
+
+    public static void previousCatalogPage(int pageSize) {
+        selectedCatalogPage = Math.max(0, selectedCatalogPage(pageSize) - 1);
     }
 
     public static void selectWarehouseItemId(String itemId) {
