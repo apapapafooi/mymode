@@ -958,11 +958,11 @@ public final class EconGrowthScreen extends Screen {
                         || rawLine.startsWith("INTERNAL_SUPPLY") || rawLine.startsWith("INTERNAL_SOURCE")
                         || rawLine.startsWith("INTERNAL_FALLBACK") || rawLine.startsWith("DONOR_RESERVE")
                         || rawLine.startsWith("DIRECT_SALE_TARIFF") || rawLine.startsWith("SPECIALIZATION")
-                        || rawLine.startsWith("AUTO_SALE") || rawLine.startsWith("BUSINESS_SUMMARY")
+                        || rawLine.startsWith("AUTO_SALE") || rawLine.startsWith("BUSINESS_SUMMARY") || rawLine.startsWith("RECIPE\t")
                         || rawLine.startsWith("Финансы за всё время:") || rawLine.startsWith("Затраты:")
                         || rawLine.startsWith("Продажи:") || rawLine.startsWith("Закупки:")
                         || rawLine.startsWith("ПОСЛЕДНИЕ ЗАКУПКИ") || rawLine.startsWith("• ")
-                        || rawLine.startsWith("Прогресс цикла:") || displayedLines >= 5) continue;
+                        || rawLine.startsWith("Прогресс цикла:") || displayedLines >= 3) continue;
                 String line = this.textRenderer.trimToWidth(rawLine, width - 64);
                 int color = displayedLines == 0 ? 0xFFE7C879
                         : rawLine.startsWith("Статус: работает") ? 0xFF8FD3A7
@@ -970,6 +970,23 @@ public final class EconGrowthScreen extends Screen {
                 context.drawTextWithShadow(this.textRenderer, Text.literal(line),
                         left + 25, lineY + displayedLines * 14, color);
                 displayedLines++;
+            }
+            // Recipe inputs and outputs are shown as first-class operating information,
+            // not buried in the scroll-like diagnostic snapshot.
+            for (String rawLine : lines) {
+                if (!rawLine.startsWith("RECIPE\\t")) continue;
+                String[] recipe = rawLine.split("\\\\t", 3);
+                if (recipe.length == 3) {
+                    int recipeY = lineY + displayedLines * 14;
+                    context.fill(left + 22, recipeY - 2, left + width - 22, recipeY + 25, 0xD91A2A35);
+                    context.drawTextWithShadow(this.textRenderer,
+                            Text.literal(this.textRenderer.trimToWidth("ВХОД: " + recipe[1], width - 58)),
+                            left + 27, recipeY, 0xFFB8C8D1);
+                    context.drawTextWithShadow(this.textRenderer,
+                            Text.literal(this.textRenderer.trimToWidth("ВЫХОД: " + recipe[2], width - 58)),
+                            left + 27, recipeY + 13, 0xFF8FD3A7);
+                }
+                break;
             }
             int progressPercent = -1;
             for (String rawLine : lines) {
